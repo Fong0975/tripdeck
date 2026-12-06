@@ -1,7 +1,7 @@
 {
   "name": "@tripdeck/shared",
   "private": true,
-  "version": "1.15.6",
+  "version": "1.15.7",
   "description": "API types and constants shared by the TripDeck client and server.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
