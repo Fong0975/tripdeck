@@ -1,10 +1,11 @@
-import { Github, Info, Moon, Sun } from 'lucide-react';
+import { Info, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useTheme } from '@/hooks/useTheme';
 
 import SettingsMenu from './SettingsMenu';
+import GithubIcon from './ui/GithubIcon';
 
 const GITHUB_URL = 'https://github.com/Fong0975/tripdeck';
 
@@ -102,7 +103,7 @@ export default function Navbar({ onImportExport }: Props) {
                   role='menuitem'
                   className='mt-2 flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
                 >
-                  <Github size={14} />
+                  <GithubIcon size={14} />
                   GitHub
                 </a>
               </div>
