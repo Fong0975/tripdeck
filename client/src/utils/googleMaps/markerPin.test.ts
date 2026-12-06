@@ -43,9 +43,9 @@ describe('createPinElement', () => {
   it.each(['active', 'inactive'] as const)(
     'centres the %s pin on its point',
     variant => {
-      expect(createPinElement(variant, '1')).toHaveStyle({
-        transform: 'translateY(50%)',
-      });
+      const pin = createPinElement(variant, '1');
+
+      expect(pin.style.getPropertyValue('transform')).toBe('translateY(50%)');
     },
   );
 });
