@@ -10,6 +10,10 @@ updates:
       timezone: "Asia/Taipei"
     cooldown:
       default-days: 7
+    ignore:
+      # @types/node must stay on the same major as the Node.js runtime (24).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore"
     pull-request-branch-name:
