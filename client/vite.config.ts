@@ -21,7 +21,7 @@ const NODE_TEST_FILES = [
   'src/utils/exportToDocx/{attractionTable,constants,dayNotesSection,headerSection,index,markdownToDocx,transportTable}.test.ts',
 ];
 
-const ENV_DIR = path.resolve(__dirname, '..');
+const ENV_DIR = path.resolve(import.meta.dirname, '..');
 const DEFAULT_API_PORT = '3001';
 
 export default defineConfig(({ mode }) => {
@@ -33,8 +33,11 @@ export default defineConfig(({ mode }) => {
     envDir: ENV_DIR,
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
-        '@tripdeck/shared': path.resolve(__dirname, '../shared/src/index.ts'),
+        '@': path.resolve(import.meta.dirname, './src'),
+        '@tripdeck/shared': path.resolve(
+          import.meta.dirname,
+          '../shared/src/index.ts',
+        ),
       },
     },
     define: {
