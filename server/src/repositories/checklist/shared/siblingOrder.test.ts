@@ -4,7 +4,7 @@ import { db } from '../../../test-utils/dbMocks';
 
 import {
   nextSiblingOrder,
-  type OrderedChecklistTable,
+  type OrderedTable,
   reorderSiblings,
 } from './siblingOrder';
 
@@ -35,7 +35,7 @@ describe('siblingOrder', () => {
   describe('reorderSiblings', () => {
     it.each<{
       name: string;
-      table: OrderedChecklistTable;
+      table: OrderedTable;
       parentId: number | null;
       stored: number[];
       ordered: unknown[];
@@ -152,7 +152,7 @@ describe('siblingOrder', () => {
   describe('nextSiblingOrder', () => {
     it.each<{
       name: string;
-      table: OrderedChecklistTable;
+      table: OrderedTable;
       parentId: number | null;
       rows: unknown[];
       expected: number;

@@ -7,6 +7,8 @@ import { migrateCheckLocations } from './checkLocationMigration';
 import { getDbName, tableExists } from './introspect';
 import { tableDefinitions, type TableDef } from './schema';
 import { LOCATION_LABEL_TABLE } from './schema/checklistTables';
+import { ATTRACTION_CATEGORY_TABLE } from './schema/tripTables';
+import { seedAttractionCategories } from './seedAttractionCategories';
 import { seedLocationLabels } from './seedLocationLabels';
 import { migrateSpecLocations } from './specLocationMigration';
 import { buildCreateTableSql } from './sqlBuilders';
@@ -35,6 +37,8 @@ async function createTable(def: TableDef): Promise<void> {
  *   to match (with orphan cleanup for ON DELETE CASCADE constraints).
  * - A newly created location label table is seeded with the default labels
  *   (see {@link seedLocationLabels}).
+ * - A newly created attraction category table is seeded with the default
+ *   categories (see {@link seedAttractionCategories}).
  * - Checklist categories and items that predate `sort_order` are backfilled
  *   with their previous id order (see {@link backfillChecklistOrder}).
  * - Checklist checks are made per storage location and the legacy checks
@@ -62,6 +66,9 @@ export async function initDatabase(): Promise<void> {
     }
     if (createdTables.has(LOCATION_LABEL_TABLE)) {
       await seedLocationLabels();
+    }
+    if (createdTables.has(ATTRACTION_CATEGORY_TABLE)) {
+      await seedAttractionCategories();
     }
     await backfillChecklistOrder();
     await migrateCheckLocations();

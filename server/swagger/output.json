@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Tripdeck API",
-    "version": "1.20.0",
+    "version": "1.23.0",
     "description": "REST API for the Tripdeck travel planning application."
   },
   "servers": [
@@ -553,6 +553,11 @@
                                   "type": "string",
                                   "example": "伏見稻荷大社"
                                 },
+                                "categoryId": {
+                                  "type": "integer",
+                                  "nullable": true,
+                                  "example": 1
+                                },
                                 "googleMapUrl": {
                                   "type": "string",
                                   "nullable": true,
@@ -664,6 +669,11 @@
                           "name": {
                             "type": "string",
                             "example": "嵐山竹林"
+                          },
+                          "categoryId": {
+                            "type": "integer",
+                            "nullable": true,
+                            "example": 1
                           },
                           "googleMapUrl": {
                             "type": "string",
@@ -850,6 +860,11 @@
                       "type": "string",
                       "example": "伏見稻荷大社"
                     },
+                    "categoryId": {
+                      "type": "integer",
+                      "nullable": true,
+                      "example": 1
+                    },
                     "googleMapUrl": {
                       "type": "string",
                       "nullable": true,
@@ -892,7 +907,7 @@
             }
           },
           "400": {
-            "description": "Missing name, malformed referenceWebsites, or a field exceeding its maximum length"
+            "description": "Missing name, malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length"
           },
           "404": {
             "description": "Not Found"
@@ -920,7 +935,7 @@
             "description": "Attraction created"
           },
           "400": {
-            "description": "Missing name, malformed referenceWebsites, or a field exceeding its maximum length"
+            "description": "Missing name, malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length"
           },
           "404": {
             "description": "Trip not found"
@@ -995,6 +1010,11 @@
                       "type": "string",
                       "example": "伏見稻荷大社"
                     },
+                    "categoryId": {
+                      "type": "integer",
+                      "nullable": true,
+                      "example": 1
+                    },
                     "googleMapUrl": {
                       "type": "string",
                       "nullable": true,
@@ -1037,10 +1057,24 @@
             }
           },
           "400": {
-            "description": "Malformed referenceWebsites, or a field exceeding its maximum length"
+            "description": "Malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length"
           },
           "404": {
             "description": "Not Found"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categoryId": {
+                    "example": "any"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2663,6 +2697,173 @@
         "responses": {
           "default": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/attraction-categories/": {
+      "get": {
+        "tags": ["Attraction Categories"],
+        "summary": "List the attraction categories in display order",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "餐廳"
+                      },
+                      "emoji": {
+                        "type": "string",
+                        "example": "🍽️"
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "example": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Attraction Categories"],
+        "summary": "Add an attraction category",
+        "description": "",
+        "responses": {
+          "201": {
+            "description": "Category created"
+          },
+          "400": {
+            "description": "Missing or too long name, or emoji is not a single emoji"
+          },
+          "409": {
+            "description": "A category with this name already exists"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "emoji"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "購物"
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "example": "🛍️"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attraction-categories/order": {
+      "patch": {
+        "tags": ["Attraction Categories"],
+        "summary": "Reorder the attraction categories",
+        "description": "orderedIds must list every category exactly once.",
+        "responses": {
+          "204": {
+            "description": "Categories reordered"
+          },
+          "400": {
+            "description": "orderedIds is not an array of positive integers, or does not list every category exactly once"
+          }
+        }
+      }
+    },
+    "/api/attraction-categories/{categoryId}": {
+      "put": {
+        "tags": ["Attraction Categories"],
+        "summary": "Change the name and emoji of an attraction category",
+        "description": "",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category updated"
+          },
+          "400": {
+            "description": "Missing or too long name, or emoji is not a single emoji"
+          },
+          "404": {
+            "description": "Category not found"
+          },
+          "409": {
+            "description": "A category with this name already exists"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "emoji"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "美食"
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "example": "🍜"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Attraction Categories"],
+        "summary": "Delete an attraction category",
+        "description": "Attractions of the category become uncategorized.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Category deleted"
+          },
+          "404": {
+            "description": "Category not found"
           }
         }
       }

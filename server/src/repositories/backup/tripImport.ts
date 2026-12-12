@@ -4,6 +4,7 @@ import { createLogger } from '../../logger';
 import type { TripBackupData } from '../../types/backup';
 import { withTransaction } from '../../utils/withTransaction';
 
+import { importCategories } from './categoryImport';
 import { type PendingImage, writePendingImages } from './pendingImages';
 import { importTripChecklist } from './tripChecklistImport';
 import { importTripContent, insertTrip } from './tripContentImport';
@@ -18,7 +19,7 @@ const logger = createLogger('backup');
  * Imports one trip's backup data as a brand-new trip.
  *
  * All database rows are written inside one transaction, remapping every
- * old ID to the newly-inserted one as it goes (days, locations,
+ * old ID to the newly-inserted one as it goes (categories, days, locations,
  * attractions/websites, connections, and the full checklist subtree); see
  * `importTripContent` for why connections are inserted in a second pass.
  *
@@ -51,7 +52,12 @@ export async function importSingleTrip(
       const tripId = await insertTrip(conn, data.trip, title);
       const images = [
         ...toPendingTripImages(data.trip, tripId),
-        ...(await importTripContent(conn, data, tripId)),
+        ...(await importTripContent(
+          conn,
+          data,
+          tripId,
+          await importCategories(conn, data.categories ?? []),
+        )),
       ];
       if (data.checklist) {
         await importTripChecklist(conn, data.trip.id, tripId, data.checklist);

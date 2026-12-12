@@ -2,19 +2,13 @@ import { FIELD_LIMITS } from '@tripdeck/shared';
 
 import { findTooLongField } from '../../../validation/fieldLimits';
 
-import { NAME_REQUIRED_ERROR, type Validated } from './validation';
+import { asRecord, NAME_REQUIRED_ERROR, type Validated } from './validation';
 
 export const LABEL_NAME_CHARACTERS_ERROR = 'name must not contain "," or "|"';
 export const SHOW_AS_GROUP_REQUIRED_ERROR = 'show_as_group must be a boolean';
 export const UNKNOWN_LOCATION_ERROR =
   'storage_location contains a location label that is not defined';
 export const LABEL_EXISTS_ERROR = 'a location label with this name exists';
-
-function asRecord(body: unknown): Record<string, unknown> {
-  return typeof body === 'object' && body !== null
-    ? (body as Record<string, unknown>)
-    : {};
-}
 
 /**
  * Validates the body of a create-location-label request.

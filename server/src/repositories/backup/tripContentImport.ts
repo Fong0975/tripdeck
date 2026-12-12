@@ -56,12 +56,13 @@ async function insertAttraction(
   newTripId: number,
   newDayId: number | null,
   attraction: Attraction,
+  categoryId: number | null,
 ): Promise<number> {
   const [attractionResult] = await conn.execute<ResultSetHeader>(
     `INSERT INTO trip_attractions
        (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
-        latitude, longitude, geo_source, geo_key)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        latitude, longitude, geo_source, geo_key, category_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       newTripId,
       newDayId,
@@ -73,15 +74,45 @@ async function insertAttraction(
       attraction.endTime,
       attraction.sortOrder,
       ...toGeoColumns(attraction),
+      categoryId,
     ],
   );
   return attractionResult.insertId;
 }
 
+/** The id lookups shared by every attraction list of one trip. */
+interface AttractionIds {
+  originalTripId: number;
+  /** Backup category id -> category id in this database. */
+  categories: ReadonlyMap<number, number>;
+  /** Filled with the new ID of every inserted attraction. */
+  attractions: IdMap;
+}
+
+/**
+ * Translates an attraction's category to this database's id.
+ *
+ * @throws {TripImportDataError} When the backup does not list the category.
+ */
+function newCategoryId(attraction: Attraction, ids: AttractionIds) {
+  // Backups made before categories existed have no `categoryId` at all.
+  if (attraction.categoryId === undefined || attraction.categoryId === null) {
+    return null;
+  }
+  const categoryId = ids.categories.get(attraction.categoryId);
+  if (categoryId === undefined) {
+    throw consistencyError(
+      ids.originalTripId,
+      `Attraction ${attraction.id} references a category that is not in the backup`,
+    );
+  }
+  return categoryId;
+}
+
 /**
  * Inserts a list of attractions under one day (or, with a null `newDayId`,
  * as the trip's unscheduled attractions) and their reference websites,
- * recording new attraction IDs in `attractionIdMap`.
+ * recording new attraction IDs in `ids.attractions`.
  *
  * Attractions are inserted one row at a time because their new IDs are
  * needed for child rows; the websites go in as a single multi-row insert.
@@ -93,7 +124,7 @@ async function insertAttractions(
   newTripId: number,
   newDayId: number | null,
   attractions: readonly Attraction[],
-  attractionIdMap: IdMap,
+  ids: AttractionIds,
 ): Promise<PendingImage[]> {
   const pendingImages: PendingImage[] = [];
   const websiteRows: unknown[][] = [];
@@ -103,8 +134,9 @@ async function insertAttractions(
       newTripId,
       newDayId,
       attraction,
+      newCategoryId(attraction, ids),
     );
-    attractionIdMap.set(attraction.id, newAttractionId);
+    ids.attractions.set(attraction.id, newAttractionId);
     for (const site of attraction.referenceWebsites) {
       websiteRows.push([newAttractionId, site.url, site.title]);
     }
@@ -127,7 +159,7 @@ async function insertAttractions(
 
 /**
  * Inserts one day with its locations and attractions (connections are left
- * for the second pass), recording new attraction IDs in `attractionIdMap`.
+ * for the second pass), recording new attraction IDs in `ids.attractions`.
  *
  * Days are inserted one row at a time because their new IDs are needed for
  * child rows; the locations are sent as a single multi-row insert.
@@ -139,7 +171,7 @@ async function insertDay(
   conn: PoolConnection,
   newTripId: number,
   day: DayPlan,
-  attractionIdMap: IdMap,
+  ids: AttractionIds,
 ): Promise<{ newDayId: number; pendingImages: PendingImage[] }> {
   const [dayResult] = await conn.execute<ResultSetHeader>(
     'INSERT INTO trip_days (trip_id, day, date, notes) VALUES (?, ?, ?, ?)',
@@ -165,7 +197,7 @@ async function insertDay(
       newTripId,
       newDayId,
       day.attractions,
-      attractionIdMap,
+      ids,
     )),
   );
   return { newDayId, pendingImages };
@@ -241,21 +273,29 @@ async function insertDayConnections(
  * @param conn - Connection with an open transaction.
  * @param data - The trip's backup data.
  * @param newTripId - The newly-inserted trip's ID.
+ * @param categoryIdMap - Backup category id -> category id in this database.
  * @returns Images to write once the transaction commits, in insert order.
  * @throws {TripImportDataError} When a connection references a day or
- *   attraction that was not imported.
+ *   attraction that was not imported, or an attraction references a category
+ *   missing from the backup.
  */
 export async function importTripContent(
   conn: PoolConnection,
   data: TripBackupData,
   newTripId: number,
+  categoryIdMap: ReadonlyMap<number, number>,
 ): Promise<PendingImage[]> {
   const dayIdMap: IdMap = new Map();
   const attractionIdMap: IdMap = new Map();
+  const ids: AttractionIds = {
+    originalTripId: data.trip.id,
+    categories: categoryIdMap,
+    attractions: attractionIdMap,
+  };
   const pendingImages: PendingImage[] = [];
 
   for (const day of data.content.days) {
-    const inserted = await insertDay(conn, newTripId, day, attractionIdMap);
+    const inserted = await insertDay(conn, newTripId, day, ids);
     dayIdMap.set(day.id, inserted.newDayId);
     pendingImages.push(...inserted.pendingImages);
   }
@@ -265,7 +305,7 @@ export async function importTripContent(
       newTripId,
       null,
       data.content.unscheduledAttractions ?? [],
-      attractionIdMap,
+      ids,
     )),
   );
 

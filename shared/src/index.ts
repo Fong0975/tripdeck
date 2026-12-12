@@ -1,6 +1,7 @@
 export * from './app';
 export * from './attraction';
 export * from './backup';
+export * from './category';
 export * from './checklist';
 export * from './connection';
 export * from './constants';

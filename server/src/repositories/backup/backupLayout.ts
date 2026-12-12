@@ -1,6 +1,10 @@
 import type { UploadedImage } from '@tripdeck/shared';
 
-import type { TripBackupData } from '../../types/backup';
+import type {
+  BackupCategory,
+  TripBackupContent,
+  TripBackupData,
+} from '../../types/backup';
 
 /**
  * Zip path of one trip's `data.json`.
@@ -47,4 +51,35 @@ export function collectTripImages(data: TripBackupData): UploadedImage[] {
     }
   }
   return images;
+}
+
+/** Reduces a category to the fields a backup stores. */
+export function toBackupCategory({
+  id,
+  name,
+  emoji,
+}: BackupCategory): BackupCategory {
+  return { id, name, emoji };
+}
+
+/**
+ * Picks the categories used by any attraction of a trip, scheduled or not.
+ *
+ * @param content - The trip's content.
+ * @param categories - Every category, in display order.
+ * @returns The used ones in the same order, reduced to the backed-up fields.
+ */
+export function collectUsedCategories(
+  content: TripBackupContent,
+  categories: readonly BackupCategory[],
+): BackupCategory[] {
+  const usedIds = new Set(
+    [
+      ...content.days.flatMap(day => day.attractions),
+      ...(content.unscheduledAttractions ?? []),
+    ].map(attraction => attraction.categoryId),
+  );
+  return categories
+    .filter(category => usedIds.has(category.id))
+    .map(toBackupCategory);
 }

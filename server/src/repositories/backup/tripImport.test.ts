@@ -120,6 +120,7 @@ const sampleData: TripBackupData = {
             name: 'Fushimi Inari',
             googleMapUrl: null,
             notes: null,
+            categoryId: null,
             nearbyAttractions: null,
             startTime: '09:00',
             endTime: '11:00',
@@ -135,6 +136,7 @@ const sampleData: TripBackupData = {
             name: 'Kyoto Station',
             googleMapUrl: null,
             notes: null,
+            categoryId: null,
             nearbyAttractions: null,
             startTime: '12:00',
             endTime: '13:00',
@@ -264,6 +266,7 @@ describe('importSingleTrip', () => {
         135.7727,
         'geocode',
         computeGeoKey('Fushimi Inari', null),
+        null,
       ],
     );
     expect(mockConnExecute).toHaveBeenCalledWith(
@@ -278,6 +281,7 @@ describe('importSingleTrip', () => {
         '12:00',
         '13:00',
         1,
+        null,
         null,
         null,
         null,
@@ -351,6 +355,7 @@ describe('importSingleTrip', () => {
       name: 'Floating Cafe',
       googleMapUrl: null,
       notes: null,
+      categoryId: null,
       nearbyAttractions: null,
       startTime: null,
       endTime: null,
@@ -398,6 +403,7 @@ describe('importSingleTrip', () => {
         null,
         null,
         null,
+        null,
       ]);
       expect(mockConnQuery).toHaveBeenCalledWith(
         'INSERT INTO trip_attraction_websites (trip_attraction_id, url, title) VALUES ?',
@@ -434,6 +440,58 @@ describe('importSingleTrip', () => {
           (params as unknown[])[1] === null,
       );
       expect(unscheduledInserts).toHaveLength(0);
+    });
+  });
+
+  describe('categories', () => {
+    const withCategory = (categoryId: number): TripBackupData => ({
+      ...sampleData,
+      checklist: null,
+      content: {
+        ...sampleData.content,
+        unscheduledAttractions: [
+          {
+            ...sampleData.content.days[0].attractions[1],
+            id: 300,
+            categoryId,
+          },
+        ],
+      },
+      categories: [{ id: 7, name: '餐廳', emoji: '🍜' }],
+    });
+
+    it('writes the id of the category with the same name', async () => {
+      mockNoTitleConflicts();
+      mockSequentialInserts();
+      const insert = mockConnExecute.getMockImplementation()!;
+      mockConnExecute.mockImplementation((sql: string) =>
+        sql.startsWith('SELECT id FROM attraction_categories')
+          ? Promise.resolve([[{ id: 55 }]])
+          : insert(sql),
+      );
+
+      await importSingleTrip(withCategory(7), sampleImageBuffers());
+
+      const lastAttraction = mockConnExecute.mock.calls
+        .filter(([sql]) => String(sql).includes('INSERT INTO trip_attractions'))
+        .at(-1);
+      expect((lastAttraction?.[1] as unknown[]).at(-1)).toBe(55);
+    });
+
+    it('rejects a category the backup does not list', async () => {
+      mockNoTitleConflicts();
+      mockSequentialInserts();
+      const insert = mockConnExecute.getMockImplementation()!;
+      mockConnExecute.mockImplementation((sql: string) =>
+        sql.startsWith('SELECT id FROM attraction_categories')
+          ? Promise.resolve([[{ id: 55 }]])
+          : insert(sql),
+      );
+
+      await expect(
+        importSingleTrip(withCategory(8), sampleImageBuffers()),
+      ).rejects.toThrow(TripImportDataError);
+      expect(mockConnRollback).toHaveBeenCalled();
     });
   });
 

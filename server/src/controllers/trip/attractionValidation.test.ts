@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   findAttractionBodyError,
+  INVALID_CATEGORY_ERROR,
   INVALID_WEBSITES_ERROR,
   isIntegerAtLeast,
   ORDERED_IDS_NOT_POSITIVE_ERROR,
@@ -48,6 +49,18 @@ describe('findAttractionBodyError', () => {
       name: 'a 255-emoji name (counted by code point)',
       body: { name: '😀'.repeat(255) },
       expected: null,
+    },
+    { name: 'a null categoryId', body: { categoryId: null }, expected: null },
+    { name: 'a positive categoryId', body: { categoryId: 3 }, expected: null },
+    {
+      name: 'a zero categoryId',
+      body: { categoryId: 0 },
+      expected: INVALID_CATEGORY_ERROR,
+    },
+    {
+      name: 'a string categoryId',
+      body: { categoryId: '3' },
+      expected: INVALID_CATEGORY_ERROR,
     },
     {
       name: 'null referenceWebsites',

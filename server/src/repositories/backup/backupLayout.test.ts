@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { makeTripBackupData } from '../../test-utils/fixtures';
 
-import { collectTripImages, tripDataPath, tripImagePath } from './backupLayout';
+import {
+  collectTripImages,
+  collectUsedCategories,
+  tripDataPath,
+  tripImagePath,
+} from './backupLayout';
 
 function image(id: number): UploadedImage {
   return { id, filename: `img${id}.jpg`, title: `t${id}` };
@@ -15,6 +20,7 @@ function floating(id: number, images: UploadedImage[]): Attraction {
     name: `Floating ${id}`,
     googleMapUrl: null,
     notes: null,
+    categoryId: null,
     nearbyAttractions: null,
     startTime: null,
     endTime: null,
@@ -44,6 +50,7 @@ function day(
       name: `A${i}`,
       googleMapUrl: null,
       notes: null,
+      categoryId: null,
       nearbyAttractions: null,
       startTime: null,
       endTime: null,
@@ -135,5 +142,32 @@ describe('backupLayout', () => {
 
       expect(collectTripImages(data).map(i => i.id)).toEqual(expectedIds);
     });
+  });
+});
+
+describe('collectUsedCategories', () => {
+  const categories = [1, 2, 3].map(id => ({
+    id,
+    name: `c${id}`,
+    emoji: '📍',
+    sortOrder: id,
+  }));
+  const attraction = (categoryId: number | null) =>
+    ({ categoryId }) as Attraction;
+
+  it('keeps the categories used by any attraction, in category order', () => {
+    const used = collectUsedCategories(
+      {
+        tripId: 1,
+        days: [{ attractions: [attraction(3), attraction(null)] } as DayPlan],
+        unscheduledAttractions: [attraction(1)],
+      },
+      categories,
+    );
+
+    expect(used).toEqual([
+      { id: 1, name: 'c1', emoji: '📍' },
+      { id: 3, name: 'c3', emoji: '📍' },
+    ]);
   });
 });

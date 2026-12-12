@@ -8,6 +8,7 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 
 import pool from '../../config/database';
+import { isDuplicateEntryError } from '../../utils/sql';
 import { withTransaction } from '../../utils/withTransaction';
 
 import {
@@ -80,10 +81,6 @@ export async function getLocationLabel(
     [id],
   );
   return rows[0] ? toLabel(rows[0]) : null;
-}
-
-function isDuplicateEntryError(err: unknown): boolean {
-  return (err as { code?: string } | null)?.code === 'ER_DUP_ENTRY';
 }
 
 /**

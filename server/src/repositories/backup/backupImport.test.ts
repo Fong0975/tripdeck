@@ -15,6 +15,11 @@ vi.mock('./backupValidate', () => ({
   parseBackupZip: (...args: unknown[]) => mockParseBackupZip(...args),
 }));
 
+const mockRestoreCategories = vi.fn();
+vi.mock('./categoryImport', () => ({
+  restoreCategories: (...args: unknown[]) => mockRestoreCategories(...args),
+}));
+
 vi.mock('../../logger', async () => {
   const { mockLogger } = await import('../../test-utils/loggerMock');
   return { createLogger: () => mockLogger };
@@ -44,11 +49,28 @@ function makeParsedBackup(overrides: Partial<ParsedBackup> = {}): ParsedBackup {
     },
     trips: [],
     template: null,
+    categories: null,
     ...overrides,
   };
 }
 
 describe('importBackupZip', () => {
+  it.each([
+    { name: 'restores the categories of a system backup', fails: false },
+    { name: 'carries on when restoring the categories fails', fails: true },
+  ])('$name', async ({ fails }) => {
+    const categories = [{ id: 1, name: '餐廳', emoji: '🍜' }];
+    mockParseBackupZip.mockReturnValue(makeParsedBackup({ categories }));
+    mockRestoreCategories.mockImplementation(() =>
+      fails ? Promise.reject(new Error('boom')) : Promise.resolve(),
+    );
+
+    const result = await importBackupZip(Buffer.from('zip'));
+
+    expect(mockRestoreCategories).toHaveBeenCalledWith(categories);
+    expect(result.failed).toEqual([]);
+  });
+
   it('collects a failed entry without aborting the rest when one trip fails', async () => {
     const tripA = makeTripBackupData({ trip: { id: 1, title: 'Trip A' } });
     const tripB = makeTripBackupData({ trip: { id: 2, title: 'Trip B' } });

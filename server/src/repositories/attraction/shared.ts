@@ -27,6 +27,7 @@ export interface TripAttractionRow extends RowDataPacket {
   longitude: number | null;
   geo_source: GeoSource | null;
   geo_key: string | null;
+  category_id: number | null;
 }
 
 export interface TripAttractionWebsiteRow extends RowDataPacket {
@@ -100,6 +101,7 @@ export function toAttractionResponse(
   return {
     id: row.id,
     name: row.name,
+    categoryId: row.category_id ?? null,
     googleMapUrl: row.google_map_url,
     notes: row.notes,
     nearbyAttractions: row.nearby_attractions,

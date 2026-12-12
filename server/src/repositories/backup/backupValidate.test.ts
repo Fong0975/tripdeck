@@ -54,6 +54,7 @@ function sampleTripData(
               name: 'Attraction',
               googleMapUrl: null,
               notes: null,
+              categoryId: null,
               nearbyAttractions: null,
               startTime: null,
               endTime: null,
@@ -191,6 +192,46 @@ function buildZip({
 }
 
 describe('parseBackupZip', () => {
+  const zipWithCategories = (categoriesJson?: unknown): Buffer => {
+    const zip = new AdmZip(
+      buildZip({
+        manifest: {
+          ...defaultManifestFor(sampleTripData()),
+          includesCategories: true,
+        },
+      }),
+    );
+    if (categoriesJson !== undefined) {
+      zip.addFile(
+        'categories.json',
+        Buffer.from(JSON.stringify(categoriesJson), 'utf-8'),
+      );
+    }
+    return zip.toBuffer();
+  };
+  const categories = [{ id: 1, name: '餐廳', emoji: '🍜' }];
+
+  it('parses categories.json when the manifest announces it', () => {
+    const result = parseBackupZip(zipWithCategories({ categories }));
+
+    expect(result.categories).toEqual(categories);
+  });
+
+  it.each([
+    {
+      name: 'a missing categories.json',
+      json: undefined,
+      message: /categories\.json missing or unreadable/,
+    },
+    {
+      name: 'a malformed category',
+      json: { categories: [{ id: 1, name: '餐廳' }] },
+      message: /categories\[0\]\.emoji/,
+    },
+  ])('rejects $name', ({ json, message }) => {
+    expect(() => parseBackupZip(zipWithCategories(json))).toThrow(message);
+  });
+
   it('parses a valid backup and reads every referenced image into imageBuffers', () => {
     const result = parseBackupZip(buildZip());
 

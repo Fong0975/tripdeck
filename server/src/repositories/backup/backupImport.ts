@@ -7,6 +7,7 @@ import type {
 import { createLogger } from '../../logger';
 
 import { parseBackupZip } from './backupValidate';
+import { restoreCategories } from './categoryImport';
 import { toClientImportErrorMessage } from './errors';
 import { restoreTemplate } from './templateRestore';
 import { importSingleTrip } from './tripImport';
@@ -21,6 +22,10 @@ const logger = createLogger('backup');
  * A failed trip's `error` is always a user-safe message (see
  * `toClientImportErrorMessage`); the original error is only written to the
  * server log.
+ *
+ * A system-wide backup also carries every attraction category; the ones
+ * missing here are added before the trips. A failure there is only logged,
+ * since each trip brings the categories it uses.
  *
  * When `options.restoreTemplate` is true and the backup actually contains a
  * template snapshot (system-wide backups only), the global checklist
@@ -37,6 +42,14 @@ export async function importBackupZip(
 
   const imported: ImportedTripResult[] = [];
   const failed: FailedTripResult[] = [];
+
+  if (parsed.categories) {
+    try {
+      await restoreCategories(parsed.categories);
+    } catch (err) {
+      logger.error('Failed to restore attraction categories', undefined, err);
+    }
+  }
 
   logger.debug('Importing trips', { tripCount: parsed.trips.length });
   for (const trip of parsed.trips) {
