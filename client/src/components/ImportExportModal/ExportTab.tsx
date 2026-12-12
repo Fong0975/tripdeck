@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import Checkbox from '@/components/ui/Checkbox';
 import { showToast } from '@/components/ui/toast';
 import type { Trip } from '@/types';
 import { downloadBlob } from '@/utils/download';
@@ -71,12 +72,7 @@ export default function ExportTab({ trips, onClose }: Props) {
   return (
     <form onSubmit={handleExportSubmit} className='space-y-4'>
       <label className='flex cursor-pointer items-center gap-2 rounded-lg border border-border px-2 py-1.5 hover:bg-accent pointer-coarse:min-h-10'>
-        <input
-          type='checkbox'
-          checked={includeTemplate}
-          onChange={toggleTemplate}
-          className='size-3.5 cursor-pointer accent-primary'
-        />
+        <Checkbox checked={includeTemplate} onChange={toggleTemplate} />
         <div className='flex-1'>
           <p className='text-sm text-foreground'>打包清單範本</p>
           <p className='text-xs text-muted-foreground'>
@@ -108,11 +104,9 @@ export default function ExportTab({ trips, onClose }: Props) {
                 key={trip.id}
                 className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent pointer-coarse:min-h-10'
               >
-                <input
-                  type='checkbox'
+                <Checkbox
                   checked={selectedIds.has(trip.id)}
                   onChange={() => toggleTrip(trip.id)}
-                  className='size-3.5 cursor-pointer accent-primary'
                 />
                 <span className='flex-1 truncate text-sm text-foreground'>
                   {trip.title}

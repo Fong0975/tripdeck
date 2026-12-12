@@ -2,6 +2,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import AnchoredPopover from '@/components/ui/AnchoredPopover';
+import Checkbox from '@/components/ui/Checkbox';
 import type { ChecklistOccasion } from '@/types';
 
 import {
@@ -122,15 +123,14 @@ export default function ViewSettingsMenu({
                 </button>
               </div>
               <label className='flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-2 text-sm text-foreground'>
-                <input
-                  type='checkbox'
+                <Checkbox
                   checked={incompleteOnly}
                   aria-label='僅顯示未完成的項目'
                   aria-describedby={INCOMPLETE_HINT_ID}
                   onChange={event =>
                     onIncompleteOnlyChange(event.target.checked)
                   }
-                  className='mt-0.5 size-4 accent-primary'
+                  className='mt-0.5'
                 />
                 <span className='flex flex-col'>
                   <span className='font-medium'>僅顯示未完成的項目</span>

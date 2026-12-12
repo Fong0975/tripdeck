@@ -1,3 +1,4 @@
+import Checkbox from '@/components/ui/Checkbox';
 import type { ChecklistOccasion } from '@/types';
 
 import {
@@ -39,12 +40,10 @@ export default function OccasionFilter({ occasions, hidden, onToggle }: Props) {
               key={occasion.id}
               className='flex cursor-pointer items-center gap-1.5 text-sm text-foreground has-disabled:cursor-not-allowed pointer-coarse:min-h-10'
             >
-              <input
-                type='checkbox'
+              <Checkbox
                 checked={shown}
                 disabled={shown && shownIds.size === 1}
                 onChange={() => onToggle(occasion.id)}
-                className='size-4 accent-primary'
               />
               {occasion.name}
             </label>

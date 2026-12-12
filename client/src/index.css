@@ -75,6 +75,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 213 60% 12%;
     --card: 213 30% 98%;
@@ -95,6 +96,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 220 12% 7%;
     --foreground: 213 15% 92%;
     --card: 220 12% 11%;
@@ -147,12 +149,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Date/time input picker icon in dark mode */
-.dark input[type='date']::-webkit-calendar-picker-indicator,
-.dark input[type='time']::-webkit-calendar-picker-indicator {
-  filter: invert(1);
 }
 
 /* Custom scrollbar */

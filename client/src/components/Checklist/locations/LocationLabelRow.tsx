@@ -1,6 +1,7 @@
 import type { LocationLabel } from '@tripdeck/shared';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
+import Checkbox from '@/components/ui/Checkbox';
 import IconButton from '@/components/ui/IconButton';
 
 interface Props {
@@ -27,8 +28,7 @@ export default function LocationLabelRow({
         {label.name}
       </span>
       <label className='flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:-my-2 pointer-coarse:min-h-10'>
-        <input
-          type='checkbox'
+        <Checkbox
           aria-label={`${label.name} 獨立分組`}
           checked={label.show_as_group}
           onChange={e => onToggleGroup(e.target.checked)}

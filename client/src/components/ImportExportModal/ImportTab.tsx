@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
 import Button from '@/components/ui/Button';
+import Checkbox from '@/components/ui/Checkbox';
 import { showToast } from '@/components/ui/toast';
 import { ToastList } from '@/components/ui/toast/ToastList';
 import type { ImportBackupErrorDetails } from '@/types';
@@ -158,11 +159,10 @@ export default function ImportTab({ onClose, onImported }: Props) {
       />
 
       <label className='flex cursor-pointer items-start gap-2 pointer-coarse:min-h-10'>
-        <input
-          type='checkbox'
+        <Checkbox
           checked={restoreTemplate}
           onChange={e => setRestoreTemplate(e.target.checked)}
-          className='mt-0.5 size-3.5 cursor-pointer accent-primary'
+          className='mt-0.5'
         />
         <span className='text-sm text-foreground'>
           同時還原打包清單範本

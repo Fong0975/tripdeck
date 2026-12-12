@@ -61,25 +61,31 @@ describe('AnchoredPopover', () => {
     {
       description: 'below the anchor when there is room',
       layout: { anchorTop: 100, anchorBottom: 130, popoverHeight: 80 },
-      top: '134px',
+      expected: { top: '134px', maxHeight: '626px' },
     },
     {
       description: 'above the anchor when there is no room below',
       layout: { anchorTop: 700, anchorBottom: 730, popoverHeight: 80 },
-      top: '616px',
+      expected: { bottom: '72px', maxHeight: '688px' },
     },
     {
-      description: 'below the anchor when there is no room on either side',
+      description: 'below the anchor, capped, when below is the roomier side',
       layout: { anchorTop: 20, anchorBottom: 50, popoverHeight: 900 },
-      top: '54px',
+      expected: { top: '54px', maxHeight: '706px' },
     },
-  ])('opens $description', ({ layout, top }) => {
+    {
+      description: 'above the anchor, capped, when above is the roomier side',
+      layout: { anchorTop: 500, anchorBottom: 530, popoverHeight: 900 },
+      expected: { bottom: '272px', maxHeight: '488px' },
+    },
+  ])('opens $description', ({ layout, expected }) => {
     mockLayout(layout);
 
     renderPopover();
 
     const popover = screen.getByRole('group', { name: '選單' });
-    expect(popover).toHaveStyle({ top, left: '20px', visibility: 'visible' });
+    expect(popover).toHaveStyle({ ...expected, left: '20px' });
+    expect(popover).toBeVisible();
   });
 
   it.each([

@@ -39,12 +39,12 @@ export default function Navbar({ onImportExport }: Props) {
       <div className='mx-auto flex h-16 max-w-7xl items-center justify-between px-4'>
         <Link
           to='/'
-          className='flex items-center gap-3 transition-opacity hover:opacity-80 pointer-coarse:min-h-10'
+          className='flex items-center gap-1.5 transition-opacity hover:opacity-80 pointer-coarse:min-h-10'
         >
           <img
-            src='/logo.svg'
+            src='/icons/logo-192.png'
             alt='Tripdeck Logo'
-            className='size-8 object-contain'
+            className='size-10 object-contain'
           />
           <span className='text-xl font-semibold text-foreground'>
             Tripdeck

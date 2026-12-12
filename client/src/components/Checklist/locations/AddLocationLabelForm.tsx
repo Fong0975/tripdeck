@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import Button from '@/components/ui/Button';
+import Checkbox from '@/components/ui/Checkbox';
 import { INPUT_CLS } from '@/components/ui/formStyles';
 import { useSubmitting } from '@/hooks/useSubmitting';
 
@@ -51,8 +52,7 @@ export default function AddLocationLabelForm({ existingNames, onAdd }: Props) {
         </Button>
       </div>
       <label className='flex items-center gap-2 text-sm text-muted-foreground pointer-coarse:min-h-10'>
-        <input
-          type='checkbox'
+        <Checkbox
           checked={showAsGroup}
           onChange={e => setShowAsGroup(e.target.checked)}
         />
