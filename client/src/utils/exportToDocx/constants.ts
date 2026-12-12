@@ -78,12 +78,6 @@ export const OVERVIEW_DAY_SHADING = {
   color: 'auto',
 } as const;
 
-export const TABLE_HEADER_FILL = {
-  type: ShadingType.CLEAR,
-  fill: 'F3F4F6',
-  color: 'auto',
-} as const;
-
 export const TRANSPORT_SHADING = {
   type: ShadingType.CLEAR,
   fill: 'EFF6FF',
@@ -116,13 +110,13 @@ export const QUOTE_BORDER = {
 } as const;
 
 export const CODE_SHADING = {
-  type: ShadingType.SOLID,
+  type: ShadingType.CLEAR,
   fill: 'F5F5F5',
   color: 'auto',
 } as const;
 
 export const TABLE_HEADER_SHADING = {
-  type: ShadingType.SOLID,
+  type: ShadingType.CLEAR,
   fill: 'F3F4F6',
   color: 'auto',
 } as const;

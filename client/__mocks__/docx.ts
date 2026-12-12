@@ -30,7 +30,7 @@ export const HeadingLevel = {
 };
 export const LevelFormat = { BULLET: 'bullet' };
 export const PageNumber = { CURRENT: 'CURRENT', TOTAL_PAGES: 'TOTAL_PAGES' };
-export const ShadingType = { SOLID: 'solid', CLEAR: 'clear' };
+export const ShadingType = { CLEAR: 'clear' };
 export const WidthType = { DXA: 'dxa', PERCENTAGE: 'pct' };
 
 export const Bookmark = mockComponent('Bookmark');

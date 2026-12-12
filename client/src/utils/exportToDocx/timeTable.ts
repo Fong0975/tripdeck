@@ -3,7 +3,7 @@ import { Paragraph, Table, TableRow, WidthType } from 'docx';
 import {
   CONTENT_WIDTH_DXA,
   LIGHT_BORDER,
-  TABLE_HEADER_FILL,
+  TABLE_HEADER_SHADING,
   TIME_COLUMN_WIDTH,
   TIME_CONTENT_WIDTH,
 } from './constants';
@@ -13,7 +13,7 @@ function headerRow(contentLabel: string): TableRow {
   const heading = (label: string, width: number) =>
     paddedCell({
       width,
-      shading: TABLE_HEADER_FILL,
+      shading: TABLE_HEADER_SHADING,
       children: [
         new Paragraph({
           children: [textRun(label, { bold: true, size: 20 })],
