@@ -33,13 +33,6 @@ export interface DayCallbacks {
   onEditConnection: (dayIndex: number, connection: TravelConnection) => void;
   onDeleteConnection: (dayIndex: number, connectionId: number) => void;
   onAddConnection: (dayIndex: number, fromId: number, toId: number) => void;
-  onAddLocation: (dayIndex: number, name: string) => void;
-  onUpdateLocation: (
-    dayIndex: number,
-    locationId: number,
-    name: string,
-  ) => void;
-  onDeleteLocation: (dayIndex: number, locationId: number) => void;
 }
 
 /**
@@ -58,9 +51,6 @@ function DayStub({
   onEditConnection,
   onDeleteConnection,
   onAddConnection,
-  onAddLocation,
-  onUpdateLocation,
-  onDeleteLocation,
 }: DayCallbacks & { day: DayPlan; dayIndex: number }) {
   return (
     <div>
@@ -101,17 +91,6 @@ function DayStub({
       )}
       <button onClick={() => onAddConnection(dayIndex, 10, 11)}>
         add-connection-{dayIndex}
-      </button>
-      <button onClick={() => onAddLocation(dayIndex, 'New Location')}>
-        add-location-{dayIndex}
-      </button>
-      <button
-        onClick={() => onUpdateLocation(dayIndex, 50, 'Updated Location')}
-      >
-        update-location-{dayIndex}
-      </button>
-      <button onClick={() => onDeleteLocation(dayIndex, 50)}>
-        delete-location-{dayIndex}
       </button>
     </div>
   );

@@ -1,10 +1,12 @@
+import type { UpdateDayBody } from '@tripdeck/shared';
+
 import type { Trip, TripContent } from '@/types';
-import { updateDayNotes } from '@/utils/storage';
+import { updateDay } from '@/utils/storage';
 
 import { runMutation } from './runMutation';
 
 /**
- * Save handler for a day's notes, bound to the current trip/content and
+ * Save handler for a day's settings (notes and locations), bound to the current trip/content and
  * reload/close callbacks from the page.
  */
 export function useDayNoteActions(
@@ -13,20 +15,20 @@ export function useDayNoteActions(
   reloadContent: () => Promise<void>,
   closeModal: () => void,
 ) {
-  const handleSaveDayNotes = async (dayIndex: number, notes: string | null) => {
+  const handleSaveDay = async (dayIndex: number, data: UpdateDayBody) => {
     if (!trip || !content) {
       return;
     }
     await runMutation(
-      () => updateDayNotes(trip.id, content.days[dayIndex].id, notes),
+      () => updateDay(trip.id, content.days[dayIndex].id, data),
       {
         reload: reloadContent,
         onSuccess: closeModal,
-        success: '已儲存每日備註。',
-        error: '儲存每日備註失敗，請稍後再試',
+        success: '已儲存當日設定。',
+        error: '儲存當日設定失敗，請稍後再試',
       },
     );
   };
 
-  return { handleSaveDayNotes };
+  return { handleSaveDay };
 }

@@ -14,7 +14,7 @@ interface Props {
 const MAP_UNAVAILABLE: MapsAvailability = { state: 'unavailable' };
 
 /**
- * The edit-notes icon button, plus a map button when the map feature is
+ * The day-settings icon button, plus a map button when the map feature is
  * available, shown at the start of the row under a day's title.
  */
 export default function DayActions({
@@ -27,8 +27,8 @@ export default function DayActions({
       <button
         type='button'
         onClick={onEdit}
-        aria-label='編輯日備註'
-        title='編輯日備註'
+        aria-label='編輯當日設定'
+        title='編輯當日設定'
         className='flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
       >
         <Pencil size={14} />

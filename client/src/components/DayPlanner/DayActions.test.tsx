@@ -12,7 +12,7 @@ describe('DayActions', () => {
     const user = userEvent.setup();
     render(<DayActions onEdit={onEdit} />);
 
-    await user.click(screen.getByRole('button', { name: '編輯日備註' }));
+    await user.click(screen.getByRole('button', { name: '編輯當日設定' }));
 
     expect(onEdit).toHaveBeenCalledTimes(1);
   });

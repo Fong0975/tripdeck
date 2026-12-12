@@ -1,10 +1,17 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { setupUser } from '@/test-utils/render';
 import type { DayLocation } from '@/types';
 
 import LocationChips from './LocationChips';
+
+vi.mock('../DayWeather/WeatherChip', () => ({
+  default: ({ locationName, date }: { locationName: string; date: string }) => (
+    <span>
+      weather-{locationName}-{date}
+    </span>
+  ),
+}));
 
 const locations: DayLocation[] = [
   { id: 1, name: 'Tokyo' },
@@ -12,209 +19,25 @@ const locations: DayLocation[] = [
 ];
 
 describe('LocationChips', () => {
-  it('renders every location name', () => {
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
+  it.each([
+    { showWeather: false, texts: ['Tokyo', 'Osaka'] },
+    {
+      showWeather: true,
+      texts: ['weather-Tokyo-2026-08-20', 'weather-Osaka-2026-08-20'],
+    },
+  ])(
+    'renders every location with showWeather $showWeather',
+    ({ showWeather, texts }) => {
+      render(
+        <LocationChips
+          locations={locations}
+          date='2026-08-20'
+          showWeather={showWeather}
+        />,
+      );
 
-    expect(screen.getByText('Tokyo')).toBeInTheDocument();
-    expect(screen.getByText('Osaka')).toBeInTheDocument();
-  });
-
-  it('enters edit mode with the current name when a location is clicked', async () => {
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByText('Tokyo'));
-
-    expect(screen.getByDisplayValue('Tokyo')).toBeInTheDocument();
-  });
-
-  it('commits the trimmed name on Enter and exits edit mode', async () => {
-    const onUpdate = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('Tokyo'));
-    const input = screen.getByDisplayValue('Tokyo');
-    await user.clear(input);
-    await user.type(input, '  Kyoto  ');
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(onUpdate).toHaveBeenCalledWith(3, 1, 'Kyoto');
-    expect(screen.queryByDisplayValue('  Kyoto  ')).not.toBeInTheDocument();
-  });
-
-  it('discards the edit without calling onUpdate on Escape', async () => {
-    const onUpdate = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('Tokyo'));
-    const input = screen.getByDisplayValue('Tokyo');
-    await user.type(input, 'X');
-
-    fireEvent.keyDown(input, { key: 'Escape' });
-
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText('Tokyo')).toBeInTheDocument();
-  });
-
-  it('does not call onUpdate for a blank value but still exits edit mode', async () => {
-    const onUpdate = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('Tokyo'));
-    const input = screen.getByDisplayValue('Tokyo');
-    await user.clear(input);
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText('Tokyo')).toBeInTheDocument();
-  });
-
-  it('commits the trimmed name on blur', async () => {
-    const onUpdate = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('Tokyo'));
-    const input = screen.getByDisplayValue('Tokyo');
-    await user.clear(input);
-    await user.type(input, '  Kyoto  ');
-
-    fireEvent.blur(input);
-
-    expect(onUpdate).toHaveBeenCalledWith(3, 1, 'Kyoto');
-    expect(screen.queryByDisplayValue('  Kyoto  ')).not.toBeInTheDocument();
-  });
-
-  it('calls onDelete with the dayIndex and location id', async () => {
-    const onDelete = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={locations}
-        dayIndex={3}
-        onAdd={vi.fn()}
-        onUpdate={vi.fn()}
-        onDelete={onDelete}
-      />,
-    );
-
-    await user.click(screen.getAllByLabelText('刪除地區')[0]);
-
-    expect(onDelete).toHaveBeenCalledWith(3, 1);
-  });
-
-  it('calls onAdd with the trimmed value on Enter and hides the input', async () => {
-    const onAdd = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={[]}
-        dayIndex={3}
-        onAdd={onAdd}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('地區'));
-    const input = screen.getByPlaceholderText('地區名稱');
-    await user.type(input, 'Kyoto');
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(onAdd).toHaveBeenCalledWith(3, 'Kyoto');
-    expect(screen.queryByPlaceholderText('地區名稱')).not.toBeInTheDocument();
-    expect(screen.getByText('地區')).toBeInTheDocument();
-  });
-
-  it('closes the add input without calling onAdd on Escape', async () => {
-    const onAdd = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={[]}
-        dayIndex={3}
-        onAdd={onAdd}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('地區'));
-    const input = screen.getByPlaceholderText('地區名稱');
-    await user.type(input, 'X');
-
-    fireEvent.keyDown(input, { key: 'Escape' });
-
-    expect(onAdd).not.toHaveBeenCalled();
-    expect(screen.queryByPlaceholderText('地區名稱')).not.toBeInTheDocument();
-  });
-
-  it('does not call onAdd for a blank value but still closes the input', async () => {
-    const onAdd = vi.fn();
-    const user = setupUser();
-    render(
-      <LocationChips
-        locations={[]}
-        dayIndex={3}
-        onAdd={onAdd}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByText('地區'));
-    const input = screen.getByPlaceholderText('地區名稱');
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(onAdd).not.toHaveBeenCalled();
-    expect(screen.queryByPlaceholderText('地區名稱')).not.toBeInTheDocument();
-  });
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      texts.forEach(text => expect(screen.getByText(text)).toBeInTheDocument());
+    },
+  );
 });

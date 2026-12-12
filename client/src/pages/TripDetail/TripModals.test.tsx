@@ -92,13 +92,18 @@ vi.mock('@/components/EditDayNoteModal', () => ({
     tripId: number;
     day: DayPlan;
     onClose: () => void;
-    onSave: (notes: string | null) => Promise<void> | void;
+    onSave: (data: {
+      notes: string | null;
+      locations: string[];
+    }) => Promise<void> | void;
   }) => (
     <div>
       <span>edit-day-note-modal</span>
       <span>editing-day-{day.id}</span>
       <button onClick={onClose}>modal-close</button>
-      <button onClick={() => onSave('New notes')}>modal-save</button>
+      <button onClick={() => onSave({ notes: 'New notes', locations: [] })}>
+        modal-save
+      </button>
     </div>
   ),
 }));
@@ -196,7 +201,7 @@ function renderModals(
     onClose: vi.fn(),
     onSaveAttraction: vi.fn(() => Promise.resolve()),
     onSaveConnection: vi.fn(() => Promise.resolve()),
-    onSaveDayNotes: vi.fn(() => Promise.resolve()),
+    onSaveDay: vi.fn(() => Promise.resolve()),
     onConfirmExport: vi.fn(),
     onTripUpdated: vi.fn(),
     reloadContent: vi.fn(() => Promise.resolve()),
@@ -293,7 +298,7 @@ describe('TripModals', () => {
   it.each<{
     name: string;
     modal: ModalState;
-    handler: 'onSaveAttraction' | 'onSaveConnection' | 'onSaveDayNotes';
+    handler: 'onSaveAttraction' | 'onSaveConnection' | 'onSaveDay';
     args: unknown[];
   }>([
     {
@@ -327,10 +332,10 @@ describe('TripModals', () => {
       args: [0, connection, undefined],
     },
     {
-      name: 'day notes',
+      name: 'day settings',
       modal: { type: 'editDayNote', dayIndex: 1 },
-      handler: 'onSaveDayNotes',
-      args: [1, 'New notes'],
+      handler: 'onSaveDay',
+      args: [1, { notes: 'New notes', locations: [] }],
     },
   ])('saves $name for the right day', async ({ modal, handler, args }) => {
     const user = userEvent.setup();

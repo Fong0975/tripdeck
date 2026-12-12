@@ -17,7 +17,6 @@ import type { ModalState } from './types';
 import { useAttractionActions } from './useAttractionActions';
 import { useBoardHandlers } from './useBoardHandlers';
 import { useConnectionActions } from './useConnectionActions';
-import { useDayLocationActions } from './useDayLocationActions';
 import { useDayNoteActions } from './useDayNoteActions';
 import { useDragAndDrop } from './useDragAndDrop';
 import { useTripData } from './useTripData';
@@ -78,8 +77,7 @@ export default function TripDetail() {
     closeModal,
     openConnectionModal,
   );
-  const locationActions = useDayLocationActions(trip, content, reloadContent);
-  const { handleSaveDayNotes } = useDayNoteActions(
+  const { handleSaveDay } = useDayNoteActions(
     trip,
     content,
     reloadContent,
@@ -91,9 +89,6 @@ export default function TripDetail() {
     duplicateAttraction: attractionActions.handleDuplicateAttraction,
     addConnection: connectionActions.handleAddConnection,
     deleteConnection: connectionActions.handleDeleteConnection,
-    addLocation: locationActions.handleAddLocation,
-    updateLocation: locationActions.handleUpdateLocation,
-    deleteLocation: locationActions.handleDeleteLocation,
   });
 
   const selectedDayIndex = Math.min(
@@ -167,7 +162,7 @@ export default function TripDetail() {
         onClose={closeModal}
         onSaveAttraction={attractionActions.handleSaveAttraction}
         onSaveConnection={connectionActions.handleSaveConnection}
-        onSaveDayNotes={handleSaveDayNotes}
+        onSaveDay={handleSaveDay}
         onConfirmExport={options => {
           closeModal();
           void handleExport(options);

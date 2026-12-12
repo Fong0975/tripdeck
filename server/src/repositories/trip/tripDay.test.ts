@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { db } from '../../test-utils/dbMocks';
 
-import { findDayByIdAndTripId, updateDayNotes } from './tripDay';
+import { findDayByIdAndTripId, updateDay } from './tripDay';
 
 vi.mock('../../config/database', async () => {
   const { db } = await import('../../test-utils/dbMocks');
@@ -10,6 +10,7 @@ vi.mock('../../config/database', async () => {
 });
 
 const mockPoolExecute = db.pool.execute;
+const mockConnExecute = db.conn.execute;
 
 describe('findDayByIdAndTripId', () => {
   it('returns the day with its date formatted via toDateString', async () => {
@@ -34,22 +35,28 @@ describe('findDayByIdAndTripId', () => {
   });
 });
 
-describe('updateDayNotes', () => {
-  it.each([
-    { affectedRows: 1, expected: true },
-    { affectedRows: 0, expected: false },
-  ])(
-    'returns $expected when affectedRows is $affectedRows',
-    async ({ affectedRows, expected }) => {
-      mockPoolExecute.mockResolvedValueOnce([{ affectedRows }]);
+describe('updateDay', () => {
+  it('replaces the notes and locations in order inside one transaction', async () => {
+    await updateDay(10, { notes: 'new notes', locations: ['A', 'B'] });
 
-      const result = await updateDayNotes(10, 'new notes');
+    expect(mockConnExecute.mock.calls).toEqual([
+      ['UPDATE trip_days SET notes = ? WHERE id = ?', ['new notes', 10]],
+      ['DELETE FROM trip_day_locations WHERE trip_day_id = ?', [10]],
+      [expect.stringContaining('INSERT INTO'), [10, 'A', 0]],
+      [expect.stringContaining('INSERT INTO'), [10, 'B', 1]],
+    ]);
+    expect(db.conn.commit).toHaveBeenCalled();
+    expect(mockPoolExecute).not.toHaveBeenCalled();
+  });
 
-      expect(result).toBe(expected);
-      expect(mockPoolExecute).toHaveBeenCalledWith(
-        'UPDATE trip_days SET notes = ? WHERE id = ?',
-        ['new notes', 10],
-      );
-    },
-  );
+  it('rolls back and rethrows when a statement fails', async () => {
+    mockConnExecute.mockRejectedValueOnce(new Error('update failed'));
+
+    await expect(updateDay(10, { notes: null, locations: [] })).rejects.toThrow(
+      'update failed',
+    );
+
+    expect(db.conn.rollback).toHaveBeenCalled();
+    expect(db.conn.commit).not.toHaveBeenCalled();
+  });
 });

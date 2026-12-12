@@ -1,6 +1,7 @@
-import type { ResultSetHeader } from 'mysql2';
+import type { UpdateDayBody } from '@tripdeck/shared';
 
 import pool from '../../config/database';
+import { withTransaction } from '../../utils/withTransaction';
 
 import { toDateString } from './helpers';
 import { TripDayRow } from './types';
@@ -24,14 +25,31 @@ export async function findDayByIdAndTripId(
   };
 }
 
-/** Updates a day's free-text notes. */
-export async function updateDayNotes(
+/**
+ * Replaces a day's notes and locations in one transaction, so a failure
+ * leaves both untouched. The notes are written first: that row lock
+ * serialises concurrent saves of the same day.
+ *
+ * @param dayId - Day to update.
+ * @param data - New notes and location names; names are stored as given.
+ */
+export async function updateDay(
   dayId: number,
-  notes: string | null,
-): Promise<boolean> {
-  const [result] = await pool.execute<ResultSetHeader>(
-    'UPDATE trip_days SET notes = ? WHERE id = ?',
-    [notes, dayId],
-  );
-  return result.affectedRows > 0;
+  { notes, locations }: UpdateDayBody,
+): Promise<void> {
+  await withTransaction(async conn => {
+    await conn.execute('UPDATE trip_days SET notes = ? WHERE id = ?', [
+      notes,
+      dayId,
+    ]);
+    await conn.execute('DELETE FROM trip_day_locations WHERE trip_day_id = ?', [
+      dayId,
+    ]);
+    for (const [sortOrder, name] of locations.entries()) {
+      await conn.execute(
+        'INSERT INTO trip_day_locations (trip_day_id, name, sort_order) VALUES (?, ?, ?)',
+        [dayId, name, sortOrder],
+      );
+    }
+  });
 }

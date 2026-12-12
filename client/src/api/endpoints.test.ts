@@ -36,12 +36,7 @@ import {
   deleteConnection,
   updateConnection,
 } from './connections';
-import {
-  addDayLocation,
-  deleteDayLocation,
-  updateDayLocation,
-} from './dayLocations';
-import { updateDayNotes } from './dayNotes';
+import { updateDay } from './days';
 import {
   deleteAttractionImage,
   deleteConnectionImage,
@@ -340,42 +335,15 @@ describe('connections API', () => {
   ]);
 });
 
-describe('dayLocations API', () => {
-  itCallsApi([
-    {
-      name: 'addDayLocation POSTs to the day-scoped endpoint',
-      call: () => addDayLocation(1, 10, 'Airport'),
-      url: '/api/trips/1/days/10/locations',
-      init: { method: 'POST', ...json({ name: 'Airport' }) },
-    },
-    {
-      name: 'updateDayLocation PUTs to the location endpoint',
-      call: () => updateDayLocation(1, 5, 'Renamed'),
-      url: '/api/trips/1/locations/5',
-      init: { method: 'PUT', ...json({ name: 'Renamed' }) },
-    },
-    {
-      name: 'deleteDayLocation DELETEs the location endpoint',
-      call: () => deleteDayLocation(1, 5),
-      url: '/api/trips/1/locations/5',
-      init: { method: 'DELETE' },
-    },
-  ]);
-});
+describe('days API', () => {
+  const data = { notes: null, locations: ['Airport'] };
 
-describe('dayNotes API', () => {
   itCallsApi([
     {
-      name: 'updateDayNotes PUTs the notes to the day-scoped endpoint',
-      call: () => updateDayNotes(1, 10, 'New notes'),
-      url: '/api/trips/1/days/10/notes',
-      init: { method: 'PUT', ...json({ notes: 'New notes' }) },
-    },
-    {
-      name: 'updateDayNotes PUTs null to clear the notes',
-      call: () => updateDayNotes(1, 10, null),
-      url: '/api/trips/1/days/10/notes',
-      init: { method: 'PUT', ...json({ notes: null }) },
+      name: 'updateDay PUTs the notes and locations to the day endpoint',
+      call: () => updateDay(1, 10, data),
+      url: '/api/trips/1/days/10',
+      init: { method: 'PUT', ...json(data) },
     },
   ]);
 });

@@ -17,7 +17,6 @@ import TripModals from './TripModals';
 import type { ModalState } from './types';
 import { useAttractionActions } from './useAttractionActions';
 import { useConnectionActions } from './useConnectionActions';
-import { useDayLocationActions } from './useDayLocationActions';
 import { useDayNoteActions } from './useDayNoteActions';
 import { useDragAndDrop } from './useDragAndDrop';
 import { useTripData } from './useTripData';
@@ -35,9 +34,6 @@ vi.mock('react-router-dom', () => ({
 vi.mock('./useTripData', () => ({ useTripData: vi.fn() }));
 vi.mock('./useAttractionActions', () => ({ useAttractionActions: vi.fn() }));
 vi.mock('./useConnectionActions', () => ({ useConnectionActions: vi.fn() }));
-vi.mock('./useDayLocationActions', () => ({
-  useDayLocationActions: vi.fn(),
-}));
 vi.mock('./useDayNoteActions', () => ({ useDayNoteActions: vi.fn() }));
 vi.mock('./useDragAndDrop', () => ({ useDragAndDrop: vi.fn() }));
 vi.mock('@/hooks/useUnsavedChangesGuard', () => ({
@@ -182,22 +178,11 @@ function makeConnectionActions(
   };
 }
 
-function makeDayLocationActions(
-  overrides: Partial<ReturnType<typeof useDayLocationActions>> = {},
-): ReturnType<typeof useDayLocationActions> {
-  return {
-    handleAddLocation: vi.fn(),
-    handleUpdateLocation: vi.fn(),
-    handleDeleteLocation: vi.fn(),
-    ...overrides,
-  };
-}
-
 function makeDayNoteActions(
   overrides: Partial<ReturnType<typeof useDayNoteActions>> = {},
 ): ReturnType<typeof useDayNoteActions> {
   return {
-    handleSaveDayNotes: vi.fn(),
+    handleSaveDay: vi.fn(),
     ...overrides,
   };
 }
@@ -247,7 +232,6 @@ beforeEach(() => {
   vi.mocked(useTripData).mockReturnValue(makeTripData());
   vi.mocked(useAttractionActions).mockReturnValue(makeAttractionActions());
   vi.mocked(useConnectionActions).mockReturnValue(makeConnectionActions());
-  vi.mocked(useDayLocationActions).mockReturnValue(makeDayLocationActions());
   vi.mocked(useDayNoteActions).mockReturnValue(makeDayNoteActions());
   vi.mocked(useDragAndDrop).mockReturnValue(makeDnd());
   vi.mocked(useUnsavedChangesGuard).mockReturnValue(makeGuard());
@@ -537,21 +521,18 @@ describe('TripDetail', () => {
       content: tripData.content,
       onSaveAttraction: attractionActions.handleSaveAttraction,
       onSaveConnection: connectionActions.handleSaveConnection,
-      onSaveDayNotes: dayNoteActions.handleSaveDayNotes,
+      onSaveDay: dayNoteActions.handleSaveDay,
       onTripUpdated: tripData.setTrip,
       reloadContent: tripData.reloadContent,
       reloadTrip: tripData.reloadTrip,
     });
   });
 
-  it('forwards board callbacks to the attraction, connection and location action handlers with the right args', async () => {
+  it('forwards board callbacks to the attraction and connection action handlers with the right args', async () => {
     const handleDeleteAttraction = vi.fn();
     const handleDuplicateAttraction = vi.fn();
     const handleAddConnection = vi.fn();
     const handleDeleteConnection = vi.fn();
-    const handleAddLocation = vi.fn();
-    const handleUpdateLocation = vi.fn();
-    const handleDeleteLocation = vi.fn();
     vi.mocked(useAttractionActions).mockReturnValue(
       makeAttractionActions({
         handleDeleteAttraction,
@@ -561,13 +542,6 @@ describe('TripDetail', () => {
     vi.mocked(useConnectionActions).mockReturnValue(
       makeConnectionActions({ handleAddConnection, handleDeleteConnection }),
     );
-    vi.mocked(useDayLocationActions).mockReturnValue(
-      makeDayLocationActions({
-        handleAddLocation,
-        handleUpdateLocation,
-        handleDeleteLocation,
-      }),
-    );
     const user = userEvent.setup();
     renderTripDetail();
 
@@ -575,9 +549,6 @@ describe('TripDetail', () => {
     await user.click(screen.getByText('duplicate-attraction-0'));
     await user.click(screen.getByText('add-connection-0'));
     await user.click(screen.getByText('delete-connection-0'));
-    await user.click(screen.getByText('add-location-0'));
-    await user.click(screen.getByText('update-location-0'));
-    await user.click(screen.getByText('delete-location-0'));
 
     expect(handleDeleteAttraction).toHaveBeenCalledWith(10);
     expect(handleDuplicateAttraction).toHaveBeenCalledWith(
@@ -585,9 +556,6 @@ describe('TripDetail', () => {
     );
     expect(handleAddConnection).toHaveBeenCalledWith(0, 10, 11);
     expect(handleDeleteConnection).toHaveBeenCalledWith(100);
-    expect(handleAddLocation).toHaveBeenCalledWith(0, 'New Location');
-    expect(handleUpdateLocation).toHaveBeenCalledWith(50, 'Updated Location');
-    expect(handleDeleteLocation).toHaveBeenCalledWith(50);
   });
 
   it('forwards unscheduled attraction callbacks to the delete and duplicate handlers', async () => {

@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Tripdeck API",
-    "version": "1.16.0",
+    "version": "1.18.0",
     "description": "REST API for the Tripdeck travel planning application."
   },
   "servers": [
@@ -1154,8 +1154,10 @@
         }
       }
     },
-    "/api/trips/{tripId}/days/{dayId}/locations": {
-      "post": {
+    "/api/trips/{tripId}/days/{dayId}": {
+      "put": {
+        "tags": ["Trips"],
+        "summary": "Replace the notes and locations of a day",
         "description": "",
         "parameters": [
           {
@@ -1168,100 +1170,6 @@
           },
           {
             "name": "dayId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Created"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "example": "any"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/trips/{tripId}/locations/{locationId}": {
-      "put": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "tripId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "locationId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "example": "any"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "tripId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "locationId",
             "in": "path",
             "required": true,
             "schema": {
@@ -1273,58 +1181,11 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
-    "/api/trips/{tripId}/days/{dayId}/notes": {
-      "put": {
-        "tags": ["Trips"],
-        "summary": "Update the notes for a day",
-        "description": "",
-        "parameters": [
-          {
-            "name": "tripId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "dayId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
           "400": {
-            "description": "notes is neither a string nor null"
+            "description": "notes or locations is invalid"
           },
           "404": {
             "description": "Not Found"
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "notes": {
-                    "example": "any"
-                  }
-                }
-              }
-            }
           }
         }
       }

@@ -1,3 +1,4 @@
+import type { UpdateDayBody } from '@tripdeck/shared';
 import { useState } from 'react';
 
 import { LABEL_CLS, TEXTAREA_CLS } from '@/components/ui/formStyles';
@@ -7,6 +8,7 @@ import type { DayPlan } from '@/types';
 import { deleteDayImage, uploadDayImage } from '@/utils/storage';
 
 import ImageUploadSection from './ImageUploadSection';
+import LocationEditor from './LocationEditor';
 import Modal from './ui/Modal';
 import ModalFooterActions from './ui/ModalFooterActions';
 
@@ -15,11 +17,12 @@ interface Props {
   day: DayPlan;
   onClose: () => void;
   /** Return the save promise so the modal can block repeat submits until it settles. */
-  onSave: (notes: string | null) => Promise<void> | void;
+  onSave: (data: UpdateDayBody) => Promise<void> | void;
   /** Called after each image upload/delete, which persists immediately even if the modal is later cancelled. */
   onImagesChanged?: () => void;
 }
 
+/** A day's settings dialog: its locations, notes and images. */
 export default function EditDayNoteModal({
   tripId,
   day,
@@ -28,6 +31,9 @@ export default function EditDayNoteModal({
   onImagesChanged,
 }: Props) {
   const [notes, setNotes] = useState(day.notes ?? '');
+  const [locations, setLocations] = useState(() =>
+    day.locations.map(location => location.name),
+  );
   const {
     images,
     handleUpload: handleUploadImage,
@@ -42,12 +48,17 @@ export default function EditDayNoteModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void run(() => onSave(notes.trim() || null));
+    void run(() => onSave({ notes: notes.trim() || null, locations }));
   };
 
   return (
-    <Modal title={`第 ${day.day} 天備註`} onClose={onClose} scrollable>
+    <Modal title={`第 ${day.day} 天設定`} onClose={onClose} scrollable>
       <form onSubmit={handleSubmit} className='space-y-4'>
+        <div>
+          <span className={LABEL_CLS}>地區</span>
+          <LocationEditor names={locations} onChange={setLocations} />
+        </div>
+
         <div>
           <label className={LABEL_CLS}>備註</label>
           <textarea
