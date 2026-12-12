@@ -93,4 +93,29 @@ describe('TripTimeline', () => {
 
     expect(screen.queryByText('未排時間')).not.toBeInTheDocument();
   });
+
+  it('replaces the time grid with a hint and a plain list per day while no attraction has a time', () => {
+    mountTimeline([
+      makeDay({
+        id: 1,
+        day: 1,
+        date: '2026-01-01',
+        attractions: [
+          makeAttraction({ id: 1, name: 'Market' }),
+          makeAttraction({ id: 2, name: 'Temple' }),
+        ],
+      }),
+      makeDay({ id: 2, day: 2, date: '2026-01-02' }),
+    ]);
+
+    expect(
+      screen.getByText('為景點填入開始與結束時間後，就會在這裡排成時間軸。'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Day 1')).toBeInTheDocument();
+    expect(screen.getByText('Market')).toBeInTheDocument();
+    expect(screen.getByText('Temple')).toBeInTheDocument();
+    expect(screen.getByText('Day 2')).toBeInTheDocument();
+    expect(screen.getByText('尚無景點')).toBeInTheDocument();
+    expect(screen.queryByText('未排時間')).not.toBeInTheDocument();
+  });
 });

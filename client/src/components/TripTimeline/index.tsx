@@ -8,6 +8,7 @@ import { computeTimelineRange } from '@/utils/timeline/timelineRange';
 import DayTimelineColumn from './DayTimelineColumn';
 import TimelineAxis from './TimelineAxis';
 import UnscheduledSection from './UnscheduledSection';
+import UntimedOverview from './UntimedOverview';
 
 interface Props {
   days: DayPlan[];
@@ -39,6 +40,8 @@ export default function TripTimeline({ days }: Props) {
 
       {days.length === 0 ? (
         <p className='px-5 pb-6 text-muted-foreground'>尚無行程可顯示</p>
+      ) : !range ? (
+        <UntimedOverview days={days} />
       ) : (
         <div className='min-h-0 flex-1 overflow-auto'>
           <div
@@ -85,30 +88,21 @@ export default function TripTimeline({ days }: Props) {
               </>
             )}
 
-            {range && (
-              <>
-                <div
-                  style={{ gridColumn: 1, gridRow: 3 }}
-                  className='sticky left-0 z-10 bg-card'
-                >
-                  <TimelineAxis range={range} />
-                </div>
-                {timelines.map((timeline, i) => (
-                  <DayTimelineColumn
-                    key={timeline.day.id}
-                    timeline={timeline}
-                    range={range}
-                    column={i + 2}
-                  />
-                ))}
-              </>
-            )}
+            <div
+              style={{ gridColumn: 1, gridRow: 3 }}
+              className='sticky left-0 z-10 bg-card'
+            >
+              <TimelineAxis range={range} />
+            </div>
+            {timelines.map((timeline, i) => (
+              <DayTimelineColumn
+                key={timeline.day.id}
+                timeline={timeline}
+                range={range}
+                column={i + 2}
+              />
+            ))}
           </div>
-          {!range && (
-            <p className='px-5 py-6 text-muted-foreground'>
-              尚未為任何景點設定時間
-            </p>
-          )}
         </div>
       )}
     </section>
