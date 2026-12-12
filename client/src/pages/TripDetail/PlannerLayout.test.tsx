@@ -3,7 +3,7 @@ import {
   type DragStartEvent,
   MeasuringStrategy,
 } from '@dnd-kit/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +83,12 @@ vi.mock('@/components/DayPlanner', () => ({
   ),
 }));
 
+vi.mock('@/components/TripTimeline', () => ({
+  default: (props: { days: unknown[] }) => (
+    <div>timeline-days-{props.days.length}</div>
+  ),
+}));
+
 vi.mock('@/components/UnscheduledPanel', () => ({
   default: (props: {
     attractions: { id: number }[];
@@ -116,16 +122,28 @@ vi.mock('@/components/UnscheduledPanel/UnscheduledTab', () => ({
     expanded: boolean;
     onToggle: () => void;
     dropDisabled: boolean;
+    alwaysOpen?: boolean;
+    showChevrons?: boolean;
+    className: string;
   }) => (
     <button
       type='button'
-      aria-label={props.expanded ? '收合未排程景點' : '展開未排程景點'}
-      aria-expanded={props.expanded}
+      aria-label={
+        props.alwaysOpen
+          ? '未排程景點'
+          : props.expanded
+            ? '收合未排程景點'
+            : '展開未排程景點'
+      }
+      aria-expanded={props.alwaysOpen ? undefined : props.expanded}
       aria-controls={props.controlsId}
+      data-classname={props.className}
       onClick={props.onToggle}
     >
       tab-count-{props.count}
       <span>tab-drop-disabled-{String(props.dropDisabled)}</span>
+      <span>tab-always-open-{String(Boolean(props.alwaysOpen))}</span>
+      <span>tab-chevrons-{String(props.showChevrons ?? true)}</span>
     </button>
   ),
 }));
@@ -141,12 +159,82 @@ function getPanel(): HTMLElement {
   return document.getElementById('unscheduled-panel')!;
 }
 
+function getTimelinePanel(): HTMLElement {
+  return document.getElementById('timeline-panel')!;
+}
+
+/**
+ * The element around the timeline panel: the sliding frame of the drawer on
+ * a small screen, or the resizing `DesktopTimelinePanel` frame on a large one.
+ */
+function getTimelineDrawer(): HTMLElement {
+  return getTimelinePanel().parentElement!;
+}
+
 /** The element that slides the drawer and its tab in and out. */
 function getDrawer(): HTMLElement {
   return getPanel().parentElement!;
 }
 
+/** Which chevron icon a button shows; lucide icons are bare svgs with no accessible name. */
+function shownChevron(button: HTMLElement): 'left' | 'right' | null {
+  // eslint-disable-next-line testing-library/no-node-access
+  const icon = button.querySelector('svg');
+  if (!icon) {
+    return null;
+  }
+  return icon.classList.contains('lucide-chevrons-left') ? 'left' : 'right';
+}
+
+/** The touch area wrapping a `DrawerTab` button. */
+function getTabArea(button: HTMLElement): HTMLElement {
+  // The touch area has no role or text of its own to query by.
+
+  return button.parentElement!;
+}
+
 const COLLAPSED_CLASS = 'translate-x-[calc(3.5rem-100%)]';
+
+const dayCount = makeBoardDays().length;
+
+/**
+ * Asserts which large-screen view is shown: the unscheduled list (`default`),
+ * the timeline panel sized like the unscheduled column (`column`) or the
+ * same panel expanded over the planner (`overlay`). The timeline mock renders
+ * once per mounted `TripTimeline`, so counting it shows it is never mounted
+ * twice.
+ */
+function expectDesktopView(view: 'default' | 'column' | 'overlay') {
+  const timelines = screen.queryAllByText(/^timeline-days-/);
+
+  if (view === 'default') {
+    // The panel is only identifiable by its id.
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.getElementById('timeline-panel')).not.toBeInTheDocument();
+    expect(getPanel()).not.toHaveAttribute('inert');
+    expect(getPanel()).not.toHaveClass('lg:hidden');
+    expect(timelines).toHaveLength(0);
+    return;
+  }
+
+  expect(getPanel()).toHaveAttribute('inert');
+  expect(getPanel()).toHaveClass('lg:hidden');
+  expect(timelines).toHaveLength(1);
+  expect(getTimelinePanel()).toHaveTextContent(`timeline-days-${dayCount}`);
+  const frame = getTimelineDrawer();
+  if (view === 'column') {
+    expect(frame).toHaveClass('inset-y-6', 'rounded-r-2xl');
+    expect(frame).not.toHaveClass('w-full');
+    expect(
+      within(frame).queryByRole('button', { name: '收合行程時間軸' }),
+    ).not.toBeInTheDocument();
+  } else {
+    expect(frame).toHaveClass('inset-y-6', 'w-full');
+    expect(
+      within(frame).getByRole('button', { name: '收合行程時間軸' }),
+    ).toBeInTheDocument();
+  }
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -348,6 +436,110 @@ describe('PlannerLayout', () => {
     });
   });
 
+  describe('tab placement on a small screen', () => {
+    it('stacks the unscheduled and timeline tabs with their own sizes', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      expect(
+        screen.getByRole('button', { name: '展開未排程景點' }),
+      ).toHaveAttribute('data-classname', 'mt-10 h-44 self-start');
+      expect(
+        getTabArea(screen.getByRole('button', { name: '展開行程時間軸' })),
+      ).toHaveClass('mt-56', 'h-auto', 'self-start');
+      expect(
+        shownChevron(screen.getByRole('button', { name: '展開行程時間軸' })),
+      ).toBe('right');
+    });
+  });
+
+  describe('timeline drawer', () => {
+    it('renders the timeline of every day inside its panel', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      expect(getTimelinePanel()).toHaveTextContent(`timeline-days-${dayCount}`);
+    });
+
+    it('starts collapsed behind its own tab on a small screen', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      const tab = screen.getByRole('button', { name: '展開行程時間軸' });
+      expect(tab).toHaveAttribute('aria-expanded', 'false');
+      expect(tab).toHaveAttribute('aria-controls', 'timeline-panel');
+      expect(
+        screen.getByRole('button', { name: '展開未排程景點' }),
+      ).toBeVisible();
+      expect(getTimelinePanel()).toHaveAttribute('inert');
+      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
+      expect(getTimelineDrawer()).toContainElement(tab);
+    });
+
+    it('expands when its tab is clicked and collapses when it is pressed again', async () => {
+      const user = userEvent.setup();
+      mockDesktop(false);
+      renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+
+      expect(getTimelinePanel()).not.toHaveAttribute('inert');
+      expect(getTimelineDrawer()).toHaveClass('translate-x-0');
+
+      await user.click(screen.getByRole('button', { name: '收合行程時間軸' }));
+
+      expect(getTimelinePanel()).toHaveAttribute('inert');
+      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
+    });
+
+    it.each([
+      {
+        description: 'opening the timeline collapses the unscheduled drawer',
+        first: '展開未排程景點',
+        second: '展開行程時間軸',
+        collapsedAfter: 'unscheduled',
+      },
+      {
+        description: 'opening the unscheduled drawer collapses the timeline',
+        first: '展開行程時間軸',
+        second: '展開未排程景點',
+        collapsedAfter: 'timeline',
+      },
+    ])(
+      'keeps one drawer open at a time: $description',
+      async ({ first, second, collapsedAfter }) => {
+        const user = userEvent.setup();
+        mockDesktop(false);
+        renderLayout();
+
+        await user.click(screen.getByRole('button', { name: first }));
+        await user.click(screen.getByRole('button', { name: second }));
+
+        const collapsed =
+          collapsedAfter === 'unscheduled' ? getDrawer() : getTimelineDrawer();
+        const open =
+          collapsedAfter === 'unscheduled' ? getTimelineDrawer() : getDrawer();
+        expect(collapsed).toHaveClass(COLLAPSED_CLASS);
+        expect(open).toHaveClass('translate-x-0');
+      },
+    );
+
+    it('collapses when a drag starts', async () => {
+      const user = userEvent.setup();
+      mockDesktop(false);
+      renderLayout();
+      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+
+      act(() =>
+        dndContext.onDragStart?.({
+          active: { id: 90 },
+        } as unknown as DragStartEvent),
+      );
+
+      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
+    });
+  });
+
   describe('on a desktop screen', () => {
     it('never treats the panel as collapsed', () => {
       mockDesktop(true);
@@ -356,6 +548,233 @@ describe('PlannerLayout', () => {
       expect(getPanel()).not.toHaveAttribute('inert');
       expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
       expect(screen.getByText('tab-drop-disabled-true')).toBeInTheDocument();
+    });
+
+    it('shows the unscheduled label tab and the timeline tab in one tab strip', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      const unscheduledTab = screen.getByRole('button', { name: '未排程景點' });
+      const timelineTab = screen.getByRole('button', {
+        name: '展開行程時間軸',
+      });
+      expect(unscheduledTab).not.toHaveAttribute('aria-expanded');
+      expect(screen.getByText('tab-always-open-true')).toBeInTheDocument();
+      // The strip holding both tabs has no role or text to query by.
+      // eslint-disable-next-line testing-library/no-node-access
+      const strip = unscheduledTab.parentElement;
+      // The tab's touch area has no role or text to query by.
+      // eslint-disable-next-line testing-library/no-node-access
+      expect(getTabArea(timelineTab).parentElement).toBe(strip);
+      expect(strip).toHaveClass('lg:col-start-2', 'lg:row-start-1', 'flex-col');
+      expect(strip).not.toContainElement(getPanel());
+    });
+
+    it('sizes the tabs to their content in the strip', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      expect(
+        screen.getByRole('button', { name: '未排程景點' }),
+      ).toHaveAttribute('data-classname', 'h-auto');
+      expect(
+        getTabArea(screen.getByRole('button', { name: '展開行程時間軸' })),
+      ).toHaveClass('h-auto');
+    });
+
+    it.each([
+      {
+        description: 'the unscheduled tab never shows chevrons',
+        steps: [],
+        tab: '未排程景點',
+        expected: null,
+        mockedChevrons: 'tab-chevrons-false',
+      },
+      {
+        description:
+          'the timeline tab shows none while it only switches the view',
+        steps: [],
+        tab: '展開行程時間軸',
+        expected: null,
+      },
+      {
+        description:
+          'the timeline tab points right when it can expand to full screen',
+        steps: ['展開行程時間軸'],
+        tab: '全螢幕展開行程時間軸',
+        expected: 'right',
+      },
+      {
+        description: 'the timeline tab points left when it can collapse',
+        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
+        tab: '收合行程時間軸',
+        expected: 'left',
+      },
+    ])(
+      'chevrons: $description',
+      async ({ steps, tab, expected, mockedChevrons }) => {
+        const user = userEvent.setup();
+        mockDesktop(true);
+        renderLayout();
+        for (const name of steps) {
+          await user.click(screen.getByRole('button', { name }));
+        }
+
+        expect(shownChevron(screen.getByRole('button', { name: tab }))).toBe(
+          expected,
+        );
+        if (mockedChevrons) {
+          expect(screen.getByText(mockedChevrons)).toBeInTheDocument();
+        }
+      },
+    );
+
+    it('starts with the timeline not rendered and its tab in the tab strip', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      const tab = screen.getByRole('button', { name: '展開行程時間軸' });
+      expect(tab).toHaveAttribute('aria-expanded', 'false');
+      expect(tab).toHaveAttribute('aria-controls', 'timeline-panel');
+      // The panel is only identifiable by its id.
+      // eslint-disable-next-line testing-library/no-node-access
+      expect(document.getElementById('timeline-panel')).not.toBeInTheDocument();
+    });
+
+    it('resizes the same timeline panel instead of remounting it', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      const frame = getTimelineDrawer();
+      expect(frame).toHaveClass('inset-y-6');
+      expect(frame).not.toHaveClass('w-full');
+
+      await user.click(
+        screen.getByRole('button', { name: '全螢幕展開行程時間軸' }),
+      );
+      expect(getTimelineDrawer()).toBe(frame);
+      expect(frame).toHaveClass('inset-y-6', 'w-full');
+
+      await user.click(screen.getByRole('button', { name: '收合行程時間軸' }));
+      expect(getTimelineDrawer()).toBe(frame);
+      expect(frame).toHaveClass('inset-y-6');
+      expect(frame).not.toHaveClass('w-full');
+    });
+
+    it.each([
+      { description: 'nothing is clicked', steps: [], expected: 'default' },
+      {
+        description: 'the timeline tab is clicked once',
+        steps: ['展開行程時間軸'],
+        expected: 'column',
+      },
+      {
+        description: 'the timeline tab is clicked twice',
+        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
+        expected: 'overlay',
+      },
+      {
+        description: 'the timeline tab is clicked three times',
+        steps: ['展開行程時間軸', '全螢幕展開行程時間軸', '收合行程時間軸'],
+        expected: 'column',
+      },
+      {
+        description:
+          'the unscheduled tab is clicked while the timeline is a column',
+        steps: ['展開行程時間軸', '展開未排程景點'],
+        expected: 'default',
+      },
+    ] as const)(
+      'shows the $expected view when $description',
+      async ({ steps, expected }) => {
+        const user = userEvent.setup();
+        mockDesktop(true);
+        renderLayout();
+
+        for (const name of steps) {
+          await user.click(screen.getByRole('button', { name }));
+        }
+
+        expectDesktopView(expected);
+      },
+    );
+
+    it('offers the matching tab at each step of the timeline cycle', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+
+      const columnTab = screen.getByRole('button', {
+        name: '全螢幕展開行程時間軸',
+      });
+      expect(columnTab).toHaveAttribute('aria-controls', 'timeline-panel');
+      expect(getTimelineDrawer()).not.toContainElement(columnTab);
+
+      await user.click(columnTab);
+
+      const closeTab = screen.getByRole('button', { name: '收合行程時間軸' });
+      expect(closeTab).toHaveAttribute('aria-expanded', 'true');
+      expect(getTimelineDrawer()).toContainElement(closeTab);
+      expect(
+        screen.queryByRole('button', { name: '全螢幕展開行程時間軸' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('turns the unscheduled tab into a toggle while the timeline is shown', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+      expect(screen.getByText('tab-always-open-true')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+
+      expect(screen.getByText('tab-always-open-false')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: '展開未排程景點' }),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      { description: 'as a column', steps: ['展開行程時間軸'] },
+      {
+        description: 'expanded over the planner',
+        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
+      },
+    ])(
+      'closes the timeline when a drag starts $description and starts over as a column',
+      async ({ steps }) => {
+        const user = userEvent.setup();
+        mockDesktop(true);
+        renderLayout();
+        for (const name of steps) {
+          await user.click(screen.getByRole('button', { name }));
+        }
+
+        act(() =>
+          dndContext.onDragStart?.({
+            active: { id: 90 },
+          } as unknown as DragStartEvent),
+        );
+
+        expectDesktopView('default');
+
+        await user.click(
+          screen.getByRole('button', { name: '展開行程時間軸' }),
+        );
+
+        expectDesktopView('column');
+      },
+    );
+
+    it('forwards alwaysOpen to the unscheduled tab only on a desktop screen', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      expect(screen.getByText('tab-always-open-false')).toBeInTheDocument();
     });
   });
 

@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  ChartGantt,
   ChevronDown,
   Download,
   Ellipsis,
@@ -18,7 +17,6 @@ interface Props {
   trip: Trip;
   onBack: () => void;
   onExport: () => void;
-  onOpenTimeline: () => void;
   onEdit: () => void;
   exporting?: boolean;
 }
@@ -31,7 +29,6 @@ export default function TripHeader({
   trip,
   onBack,
   onExport,
-  onOpenTimeline,
   onEdit,
   exporting = false,
 }: Props) {
@@ -67,12 +64,6 @@ export default function TripHeader({
               onSelect: onEdit,
               title: '編輯旅程資訊',
               className: 'sm:hidden',
-            },
-            {
-              label: '時間軸',
-              icon: <ChartGantt size={16} />,
-              onSelect: onOpenTimeline,
-              title: '檢視行程時間軸',
             },
             {
               label: exporting ? '匯出中…' : '匯出',

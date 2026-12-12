@@ -129,16 +129,6 @@ vi.mock('@/components/DayMapModal', () => ({
   ),
 }));
 
-vi.mock('@/components/TripTimelineModal', () => ({
-  default: ({ days, onClose }: { days: DayPlan[]; onClose: () => void }) => (
-    <div>
-      <span>timeline-modal</span>
-      <span>timeline-days-{days.length}</span>
-      <button onClick={onClose}>modal-close</button>
-    </div>
-  ),
-}));
-
 vi.mock('@/components/ExportOptionsModal', () => ({
   default: ({
     onClose,
@@ -259,10 +249,6 @@ describe('TripModals', () => {
       ],
     },
     {
-      modal: { type: 'timeline' },
-      texts: ['timeline-modal', 'timeline-days-2'],
-    },
-    {
       modal: { type: 'export' },
       texts: ['export-options-modal'],
     },
@@ -367,7 +353,6 @@ describe('TripModals', () => {
     },
     { modal: { type: 'editDayNote', dayIndex: 0 }, reloadsContent: true },
     { modal: { type: 'dayMap', dayIndex: 0 }, reloadsContent: false },
-    { modal: { type: 'timeline' }, reloadsContent: false },
     { modal: { type: 'export' }, reloadsContent: false },
     { modal: { type: 'editTrip' }, reloadsContent: false },
   ])(

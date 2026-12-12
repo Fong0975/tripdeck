@@ -127,7 +127,6 @@ export default function TripDetail() {
         trip={trip}
         onBack={guardedLeave}
         onExport={() => setModal({ type: 'export' })}
-        onOpenTimeline={() => setModal({ type: 'timeline' })}
         onEdit={() => setModal({ type: 'editTrip' })}
         exporting={exporting}
       />
@@ -142,9 +141,9 @@ export default function TripDetail() {
           />
         </div>
       ) : (
-        <div className='relative min-h-0 flex-1 overflow-hidden'>
+        <div className='relative min-h-0 flex-1 overflow-hidden [--planner-pr:1rem] sm:[--planner-pr:2rem] xl:[--planner-pr:4rem]'>
           <div className='h-full overflow-auto overscroll-contain [overflow-anchor:none] lg:overflow-hidden'>
-            <div className='px-4 pb-6 sm:px-8 lg:h-full lg:py-6 xl:px-16'>
+            <div className='pr-(--planner-pr) pb-6 pl-12 lg:h-full lg:px-0 lg:py-6'>
               <PlannerLayout
                 content={content}
                 selectedDayIndex={selectedDayIndex}

@@ -1,11 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { makeAttraction, makeDay } from '@/test-utils/fixtures';
 import type { DayPlan } from '@/types';
 
-import TripTimelineModal from './index';
+import TripTimeline from './index';
 
 function makeDays(): DayPlan[] {
   return [
@@ -33,24 +32,26 @@ function makeDays(): DayPlan[] {
   ];
 }
 
-function mountModal(days = makeDays(), onClose = vi.fn()) {
-  render(<TripTimelineModal days={days} onClose={onClose} />);
-  return onClose;
+function mountTimeline(days = makeDays()) {
+  render(<TripTimeline days={days} />);
 }
 
-describe('TripTimelineModal', () => {
-  it('renders a labelled dialog with one header per day', () => {
-    mountModal();
+describe('TripTimeline', () => {
+  it('renders a labelled section with a title and one header per day', () => {
+    mountTimeline();
 
     expect(
-      screen.getByRole('dialog', { name: '行程時間軸' }),
+      screen.getByRole('region', { name: '行程時間軸' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '行程時間軸' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Day 1')).toBeInTheDocument();
     expect(screen.getByText('Day 2')).toBeInTheDocument();
   });
 
   it('shows scheduled attractions with their times', () => {
-    mountModal();
+    mountTimeline();
 
     expect(screen.getByText('Museum')).toBeInTheDocument();
     expect(screen.getByText('09:00–11:00')).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('TripTimelineModal', () => {
   });
 
   it('lists attractions without a time in the unscheduled section', () => {
-    mountModal();
+    mountTimeline();
 
     expect(screen.getByText('未排時間')).toBeInTheDocument();
     expect(screen.getByText('Market')).toBeInTheDocument();
@@ -72,13 +73,13 @@ describe('TripTimelineModal', () => {
     },
     { description: 'the trip has no days', days: [], text: '尚無行程可顯示' },
   ])('shows an empty state when $description', ({ days, text }) => {
-    mountModal(days);
+    mountTimeline(days);
 
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('omits the unscheduled section when every attraction has a time', () => {
-    mountModal([
+    mountTimeline([
       makeDay({
         attractions: [
           makeAttraction({
@@ -91,27 +92,5 @@ describe('TripTimelineModal', () => {
     ]);
 
     expect(screen.queryByText('未排時間')).not.toBeInTheDocument();
-  });
-
-  it.each([
-    {
-      description: 'the close button',
-      close: () =>
-        userEvent.click(screen.getByRole('button', { name: '關閉時間軸' })),
-    },
-    {
-      description: 'Escape',
-      close: () => userEvent.keyboard('{Escape}'),
-    },
-    {
-      description: 'a backdrop click',
-      close: () => userEvent.click(screen.getByTestId('timeline-backdrop')),
-    },
-  ])('closes on $description', async ({ close }) => {
-    const onClose = mountModal();
-
-    await close();
-
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

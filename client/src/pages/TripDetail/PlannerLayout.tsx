@@ -5,17 +5,22 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import AttractionCard from '@/components/AttractionCard';
 import DayPlanner from '@/components/DayPlanner';
+import TripTimeline from '@/components/TripTimeline';
 import UnscheduledPanel from '@/components/UnscheduledPanel';
 import UnscheduledTab from '@/components/UnscheduledPanel/UnscheduledTab';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Attraction, TripContent } from '@/types';
 
 import { tabFirstCollisionDetection } from './collisionDetection';
+import DesktopTimelinePanel from './DesktopTimelinePanel';
+import DrawerTab from './DrawerTab';
+import PlannerDrawer from './PlannerDrawer';
 import type { BoardCallbacks } from './useBoardHandlers';
+import { usePlannerDrawers } from './usePlannerDrawers';
 
 const noop = () => {};
 
@@ -28,7 +33,19 @@ const DROPPABLE_MEASURING = {
 };
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
-const PANEL_ID = 'unscheduled-panel';
+const UNSCHEDULED_PANEL_ID = 'unscheduled-panel';
+const TIMELINE_PANEL_ID = 'timeline-panel';
+
+/**
+ * Large screens place the unscheduled list, a narrow strip holding the
+ * drawer tabs, and the day itinerary side by side; the unscheduled column is
+ * about a third of the width, kept between 20rem and 30rem.
+ */
+const GRID_CLASSES =
+  'lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[clamp(20rem,32%,30rem)_3.5rem_minmax(0,1fr)] lg:grid-rows-1';
+
+/** Grid cells of the three large-screen columns. */
+const TAB_STRIP_CELL = 'lg:col-start-2 lg:row-start-1';
 
 interface Props extends BoardCallbacks {
   content: TripContent;
@@ -42,22 +59,26 @@ interface Props extends BoardCallbacks {
 }
 
 /**
- * The planner screen: unscheduled attractions on the left and the selected
- * day's itinerary on the right, inside one drag context so cards can move
- * between them. On large screens the left column is about a third of the width
- * but kept between 20rem and 30rem, so it stays usable on narrow windows and
- * does not grow too wide on large ones. Only the unscheduled list is a
- * bordered block; the itinerary has no block styling.
+ * The planner screen: the unscheduled attractions, the selected day's
+ * itinerary and the trip timeline inside one drag context, so cards can move
+ * between the lists.
  *
- * On small screens only the day itinerary is shown.
- * The unscheduled list is a drawer inside the planner body (it never covers
- * what is above it), hidden past the left edge with only its tab showing.
- * The tab is attached to the drawer's right edge, so opening slides both out
- * like a pulled-open index tab; it is also a drop target for sending a card
- * back. Starting to drag a card out of the drawer collapses it so the target
- * day is reachable. While collapsed it no longer accepts drops: its
- * droppables were measured while it was open and would otherwise swallow
- * drops meant for the day.
+ * On large screens the unscheduled list is a bordered column flush with the
+ * left edge, with its tab ("未排程景點") and the timeline's tab one under the
+ * other on its right edge; the itinerary fills the rest. Clicking the
+ * timeline tab swaps the timeline into the unscheduled column (same width,
+ * scrolling both ways); clicking it again expands the timeline into a drawer
+ * over the whole planner body (it never covers what is above it) with its
+ * tab on the right edge, and once more shrinks it back. The unscheduled tab
+ * brings the list back.
+ *
+ * On small screens only the day itinerary is shown and both panels are
+ * drawers hidden past the left edge, their tabs showing one under the other;
+ * opening one closes the other. The unscheduled tab is also a drop target
+ * for sending a card back. Starting to drag a card closes the panels so the
+ * target day is reachable. While collapsed the unscheduled drawer no longer
+ * accepts drops: its droppables were measured while it was open and would
+ * otherwise swallow drops meant for the day.
  */
 export default function PlannerLayout({
   content,
@@ -75,11 +96,19 @@ export default function PlannerLayout({
   ...dayCallbacks
 }: Props) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const panelCollapsed = !isDesktop && !mobileOpen;
+  const {
+    unscheduledOpen,
+    timelineOpen,
+    timelineInColumn,
+    timelineOverlay,
+    toggleUnscheduled,
+    toggleTimeline,
+    closeAll,
+  } = usePlannerDrawers(isDesktop);
+  const panelCollapsed = !isDesktop && !unscheduledOpen;
 
   const handleDragStart = (event: DragStartEvent) => {
-    setMobileOpen(false);
+    closeAll();
     onDragStart(event);
   };
 
@@ -113,41 +142,42 @@ export default function PlannerLayout({
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className='lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[clamp(20rem,32%,30rem)_minmax(0,1fr)] lg:gap-6'>
-        <div
-          className={`pointer-events-none absolute inset-y-0 left-0 z-40 flex w-full transition-transform duration-200 lg:contents ${
-            mobileOpen ? 'translate-x-0' : 'translate-x-[calc(3.5rem-100%)]'
-          }`}
+      <div className={GRID_CLASSES}>
+        <PlannerDrawer
+          id={UNSCHEDULED_PANEL_ID}
+          open={unscheduledOpen}
+          inert={
+            (panelCollapsed && activeAttractionId === null) ||
+            (isDesktop && timelineOpen)
+          }
+          columnFromLg
+          panelClassName={`overflow-y-auto p-4 ${timelineOpen ? 'lg:hidden' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:border-border lg:bg-card lg:shadow-none`}
+          tab={
+            !isDesktop && (
+              <UnscheduledTab
+                count={content.unscheduledAttractions.length}
+                controlsId={UNSCHEDULED_PANEL_ID}
+                expanded={unscheduledOpen}
+                onToggle={toggleUnscheduled}
+                dropDisabled={unscheduledOpen}
+                className='mt-10 h-44 self-start'
+              />
+            )
+          }
         >
-          <aside
-            id={PANEL_ID}
-            inert={panelCollapsed && activeAttractionId === null}
-            className={`h-full min-w-0 flex-1 overflow-y-auto bg-background p-4 shadow-xl lg:pointer-events-auto lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-none ${
-              mobileOpen ? 'pointer-events-auto' : ''
-            }`}
-          >
-            <UnscheduledPanel
-              attractions={content.unscheduledAttractions}
-              onAdd={addUnscheduled}
-              onEdit={editUnscheduled}
-              onDelete={deleteUnscheduled}
-              onDuplicate={duplicateUnscheduled}
-              dropDisabled={panelCollapsed}
-            />
-          </aside>
-
-          <UnscheduledTab
-            count={content.unscheduledAttractions.length}
-            controlsId={PANEL_ID}
-            expanded={mobileOpen}
-            onToggle={() => setMobileOpen(open => !open)}
-            dropDisabled={isDesktop || mobileOpen}
+          <UnscheduledPanel
+            attractions={content.unscheduledAttractions}
+            onAdd={addUnscheduled}
+            onEdit={editUnscheduled}
+            onDelete={deleteUnscheduled}
+            onDuplicate={duplicateUnscheduled}
+            dropDisabled={panelCollapsed}
           />
-        </div>
+        </PlannerDrawer>
 
         <section
           aria-label='每日行程'
-          className='flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto'
+          className='flex min-w-0 flex-col lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:pr-(--planner-pr) lg:pl-4'
         >
           <DayPlanner
             days={content.days}
@@ -161,6 +191,76 @@ export default function PlannerLayout({
             {...dayCallbacks}
           />
         </section>
+
+        {isDesktop && (
+          <div
+            className={`flex flex-col items-start gap-2 pt-10 ${TAB_STRIP_CELL}`}
+          >
+            <UnscheduledTab
+              count={content.unscheduledAttractions.length}
+              controlsId={UNSCHEDULED_PANEL_ID}
+              expanded={false}
+              onToggle={toggleUnscheduled}
+              dropDisabled
+              alwaysOpen={!timelineOpen}
+              showChevrons={false}
+              className='h-auto'
+            />
+            {!timelineOverlay && (
+              <DrawerTab
+                label='行程時間軸'
+                controlsId={TIMELINE_PANEL_ID}
+                expanded={false}
+                ariaLabel={
+                  timelineInColumn ? '全螢幕展開行程時間軸' : undefined
+                }
+                selected={timelineOpen}
+                showChevrons={timelineInColumn}
+                onToggle={toggleTimeline}
+                className='h-auto'
+              />
+            )}
+          </div>
+        )}
+
+        {isDesktop ? (
+          <DesktopTimelinePanel
+            id={TIMELINE_PANEL_ID}
+            open={timelineOpen}
+            full={timelineOverlay}
+            tab={
+              <DrawerTab
+                label='行程時間軸'
+                controlsId={TIMELINE_PANEL_ID}
+                expanded
+                selected
+                onToggle={toggleTimeline}
+                className='-mr-5 h-auto self-center'
+              />
+            }
+          >
+            <TripTimeline days={content.days} />
+          </DesktopTimelinePanel>
+        ) : (
+          <PlannerDrawer
+            id={TIMELINE_PANEL_ID}
+            open={timelineOpen}
+            inert={!timelineOpen}
+            panelClassName='flex flex-col overflow-hidden'
+            tab={
+              <DrawerTab
+                label='行程時間軸'
+                controlsId={TIMELINE_PANEL_ID}
+                expanded={timelineOpen}
+                selected={timelineOpen}
+                onToggle={toggleTimeline}
+                className='mt-56 h-auto self-start'
+              />
+            }
+          >
+            <TripTimeline days={content.days} />
+          </PlannerDrawer>
+        )}
       </div>
 
       <DragOverlay>

@@ -29,14 +29,22 @@ function renderTab(
     expanded: false,
     onToggle: vi.fn(),
     dropDisabled: false,
+    className: 'tab-placement',
     ...overrides,
   };
-  render(
+  const { container } = render(
     <DndContext>
       <UnscheduledTab {...props} />
     </DndContext>,
   );
-  return props;
+  return { ...props, container };
+}
+
+/** Whether the container shows a chevron icon; lucide icons are bare svgs with no accessible name. */
+function hasChevron(container: HTMLElement): boolean {
+  // Icons have no role or text to query by.
+  // eslint-disable-next-line testing-library/no-container
+  return container.querySelector('svg') !== null;
 }
 
 describe('UnscheduledTab', () => {
@@ -64,6 +72,88 @@ describe('UnscheduledTab', () => {
       expect(tab).toHaveAttribute('aria-controls', 'drawer');
     },
   );
+
+  it('applies the given className to the drop area next to its fixed classes', () => {
+    renderTab({ className: 'lg:col-start-2 mt-10' });
+
+    const tab = screen.getByRole('button', { name: '展開未排程景點' });
+    // The drop-area wrapper has no role or text to query by.
+    // eslint-disable-next-line testing-library/no-node-access
+    const area = tab.parentElement;
+    [
+      'lg:col-start-2',
+      'mt-10',
+      'pointer-events-none',
+      'flex',
+      'w-14',
+      'shrink-0',
+      'items-center',
+    ].forEach(name => expect(area).toHaveClass(name));
+    expect(area).not.toHaveClass('h-44');
+  });
+
+  it.each([
+    {
+      expanded: false,
+      alwaysOpen: false,
+      showChevrons: undefined,
+      expected: true,
+    },
+    {
+      expanded: true,
+      alwaysOpen: false,
+      showChevrons: undefined,
+      expected: true,
+    },
+    { expanded: false, alwaysOpen: false, showChevrons: true, expected: true },
+    {
+      expanded: false,
+      alwaysOpen: false,
+      showChevrons: false,
+      expected: false,
+    },
+    { expanded: true, alwaysOpen: false, showChevrons: false, expected: false },
+    { expanded: false, alwaysOpen: true, showChevrons: true, expected: false },
+  ])(
+    'shows a chevron: $expected when expanded=$expanded, alwaysOpen=$alwaysOpen and showChevrons=$showChevrons',
+    ({ expanded, alwaysOpen, showChevrons, expected }) => {
+      const { container } = renderTab({ expanded, alwaysOpen, showChevrons });
+
+      expect(hasChevron(container)).toBe(expected);
+    },
+  );
+
+  describe('when alwaysOpen', () => {
+    it('renders a disabled, highlighted label without toggle semantics', () => {
+      renderTab({ alwaysOpen: true, expanded: false, count: 4 });
+
+      const tab = screen.getByRole('button', { name: '未排程景點' });
+      expect(tab).toBeDisabled();
+      expect(tab).not.toHaveAttribute('aria-expanded');
+      expect(tab).not.toHaveAttribute('aria-controls');
+      expect(tab).toHaveClass('text-primary', 'bg-card');
+      expect(tab).toHaveTextContent('未排程景點');
+      expect(tab).toHaveTextContent('4');
+    });
+
+    it.each([
+      { name: '展開未排程景點', expanded: false },
+      { name: '收合未排程景點', expanded: true },
+    ])('has no "$name" button', ({ name, expanded }) => {
+      renderTab({ alwaysOpen: true, expanded });
+
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    });
+
+    it('does not call onToggle when clicked', async () => {
+      const user = userEvent.setup();
+      const { onToggle } = renderTab({ alwaysOpen: true });
+
+      await user.click(screen.getByRole('button', { name: '未排程景點' }));
+
+      expect(onToggle).not.toHaveBeenCalled();
+    });
+  });
 
   it('keeps the oversized drop area from blocking touches on the page', () => {
     renderTab();

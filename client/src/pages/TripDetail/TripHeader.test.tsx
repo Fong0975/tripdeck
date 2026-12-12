@@ -12,7 +12,6 @@ const renderHeader = makeMounter(TripHeader, () => ({
   trip: makeTrip({ title: 'Japan Trip' }),
   onBack: vi.fn(),
   onExport: vi.fn(),
-  onOpenTimeline: vi.fn(),
   onEdit: vi.fn(),
 }));
 
@@ -48,19 +47,18 @@ describe('TripHeader', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('lists the edit, timeline and export entries in that order in the menu', () => {
+  it('lists the edit and export entries in that order in the menu', () => {
     renderHeader();
 
     expect(
       within(screen.getByRole('menu'))
         .getAllByRole('menuitem')
         .map(item => item.textContent),
-    ).toEqual(['編輯', '時間軸', '匯出']);
+    ).toEqual(['編輯', '匯出']);
   });
 
   it.each([
     { entry: '編輯', hiddenOnDesktop: true },
-    { entry: '時間軸', hiddenOnDesktop: false },
     { entry: '匯出', hiddenOnDesktop: false },
   ])(
     'shows the "$entry" menu entry only on small screens: $hiddenOnDesktop',
@@ -79,7 +77,6 @@ describe('TripHeader', () => {
   it.each([
     { entry: '編輯', handler: 'onEdit' },
     { entry: '匯出', handler: 'onExport' },
-    { entry: '時間軸', handler: 'onOpenTimeline' },
   ] as const)(
     'calls $handler once when "$entry" is chosen',
     async ({ entry, handler }) => {

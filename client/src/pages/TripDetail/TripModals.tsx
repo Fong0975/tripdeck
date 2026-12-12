@@ -4,7 +4,6 @@ import EditDayNoteModal from '@/components/EditDayNoteModal';
 import EditTripModal from '@/components/EditTripModal';
 import ExportOptionsModal from '@/components/ExportOptionsModal';
 import TravelConnectionModal from '@/components/TravelConnectionModal';
-import TripTimelineModal from '@/components/TripTimelineModal';
 import type {
   AttractionDraft,
   DayPlan,
@@ -121,8 +120,6 @@ export default function TripModals({
           onClose={onClose}
         />
       );
-    case 'timeline':
-      return <TripTimelineModal days={content.days} onClose={onClose} />;
     case 'export':
       return (
         <ExportOptionsModal onClose={onClose} onConfirm={onConfirmExport} />
