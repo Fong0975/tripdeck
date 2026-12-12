@@ -46,7 +46,7 @@ export default function Navbar({ onImportExport }: Props) {
             alt='Tripdeck Logo'
             className='size-8 object-contain'
           />
-          <span className='shimmer-text text-xl font-bold tracking-tight'>
+          <span className='text-xl font-semibold text-foreground'>
             Tripdeck
           </span>
         </Link>

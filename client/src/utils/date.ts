@@ -34,6 +34,29 @@ export function isPastDate(dateStr: string): boolean {
   return daysFromToday(dateStr) < 0;
 }
 
+/** Where a trip stands relative to today. */
+export interface TripStatus {
+  phase: 'upcoming' | 'ongoing' | 'past';
+  label: string;
+}
+
+/**
+ * Describes a trip relative to today: how long until it starts, that it is
+ * under way, or that it is over. Both end dates count as part of the trip.
+ */
+export function getTripStatus(trip: {
+  startDate: string;
+  endDate: string;
+}): TripStatus {
+  const daysToStart = daysFromToday(trip.startDate);
+  if (daysToStart > 0) {
+    return { phase: 'upcoming', label: `${daysToStart} 天後出發` };
+  }
+  return isPastDate(trip.endDate)
+    ? { phase: 'past', label: '已結束' }
+    : { phase: 'ongoing', label: '旅行中' };
+}
+
 /**
  * Returns the total number of days spanned by a trip, inclusive of both the
  * start and end dates (e.g. a trip starting and ending on the same day is 1).

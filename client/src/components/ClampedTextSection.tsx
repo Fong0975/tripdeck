@@ -33,7 +33,7 @@ export default function ClampedTextSection({
     <div className={className}>
       <hr className='mb-3 border-border' />
       {label && (
-        <p className='mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>
+        <p className='mb-1 text-xs font-medium text-muted-foreground'>
           {label}
         </p>
       )}

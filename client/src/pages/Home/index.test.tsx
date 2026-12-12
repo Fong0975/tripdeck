@@ -22,10 +22,6 @@ vi.mock('@/components/Navbar', () => ({
   ),
 }));
 
-vi.mock('./HeroSection', () => ({
-  default: () => <div>hero-section</div>,
-}));
-
 vi.mock('@/components/Checklist/template/TemplateModal', () => ({
   default: ({ onClose }: { onClose: () => void }) => (
     <div>
@@ -147,11 +143,10 @@ describe('Home', () => {
     vi.mocked(useHomeData).mockReturnValue(makeHomeData());
   });
 
-  it('renders the navbar, hero and trip list with every modal closed', () => {
+  it('renders the navbar and trip list with every modal closed', () => {
     render(<Home />);
 
     expect(screen.getByText('navbar')).toBeInTheDocument();
-    expect(screen.getByText('hero-section')).toBeInTheDocument();
     expect(screen.getByText('trip-list')).toBeInTheDocument();
     expect(screen.queryByText('template-modal')).not.toBeInTheDocument();
     expect(screen.queryByText('add-trip-modal')).not.toBeInTheDocument();

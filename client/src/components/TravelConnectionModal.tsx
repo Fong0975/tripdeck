@@ -115,7 +115,7 @@ export default function TravelConnectionModal({
                     : 'border-border text-muted-foreground hover:border-primary/50 hover:bg-accent'
                 }`}
               >
-                <span className='text-xl'>{opt.icon}</span>
+                <opt.icon size={20} aria-hidden />
                 <span className='text-xs font-medium'>{opt.label}</span>
               </button>
             ))}

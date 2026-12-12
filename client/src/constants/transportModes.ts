@@ -1,8 +1,21 @@
 import { TRANSPORT_MODES, type TransportMode } from '@tripdeck/shared';
+import {
+  Bike,
+  Car,
+  CarTaxiFront,
+  Footprints,
+  Map as MapIcon,
+  Plane,
+  TrainFront,
+  type LucideIcon,
+} from 'lucide-react';
 
-/** How a transport mode is displayed: an emoji icon and a short label. */
+/** How a transport mode is displayed: its icons and a short label. */
 export interface TransportModeMeta {
-  icon: string;
+  /** Icon used by the interface. */
+  icon: LucideIcon;
+  /** Stand-in for the icon where only text can be drawn, e.g. export images. */
+  emoji: string;
   label: string;
 }
 
@@ -11,13 +24,13 @@ export interface TransportModeMeta {
  * across the app (selection buttons, connection summaries, docx export).
  */
 export const TRANSPORT_MODE_META: Record<TransportMode, TransportModeMeta> = {
-  walk: { icon: '🚶', label: '步行' },
-  transit: { icon: '🚇', label: '大眾運輸' },
-  drive: { icon: '🚗', label: '開車' },
-  bike: { icon: '🚲', label: '騎車' },
-  taxi: { icon: '🚕', label: '計程車／Uber' },
-  flight: { icon: '✈️', label: '飛機' },
-  other: { icon: '🗺️', label: '其他' },
+  walk: { icon: Footprints, emoji: '🚶', label: '步行' },
+  transit: { icon: TrainFront, emoji: '🚇', label: '大眾運輸' },
+  drive: { icon: Car, emoji: '🚗', label: '開車' },
+  bike: { icon: Bike, emoji: '🚲', label: '騎車' },
+  taxi: { icon: CarTaxiFront, emoji: '🚕', label: '計程車／Uber' },
+  flight: { icon: Plane, emoji: '✈️', label: '飛機' },
+  other: { icon: MapIcon, emoji: '🗺️', label: '其他' },
 };
 
 /** A selectable transport mode together with its display meta. */

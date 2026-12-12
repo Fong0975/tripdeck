@@ -1,4 +1,4 @@
-import { Loader2, Plus, RefreshCw } from 'lucide-react';
+import { Loader2, Luggage, Plus, RefreshCw } from 'lucide-react';
 
 import Button from '@/components/ui/Button';
 
@@ -21,7 +21,12 @@ export default function EmptyChecklistState({
   return (
     <div className='flex flex-1 items-center justify-center py-24 text-center'>
       <div>
-        <p className='mb-2 text-4xl'>🧳</p>
+        <Luggage
+          size={40}
+          strokeWidth={1.5}
+          aria-hidden
+          className='mx-auto mb-3 text-muted-foreground'
+        />
         <p className='mb-4 text-sm text-muted-foreground'>
           此行程尚無行李清單，可從範本同步，或自行建立。
         </p>

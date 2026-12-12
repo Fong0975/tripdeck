@@ -51,14 +51,8 @@
 
   --animate-fade-in: fadeIn 0.3s ease-in-out;
   --animate-slide-up: slideUp 0.3s ease-out;
-  --animate-shimmer: shimmer 2s linear infinite;
 }
 
-/*
- * Keyframes live outside @theme on purpose: Tailwind only emits theme
- * keyframes referenced by a used `animate-*` utility, but `.shimmer-text`
- * references `shimmer` directly.
- */
 @keyframes fadeIn {
   0% {
     opacity: 0;
@@ -76,15 +70,6 @@
   100% {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
   }
 }
 
@@ -148,28 +133,20 @@
   }
 }
 
-@utility shimmer-text {
-  background: linear-gradient(
-    90deg,
-    hsl(var(--foreground)) 0%,
-    hsl(var(--primary)) 40%,
-    hsl(213 80% 60%) 60%,
-    hsl(var(--foreground)) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer 3s linear infinite;
-}
-
-@utility card-hover {
-  @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
-}
-
 @utility glass {
   backdrop-filter: blur(12px);
   background-color: hsl(var(--card) / 0.8);
+}
+
+/* The spinner stays, as it is the only sign that work is in progress. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Date/time input picker icon in dark mode */

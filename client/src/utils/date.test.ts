@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addDaysToDateString,
   daysFromToday,
+  getTripStatus,
   getTripTotalDays,
   isPastDate,
 } from './date';
@@ -135,6 +136,49 @@ describe('getTripTotalDays', () => {
     'returns $expected for $description',
     ({ startDate, endDate, expected }) => {
       expect(getTripTotalDays({ startDate, endDate })).toBe(expected);
+    },
+  );
+});
+
+describe('getTripStatus', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 7, 20, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    {
+      startDate: '2026-08-23',
+      endDate: '2026-08-25',
+      phase: 'upcoming',
+      label: '3 天後出發',
+    },
+    {
+      startDate: '2026-08-20',
+      endDate: '2026-08-22',
+      phase: 'ongoing',
+      label: '旅行中',
+    },
+    {
+      startDate: '2026-08-18',
+      endDate: '2026-08-20',
+      phase: 'ongoing',
+      label: '旅行中',
+    },
+    {
+      startDate: '2026-08-17',
+      endDate: '2026-08-19',
+      phase: 'past',
+      label: '已結束',
+    },
+  ])(
+    'reports $phase for $startDate to $endDate',
+    ({ startDate, endDate, phase, label }) => {
+      expect(getTripStatus({ startDate, endDate })).toEqual({ phase, label });
     },
   );
 });

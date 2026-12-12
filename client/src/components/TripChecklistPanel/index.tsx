@@ -130,7 +130,7 @@ export default function TripChecklistPanel({ tripId, onDirtyChange }: Props) {
 
       {incomplete.allFinished ? (
         <div className='flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center'>
-          <p className='text-sm text-muted-foreground'>所有項目都已完成 🎉</p>
+          <p className='text-sm text-muted-foreground'>所有項目都已完成</p>
           <Button
             variant='secondary'
             size='sm'

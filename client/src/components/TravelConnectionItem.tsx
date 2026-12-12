@@ -37,14 +37,15 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
   const hasNotes = !!connection.notes?.trim();
   const hasImages = (connection.images ?? []).length > 0;
   const mode = getTransportModeMeta(connection.transportMode);
+  const ModeIcon = mode.icon;
 
   return (
     <div className='group my-1 flex items-center gap-2 px-3'>
       {/* Vertical line */}
       <div className='flex w-6 shrink-0 flex-col items-center'>
-        <div className='h-3 w-px bg-border' />
+        <div className='h-3 border-l border-dashed border-muted-foreground/40' />
         <div className='size-1.5 rounded-full bg-primary/50' />
-        <div className='h-3 w-px bg-border' />
+        <div className='h-3 border-l border-dashed border-muted-foreground/40' />
       </div>
 
       {/* Connection info */}
@@ -54,7 +55,11 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
       >
         <div className='flex items-center justify-between gap-2'>
           <span className='flex flex-wrap items-baseline gap-x-1'>
-            <span>{mode.icon}</span>
+            <ModeIcon
+              size={14}
+              aria-hidden
+              className='self-center text-muted-foreground'
+            />
             <span className='text-muted-foreground'>{mode.label}</span>
             {durationDisplay && (
               <span className="text-xs text-muted-foreground before:content-['('] after:content-[')']">

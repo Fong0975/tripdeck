@@ -201,7 +201,7 @@ export default function DayPlanner({
                   ) : (
                     <div className='my-1 flex items-center gap-2 px-3'>
                       <div className='flex w-6 shrink-0 flex-col items-center'>
-                        <div className='h-4 w-px bg-border' />
+                        <div className='h-4 border-l border-dashed border-muted-foreground/40' />
                       </div>
                       <button
                         onClick={() =>
