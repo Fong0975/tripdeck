@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
 import { Images, MapPin, Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { type HTMLAttributes, useState } from 'react';
 
 import ImageLightbox from '@/components/ImageLightbox';
 import ImageStrip from '@/components/ImageStrip';
@@ -11,22 +11,21 @@ import { getTripTotalDays } from '@/utils/date';
 interface Props {
   trip: Trip;
   expanded: boolean;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  /** Handlers that expand and collapse the drawer from the summary area. */
+  triggerProps?: HTMLAttributes<HTMLElement>;
   onEdit: () => void;
 }
 
 /**
  * The collapsed summary line (title + date range/description) and its
- * hover-revealed details drawer (total days, destination, description,
+ * hover- or tap-revealed details drawer (total days, destination, description,
  * image strip). `expanded` is owned by the parent `TripHeader` so it can be
  * shared with the edge chevron button that also toggles this drawer.
  */
 export default function TripHeaderSummary({
   trip,
   expanded,
-  onMouseEnter,
-  onMouseLeave,
+  triggerProps,
   onEdit,
 }: Props) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -44,11 +43,7 @@ export default function TripHeaderSummary({
   );
 
   return (
-    <div
-      className='flex min-w-0 flex-1 flex-col'
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
+    <div className='flex min-w-0 flex-1 flex-col' {...triggerProps}>
       <div className='flex min-h-9 items-center gap-2 max-sm:min-h-0'>
         <div className='flex min-w-0 flex-1 flex-col items-start gap-0 sm:flex-row sm:items-center sm:gap-3'>
           <h1 className='max-w-full min-w-0 shrink truncate text-base font-bold text-foreground sm:text-xl'>
@@ -59,8 +54,10 @@ export default function TripHeaderSummary({
             role='group'
             aria-label='旅程摘要資訊'
             aria-hidden={expanded}
-            className={`grid min-w-0 overflow-hidden transition-[grid-template-columns] duration-300 ease-in-out ${
-              expanded ? 'grid-cols-[0fr] max-sm:hidden' : 'grid-cols-[1fr]'
+            className={`grid min-w-0 overflow-hidden transition-[grid-template-columns,grid-template-rows] duration-300 ease-in-out ${
+              expanded
+                ? 'max-sm:grid-cols-[1fr] max-sm:grid-rows-[0fr] sm:grid-cols-[0fr]'
+                : 'grid-cols-[1fr] grid-rows-[1fr]'
             }`}
           >
             <div className='min-w-0 overflow-hidden'>

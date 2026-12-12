@@ -51,13 +51,6 @@ export interface TripContent {
   unscheduledAttractions: Attraction[];
 }
 
-/** Response of `PUT /api/trips/:tripId/days/:dayId/notes`. */
-export interface DayNotes {
-  /** The day's id. */
-  id: number;
-  notes: string | null;
-}
-
 /** Request body of `POST /api/trips`. */
 export interface CreateTripBody {
   title: string;
@@ -82,14 +75,11 @@ export interface UpdateTripBody {
 }
 
 /**
- * Request body for creating (`POST .../days/:dayId/locations`) or renaming
- * (`PUT .../locations/:locationId`) a day location.
+ * Request body of `PUT /api/trips/:tripId/days/:dayId`. Both fields replace
+ * what the day currently holds.
  */
-export interface DayLocationBody {
-  name: string;
-}
-
-/** Request body of `PUT /api/trips/:tripId/days/:dayId/notes`. */
-export interface UpdateDayNotesBody {
-  notes?: string | null;
+export interface UpdateDayBody {
+  notes: string | null;
+  /** Location names in display order. */
+  locations: string[];
 }

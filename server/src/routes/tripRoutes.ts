@@ -8,8 +8,7 @@ import * as backupTransferController from '../controllers/backup/backupTransferC
 import * as imageController from '../controllers/imageController';
 import * as attractionController from '../controllers/trip/attractionController';
 import * as connectionController from '../controllers/trip/connectionController';
-import * as dayLocationController from '../controllers/trip/dayLocationController';
-import * as dayNoteController from '../controllers/trip/dayNoteController';
+import * as dayController from '../controllers/trip/dayController';
 import * as tripCrudController from '../controllers/trip/tripCrudController';
 import { backupUpload, upload } from '../middleware/upload';
 import { validateIdParams } from '../middleware/validateIdParam';
@@ -25,7 +24,6 @@ validateIdParams(router, [
   'dayId',
   'attractionId',
   'connectionId',
-  'locationId',
   'imageId',
 ]);
 
@@ -81,22 +79,8 @@ router.patch(
   attractionController.moveAttraction,
 );
 
-// Day locations
-router.post(
-  '/:tripId/days/:dayId/locations',
-  dayLocationController.addDayLocation,
-);
-router.put(
-  '/:tripId/locations/:locationId',
-  dayLocationController.updateDayLocation,
-);
-router.delete(
-  '/:tripId/locations/:locationId',
-  dayLocationController.deleteDayLocation,
-);
-
-// Day notes
-router.put('/:tripId/days/:dayId/notes', dayNoteController.updateDayNotes);
+// Days
+router.put('/:tripId/days/:dayId', dayController.updateDay);
 
 // Connections
 router.post(

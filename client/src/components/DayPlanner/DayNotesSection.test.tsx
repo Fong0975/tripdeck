@@ -34,6 +34,14 @@ describe('DayNotesSection', () => {
     expect(screen.getByText('child-content')).toBeInTheDocument();
   });
 
+  it('draws no divider when there is nothing after the actions', () => {
+    const { container } = render(<DayNotesSection day={makeDay()} />);
+
+    // The divider is a decorative aria-hidden span with no role or text.
+    // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
+    expect(container.querySelector('span.w-px')).not.toBeInTheDocument();
+  });
+
   it('renders actions before the children', () => {
     render(
       <DayNotesSection day={makeDay()} actions={<button>action-btn</button>}>

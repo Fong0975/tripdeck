@@ -7,8 +7,6 @@ export interface HoverMenuItem {
   onSelect: () => void;
   disabled?: boolean;
   title?: string;
-  /** Extra classes for the item button, e.g. to show it only on small screens. */
-  className?: string;
 }
 
 interface Props {
@@ -73,7 +71,7 @@ export default function HoverMenu({
               title={item.title}
               disabled={item.disabled}
               onClick={() => handleSelect(item.onSelect)}
-              className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors enabled:hover:bg-accent disabled:opacity-50 ${item.className ?? ''}`}
+              className='flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors enabled:hover:bg-accent disabled:opacity-50'
             >
               {item.icon}
               {item.label}

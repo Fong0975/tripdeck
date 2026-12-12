@@ -39,10 +39,12 @@ export default function DayNotesSection({ day, actions, children }: Props) {
     <div className='mt-1.5'>
       <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 overflow-x-clip'>
         {actions}
-        <div className='relative'>
-          <LeadingDivider />
-          {children}
-        </div>
+        {children && (
+          <div className='relative'>
+            <LeadingDivider />
+            {children}
+          </div>
+        )}
         {hasSummary && (
           <div
             {...hoverHandlers}

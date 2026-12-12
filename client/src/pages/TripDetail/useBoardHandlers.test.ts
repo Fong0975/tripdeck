@@ -18,9 +18,6 @@ function makeActions(): BoardActions {
     duplicateAttraction: vi.fn(() => Promise.resolve()),
     addConnection: vi.fn(),
     deleteConnection: vi.fn(() => Promise.resolve()),
-    addLocation: vi.fn(() => Promise.resolve()),
-    updateLocation: vi.fn(() => Promise.resolve()),
-    deleteLocation: vi.fn(() => Promise.resolve()),
   };
 }
 
@@ -117,24 +114,6 @@ describe('useBoardHandlers', () => {
       call: h => h.onAddConnection(1, 10, 11),
       action: 'addConnection',
       args: [1, 10, 11],
-    },
-    {
-      name: 'onAddLocation',
-      call: h => h.onAddLocation(1, 'Airport'),
-      action: 'addLocation',
-      args: [1, 'Airport'],
-    },
-    {
-      name: 'onUpdateLocation',
-      call: h => h.onUpdateLocation(1, 50, 'Renamed'),
-      action: 'updateLocation',
-      args: [50, 'Renamed'],
-    },
-    {
-      name: 'onDeleteLocation',
-      call: h => h.onDeleteLocation(1, 50),
-      action: 'deleteLocation',
-      args: [50],
     },
   ])(
     '$name dispatches to $action with the right args',

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { makeDay, makeImage } from '@/test-utils/fixtures';
+import { makeDay, makeImage, makeLocation } from '@/test-utils/fixtures';
 import { selectFile, submitForm } from '@/test-utils/queries';
 import { setupUser } from '@/test-utils/render';
 import { deleteDayImage, uploadDayImage } from '@/utils/storage';
@@ -15,10 +15,11 @@ const day = makeDay({
   day: 2,
   date: '2026-01-02',
   notes: 'Bring an umbrella',
+  locations: [makeLocation({ name: 'Tokyo' })],
 });
 
 describe('EditDayNoteModal', () => {
-  it('shows the day number in the title and pre-fills the notes textarea', () => {
+  it('shows the day number in the title and pre-fills the locations and notes', () => {
     render(
       <EditDayNoteModal
         tripId={1}
@@ -28,8 +29,9 @@ describe('EditDayNoteModal', () => {
       />,
     );
 
-    expect(screen.getByText('第 2 天備註')).toBeInTheDocument();
+    expect(screen.getByText('第 2 天設定')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Bring an umbrella')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tokyo' })).toBeInTheDocument();
   });
 
   it('calls onSave with the trimmed notes on submit', async () => {
@@ -50,7 +52,10 @@ describe('EditDayNoteModal', () => {
     );
     await user.click(screen.getByText('儲存'));
 
-    expect(onSave).toHaveBeenCalledWith('Pack sunscreen');
+    expect(onSave).toHaveBeenCalledWith({
+      notes: 'Pack sunscreen',
+      locations: ['Tokyo'],
+    });
   });
 
   it('calls onSave with null when the notes are cleared', async () => {
@@ -68,7 +73,36 @@ describe('EditDayNoteModal', () => {
     await user.clear(screen.getByDisplayValue('Bring an umbrella'));
     await user.click(screen.getByText('儲存'));
 
-    expect(onSave).toHaveBeenCalledWith(null);
+    expect(onSave).toHaveBeenCalledWith({ notes: null, locations: ['Tokyo'] });
+  });
+
+  it('saves edited locations only on submit, including a name still being typed', async () => {
+    const onSave = vi.fn();
+    const user = setupUser();
+    render(
+      <EditDayNoteModal
+        tripId={1}
+        day={day}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+    const addButton = () => screen.getByRole('button', { name: '地區' });
+    const input = () => screen.getByRole('textbox', { name: '地區名稱' });
+
+    await user.click(screen.getByRole('button', { name: '刪除地區 Tokyo' }));
+    await user.click(addButton());
+    await user.type(input(), 'Kyoto{Enter}');
+    await user.click(addButton());
+    await user.type(input(), 'Nara');
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.click(screen.getByText('儲存'));
+
+    expect(onSave).toHaveBeenCalledWith({
+      notes: 'Bring an umbrella',
+      locations: ['Kyoto', 'Nara'],
+    });
   });
 
   it('deletes an existing image and uploads a new one via the image section, notifying onImagesChanged each time', async () => {

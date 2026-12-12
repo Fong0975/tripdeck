@@ -1,3 +1,5 @@
+import type { UpdateDayBody } from '@tripdeck/shared';
+
 import AttractionModal from '@/components/AttractionModal';
 import DayMapModal from '@/components/DayMapModal';
 import EditDayNoteModal from '@/components/EditDayNoteModal';
@@ -31,7 +33,7 @@ interface Props {
     connection: TravelConnection,
     stagedImages?: StagedImage[],
   ) => Promise<void>;
-  onSaveDayNotes: (dayIndex: number, notes: string | null) => Promise<void>;
+  onSaveDay: (dayIndex: number, data: UpdateDayBody) => Promise<void>;
   onConfirmExport: (options: ExportOptions) => void;
   onTripUpdated: (trip: Trip) => void;
   reloadContent: () => Promise<void>;
@@ -56,7 +58,7 @@ export default function TripModals({
   onClose,
   onSaveAttraction,
   onSaveConnection,
-  onSaveDayNotes,
+  onSaveDay,
   onConfirmExport,
   onTripUpdated,
   reloadContent,
@@ -107,7 +109,7 @@ export default function TripModals({
             onClose();
             handleContentChanged();
           }}
-          onSave={notes => onSaveDayNotes(modal.dayIndex, notes)}
+          onSave={data => onSaveDay(modal.dayIndex, data)}
         />
       );
     case 'dayMap':

@@ -284,9 +284,6 @@ function renderLayout(
     onEditConnection: vi.fn(),
     onDeleteConnection: vi.fn(),
     onAddConnection: vi.fn(),
-    onAddLocation: vi.fn(),
-    onUpdateLocation: vi.fn(),
-    onDeleteLocation: vi.fn(),
     ...overrides,
   };
   render(<PlannerLayout {...props} />);

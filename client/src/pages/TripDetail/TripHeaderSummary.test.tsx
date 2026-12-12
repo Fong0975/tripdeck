@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
+import type { HTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeImage, makeTrip } from '@/test-utils/fixtures';
@@ -15,8 +16,7 @@ function renderSummary(
     trip?: Partial<Trip>;
     expanded?: boolean;
     onEdit?: () => void;
-    onMouseEnter?: () => void;
-    onMouseLeave?: () => void;
+    triggerProps?: HTMLAttributes<HTMLElement>;
   } = {},
 ) {
   return render(
@@ -28,8 +28,7 @@ function renderSummary(
         ...options.trip,
       })}
       expanded={options.expanded ?? false}
-      onMouseEnter={options.onMouseEnter ?? vi.fn()}
-      onMouseLeave={options.onMouseLeave ?? vi.fn()}
+      triggerProps={options.triggerProps}
       onEdit={options.onEdit ?? vi.fn()}
     />,
   );
@@ -96,20 +95,34 @@ describe('TripHeaderSummary', () => {
     expect(within(detailsGroup).getByText('Tokyo')).toBeInTheDocument();
   });
 
-  it('notifies the parent on hover and unhover instead of managing expand state itself', async () => {
-    const onMouseEnter = vi.fn();
-    const onMouseLeave = vi.fn();
+  it('attaches the trigger handlers to the summary area', async () => {
+    const onClick = vi.fn();
     const user = userEvent.setup();
-    renderSummary({ onMouseEnter, onMouseLeave });
+    renderSummary({ triggerProps: { onClick } });
 
-    const title = screen.getByText('Japan Trip');
+    await user.click(screen.getByText('Japan Trip'));
 
-    await user.hover(title);
-    expect(onMouseEnter).toHaveBeenCalledTimes(1);
-
-    await user.unhover(title);
-    expect(onMouseLeave).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    {
+      expanded: false,
+      classNames: ['grid-cols-[1fr]', 'grid-rows-[1fr]'],
+    },
+    {
+      expanded: true,
+      classNames: ['max-sm:grid-rows-[0fr]', 'sm:grid-cols-[0fr]'],
+    },
+  ])(
+    'collapses the summary line by size, not by display, when expanded=$expanded',
+    ({ expanded, classNames }) => {
+      renderSummary({ expanded });
+
+      expect(getSummaryGroup()).toHaveClass(...classNames);
+      expect(getSummaryGroup()).not.toHaveClass('max-sm:hidden');
+    },
+  );
 
   it('omits the destination while expanded when none is set', () => {
     renderSummary({ trip: { destination: null }, expanded: true });

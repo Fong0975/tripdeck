@@ -15,7 +15,6 @@ import { formatDayDate } from '@/utils/dayLabel';
 import { dayListDroppableId } from '@/utils/dndIds';
 
 import AttractionCard from '../AttractionCard';
-import DayWeather from '../DayWeather';
 import TravelConnectionItem from '../TravelConnectionItem';
 
 import DayActions from './DayActions';
@@ -41,13 +40,6 @@ interface Props {
   onEditConnection: (dayIndex: number, connection: TravelConnection) => void;
   onDeleteConnection: (dayIndex: number, connectionId: number) => void;
   onAddConnection: (dayIndex: number, fromId: number, toId: number) => void;
-  onAddLocation: (dayIndex: number, name: string) => void;
-  onUpdateLocation: (
-    dayIndex: number,
-    locationId: number,
-    name: string,
-  ) => void;
-  onDeleteLocation: (dayIndex: number, locationId: number) => void;
 }
 
 /** Builds the lookup key for the connection between two attractions. */
@@ -57,10 +49,10 @@ function connectionKey(fromId: number, toId: number): string {
 
 /**
  * The right-hand side of the planner: day switch buttons on top, the
- * selected day's header (date, notes, map, locations, weather) below them,
+ * selected day's header (date, notes, map, locations with their weather),
  * and the day's sortable attraction cards with the travel connections
  * between consecutive attractions filling the rest. The day header (title,
- * notes, locations, weather) sticks to the top of the scroll area while the
+ * notes, locations) sticks to the top of the scroll area while the
  * day tabs scroll away and return once scrolled back to the top. While a
  * card is being dragged the cards shrink to their titles so the order is
  * easy to compare. Every callback handed to the cards is kept referentially
@@ -81,9 +73,6 @@ export default function DayPlanner({
   onEditConnection,
   onDeleteConnection,
   onAddConnection,
-  onAddLocation,
-  onUpdateLocation,
-  onDeleteLocation,
 }: Props) {
   const day = days[selectedIndex];
   const { setNodeRef } = useDroppable({
@@ -136,6 +125,8 @@ export default function DayPlanner({
     return null;
   }
 
+  const showWeather = isWeatherEnabled && !isPastDate(day.date);
+
   return (
     <div className='flex min-h-full flex-1 flex-col gap-3 pt-6 lg:pt-0'>
       <DayTabsBar
@@ -162,20 +153,14 @@ export default function DayPlanner({
             />
           }
         >
-          <LocationChips
-            locations={day.locations}
-            dayIndex={selectedIndex}
-            onAdd={onAddLocation}
-            onUpdate={onUpdateLocation}
-            onDelete={onDeleteLocation}
-          />
-        </DayNotesSection>
-
-        {isWeatherEnabled &&
-          !isPastDate(day.date) &&
-          day.locations.length > 0 && (
-            <DayWeather locations={day.locations} date={day.date} />
+          {day.locations.length > 0 && (
+            <LocationChips
+              locations={day.locations}
+              date={day.date}
+              showWeather={showWeather}
+            />
           )}
+        </DayNotesSection>
       </div>
 
       <div

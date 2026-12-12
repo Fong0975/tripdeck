@@ -21,13 +21,6 @@ export interface BoardCallbacks {
   onEditConnection: (dayIndex: number, connection: TravelConnection) => void;
   onDeleteConnection: (dayIndex: number, connectionId: number) => void;
   onAddConnection: (dayIndex: number, fromId: number, toId: number) => void;
-  onAddLocation: (dayIndex: number, name: string) => void;
-  onUpdateLocation: (
-    dayIndex: number,
-    locationId: number,
-    name: string,
-  ) => void;
-  onDeleteLocation: (dayIndex: number, locationId: number) => void;
 }
 
 /** Mutation handlers the board callbacks dispatch to. */
@@ -36,9 +29,6 @@ export interface BoardActions {
   duplicateAttraction: (attraction: Attraction) => Promise<void>;
   addConnection: (dayIndex: number, fromId: number, toId: number) => void;
   deleteConnection: (connectionId: number) => Promise<void>;
-  addLocation: (dayIndex: number, name: string) => Promise<void>;
-  updateLocation: (locationId: number, name: string) => Promise<void>;
-  deleteLocation: (locationId: number) => Promise<void>;
 }
 
 /**
@@ -80,12 +70,6 @@ export function useBoardHandlers(
         void actionsRef.current.deleteConnection(connectionId),
       onAddConnection: (dayIndex, fromId, toId) =>
         actionsRef.current.addConnection(dayIndex, fromId, toId),
-      onAddLocation: (dayIndex, name) =>
-        void actionsRef.current.addLocation(dayIndex, name),
-      onUpdateLocation: (_dayIndex, locationId, name) =>
-        void actionsRef.current.updateLocation(locationId, name),
-      onDeleteLocation: (_dayIndex, locationId) =>
-        void actionsRef.current.deleteLocation(locationId),
     }),
     [openModal],
   );

@@ -54,10 +54,6 @@ vi.mock('../AttractionCard', () => ({
   },
 }));
 
-vi.mock('../DayWeather', () => ({
-  default: () => <div>day-weather</div>,
-}));
-
 vi.mock('../TravelConnectionItem', () => ({
   default: (props: {
     connection: TravelConnection;
@@ -101,7 +97,9 @@ vi.mock('./DayTabsBar', () => ({
 }));
 
 vi.mock('./LocationChips', () => ({
-  default: () => <div>location-chips</div>,
+  default: ({ showWeather }: { showWeather: boolean }) => (
+    <div>location-chips-weather-{String(showWeather)}</div>
+  ),
 }));
 
 function makeCallbacks() {
@@ -115,9 +113,6 @@ function makeCallbacks() {
     onEditConnection: vi.fn(),
     onDeleteConnection: vi.fn(),
     onAddConnection: vi.fn(),
-    onAddLocation: vi.fn(),
-    onUpdateLocation: vi.fn(),
-    onDeleteLocation: vi.fn(),
   };
 }
 
@@ -339,54 +334,35 @@ describe('DayPlanner', () => {
     expect(callbacks.onDeleteConnection).toHaveBeenCalledWith(2, 5);
   });
 
-  it('shows DayWeather when enabled, the day is not past, and locations exist', () => {
-    const day = makeDay({ locations: [makeLocation()] });
-
-    setupColumn(day);
-
-    expect(screen.getByText('day-weather')).toBeInTheDocument();
-  });
-
   it.each([
-    {
-      description: 'weather is disabled',
-      enabled: false,
-      isPast: false,
-      locations: [makeLocation()],
+    { description: 'enabled and not past', enabled: true, isPast: false },
+    { description: 'disabled', enabled: false, isPast: false },
+    { description: 'for a past day', enabled: true, isPast: true },
+  ])(
+    'passes whether to show weather when it is $description',
+    ({ enabled, isPast }) => {
+      vi.mocked(useWeatherEnabled).mockReturnValue(enabled);
+      vi.mocked(isPastDate).mockReturnValue(isPast);
+
+      setupColumn(makeDay({ locations: [makeLocation()] }));
+
+      expect(
+        screen.getByText(`location-chips-weather-${enabled && !isPast}`),
+      ).toBeInTheDocument();
     },
-    {
-      description: 'the day is in the past',
-      enabled: true,
-      isPast: true,
-      locations: [makeLocation()],
-    },
-    {
-      description: 'there are no locations',
-      enabled: true,
-      isPast: false,
-      locations: [],
-    },
-  ])('hides DayWeather when $description', ({ enabled, isPast, locations }) => {
-    vi.mocked(useWeatherEnabled).mockReturnValue(enabled);
-    vi.mocked(isPastDate).mockReturnValue(isPast);
-    const day = makeDay({ locations });
+  );
 
-    setupColumn(day);
+  it('renders no location chips when the day has no locations', () => {
+    setupColumn(makeDay({ locations: [] }));
 
-    expect(screen.queryByText('day-weather')).not.toBeInTheDocument();
-  });
-
-  it('always renders LocationChips', () => {
-    setupColumn(makeDay());
-
-    expect(screen.getByText('location-chips')).toBeInTheDocument();
+    expect(screen.queryByText(/^location-chips/)).not.toBeInTheDocument();
   });
 
   it('calls onEditDayNote with the dayIndex when the notes edit button is clicked', async () => {
     const user = userEvent.setup();
     const callbacks = setupColumn(makeDay(), 3);
 
-    await user.click(screen.getByLabelText('編輯日備註'));
+    await user.click(screen.getByLabelText('編輯當日設定'));
 
     expect(callbacks.onEditDayNote).toHaveBeenCalledWith(3);
   });

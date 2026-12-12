@@ -41,11 +41,7 @@ export const addConnection = vi.fn();
 export const updateConnection = vi.fn();
 export const deleteConnection = vi.fn();
 
-export const addDayLocation = vi.fn();
-export const updateDayLocation = vi.fn();
-export const deleteDayLocation = vi.fn();
-
-export const updateDayNotes = vi.fn();
+export const updateDay = vi.fn();
 
 export const uploadAttractionImage = vi.fn();
 export const deleteAttractionImage = vi.fn();
