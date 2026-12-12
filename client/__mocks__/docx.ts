@@ -28,6 +28,7 @@ export const HeadingLevel = {
   HEADING_1: 'Heading1',
   HEADING_2: 'Heading2',
 };
+export const LevelFormat = { BULLET: 'bullet' };
 export const PageNumber = { CURRENT: 'CURRENT', TOTAL_PAGES: 'TOTAL_PAGES' };
 export const ShadingType = { SOLID: 'solid', CLEAR: 'clear' };
 export const WidthType = { DXA: 'dxa', PERCENTAGE: 'pct' };

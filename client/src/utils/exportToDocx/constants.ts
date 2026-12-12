@@ -14,8 +14,19 @@ export const HALF_WIDTH_PX = Math.ceil(CONTENT_WIDTH_PX / 2) + 1;
 export const FONT = 'Microsoft JhengHei';
 export const MONO_FONT = 'Consolas';
 
-// Overview table: narrow time column, the name takes the rest
-export const OVERVIEW_TIME_WIDTH = 2000;
+// "time | content" tables: narrow time column, the content takes the rest
+export const TIME_COLUMN_WIDTH = 2000;
+export const TIME_CONTENT_WIDTH = CONTENT_WIDTH_DXA - TIME_COLUMN_WIDTH;
+
+// Horizontal padding (twips) inside the cells of those tables
+export const CELL_MARGIN_X = 120;
+
+/** Width in pixels of a picture that fills a cell of `width` twips. */
+const imageWidthIn = (width: number) =>
+  Math.floor((width - CELL_MARGIN_X * 2) / 15);
+
+export const SCHEDULE_IMAGE_WIDTH_PX = imageWidthIn(TIME_CONTENT_WIDTH);
+export const TRANSPORT_IMAGE_WIDTH_PX = imageWidthIn(CONTENT_WIDTH_DXA);
 
 export const COLORS = {
   ink: '111827',
@@ -24,25 +35,13 @@ export const COLORS = {
   onPrimary: 'FFFFFF',
 } as const;
 
-// Markdown heading depth (1-6) -> docx half-point size
-export const HEADING_SIZES = [28, 26, 24, 24, 22, 22] as const;
-
-// Attraction table: 4 equal columns [25% | 25% | 25% | 25%]
-export const COL_W = Math.round(CONTENT_WIDTH_DXA / 4); // 2257 — single column
-export const COL_2L = COL_W * 2; // 4514 — left 2 cols (time)
-export const COL_2R = CONTENT_WIDTH_DXA - COL_2L; // 4512 — right 2 cols (maps)
-export const COL_3R = CONTENT_WIDTH_DXA - COL_W; // 6769 — right 3 cols (value)
+// Markdown heading depth (1-6) -> docx half-point size. Capped at the body size
+// so that headings in notes stay below the schedule's own names and labels.
+export const HEADING_SIZES = [24, 24, 22, 22, 22, 22] as const;
 
 // ---------------------------------------------------------------------------
 // Border presets
 // ---------------------------------------------------------------------------
-
-export const NO_BORDER = {
-  style: BorderStyle.NONE,
-  size: 0,
-  color: 'auto',
-  space: 0,
-} as const;
 
 export const CELL_BORDER = {
   style: BorderStyle.SINGLE,
@@ -51,18 +50,19 @@ export const CELL_BORDER = {
   space: 0,
 } as const;
 
-export const TRANSPORT_BORDER = {
-  style: BorderStyle.SINGLE,
-  size: 18,
-  color: '60A5FA',
-  space: 0,
-} as const;
-
 export const LIGHT_BORDER = {
   style: BorderStyle.SINGLE,
   size: 4,
   color: 'D1D5DB',
   space: 0,
+} as const;
+
+/** Rule under a label such as 「附近景點」. */
+export const SECTION_LABEL_BORDER = {
+  style: BorderStyle.SINGLE,
+  size: 8,
+  color: 'BFDBFE',
+  space: 2,
 } as const;
 
 // CLEAR shows `fill`; SOLID would paint the pattern colour over it instead.
@@ -81,6 +81,12 @@ export const OVERVIEW_DAY_SHADING = {
 export const TABLE_HEADER_FILL = {
   type: ShadingType.CLEAR,
   fill: 'F3F4F6',
+  color: 'auto',
+} as const;
+
+export const TRANSPORT_SHADING = {
+  type: ShadingType.CLEAR,
+  fill: 'EFF6FF',
   color: 'auto',
 } as const;
 

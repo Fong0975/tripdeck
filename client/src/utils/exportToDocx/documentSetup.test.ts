@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { textRuns } from '@/test-utils/docx';
 import { makeTrip } from '@/test-utils/fixtures';
 
+import { BULLET_NUMBERING } from './bulletNumbering';
 import { makeDocument } from './documentSetup';
 
 vi.mock('docx');
@@ -18,6 +19,7 @@ describe('makeDocument', () => {
       expect.objectContaining({
         title: '東京行',
         creator: 'TripDeck',
+        numbering: { config: [BULLET_NUMBERING] },
         sections: [
           expect.objectContaining({
             properties: expect.objectContaining({ titlePage: true }),

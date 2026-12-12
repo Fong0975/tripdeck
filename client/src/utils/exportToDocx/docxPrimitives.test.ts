@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { textRun as expectedTextRun } from '@/test-utils/docx';
 
-import { ALL_BORDERS, CELL_BORDER, NO_BORDER } from './constants';
-import { borderedCell, textRun, uniformTableBorders } from './docxPrimitives';
+import { CELL_BORDER, LIGHT_BORDER } from './constants';
+import { paddedCell, textRun, uniformTableBorders } from './docxPrimitives';
 
 vi.mock('docx');
 
@@ -25,58 +25,33 @@ describe('textRun', () => {
   });
 });
 
-describe('borderedCell', () => {
+describe('paddedCell', () => {
   const children = [{ type: 'Paragraph', options: { children: [] } }];
+  const shading = { fill: 'FFFFFF' };
 
   it.each([
-    {
-      description: 'without a column span',
-      columnSpan: undefined,
-      expectedSpan: {},
-    },
-    {
-      description: 'with a column span',
-      columnSpan: 3,
-      expectedSpan: { columnSpan: 3 },
-    },
-  ])(
-    'builds a fully bordered, padded DXA cell $description',
-    ({ columnSpan, expectedSpan }) => {
-      expect(
-        borderedCell({
-          width: 1234,
-          paddingY: 80,
-          columnSpan,
-          children: children as never,
-        }),
-      ).toEqual({
-        type: 'TableCell',
-        options: {
-          ...expectedSpan,
-          width: { size: 1234, type: 'dxa' },
-          borders: ALL_BORDERS,
-          margins: { top: 80, bottom: 80, left: 160, right: 160 },
-          children,
-        },
-      });
-    },
-  );
-
-  it('omits the columnSpan key entirely when no span is given', () => {
-    const cell = borderedCell({
-      width: 1,
-      paddingY: 0,
-      children: [],
-    }) as unknown as { options: Record<string, unknown> };
-
-    expect(cell.options).not.toHaveProperty('columnSpan');
+    { description: 'plain', options: {} },
+    { description: 'spanned', options: { columnSpan: 2 } },
+    { description: 'shaded', options: { shading } },
+  ])('builds a $description padded DXA cell', ({ options }) => {
+    expect(
+      paddedCell({ width: 1234, children: children as never, ...options }),
+    ).toEqual({
+      type: 'TableCell',
+      options: {
+        ...options,
+        width: { size: 1234, type: 'dxa' },
+        margins: { top: 60, bottom: 60, left: 120, right: 120 },
+        children,
+      },
+    });
   });
 });
 
 describe('uniformTableBorders', () => {
   it.each([
     { description: 'cell', border: CELL_BORDER },
-    { description: 'no', border: NO_BORDER },
+    { description: 'light', border: LIGHT_BORDER },
   ])('applies the $description border to every edge', ({ border }) => {
     expect(uniformTableBorders(border)).toEqual({
       top: border,

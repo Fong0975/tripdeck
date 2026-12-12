@@ -118,11 +118,9 @@ async function toDocxImageData(
 function calcImageDimensions(
   naturalWidth: number,
   naturalHeight: number,
+  maxWidth: number,
 ): { width: number; height: number } {
-  const targetWidth = Math.min(
-    Math.max(naturalWidth, HALF_WIDTH_PX),
-    CONTENT_WIDTH_PX,
-  );
+  const targetWidth = Math.min(Math.max(naturalWidth, HALF_WIDTH_PX), maxWidth);
   const targetHeight = Math.round((targetWidth / naturalWidth) * naturalHeight);
   return { width: targetWidth, height: targetHeight };
 }
@@ -131,9 +129,14 @@ function calcImageDimensions(
  * Fetches an attraction/connection image and renders it as docx Paragraphs
  * (image + optional caption). Falls back to an inline error note if the
  * image can't be fetched or decoded.
+ *
+ * @param img - The uploaded image.
+ * @param maxWidth - Widest the picture may be, in pixels; narrower than the
+ *   page when it sits in a table cell.
  */
 export async function makeImageParagraphs(
   img: UploadedImage,
+  maxWidth: number = CONTENT_WIDTH_PX,
 ): Promise<Paragraph[]> {
   const url = imageUrl(img.filename);
   try {
@@ -146,6 +149,7 @@ export async function makeImageParagraphs(
     const { width, height } = calcImageDimensions(
       decoded.naturalWidth,
       decoded.naturalHeight,
+      maxWidth,
     );
     const { data, type } = await toDocxImageData(buffer, imageType, decoded);
 

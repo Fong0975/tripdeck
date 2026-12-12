@@ -8,6 +8,7 @@ import {
 } from 'docx';
 import type { AlignType, List, ListItem, Table as MarkdownTable } from 'mdast';
 
+import { BULLET_REFERENCE, MAX_BULLET_LEVEL } from '../bulletNumbering';
 import {
   ALL_BORDERS,
   CELL_BORDER,
@@ -72,12 +73,17 @@ function renderListItem(
   ctx: BlockContext,
   renderBlocks: RenderBlocks,
 ): BlockChild[] {
-  // Bulleted items rely on docx's own numbering indentation; ordered items are
-  // rendered with a literal "N. " prefix, so they indent themselves.
+  // Bulleted items take their indentation from the numbering definition; ordered
+  // items are rendered with a literal "N. " prefix, so they indent themselves.
   const itemIndent = ctx.indent + INDENT_STEP;
   const marker = ordered
     ? { indent: { left: itemIndent } }
-    : { bullet: { level: ctx.listLevel } };
+    : {
+        numbering: {
+          reference: BULLET_REFERENCE,
+          level: Math.min(ctx.listLevel, MAX_BULLET_LEVEL),
+        },
+      };
 
   const prefix: InlineChild[] = [];
   if (ordered) {

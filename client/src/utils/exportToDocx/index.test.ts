@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { textRuns } from '@/test-utils/docx';
 import {
   makeAttraction,
-  makeConnection,
   makeContent,
   makeDay,
   makeTrip,
@@ -16,15 +15,14 @@ import { downloadBlob } from '@/utils/download';
 import { withResolvedGeo } from '@/utils/mapsApi/geoCache';
 import { fetchDailyWeather, getWeatherEnabled } from '@/utils/weatherApi';
 
-import { makeAttractionTable } from './attractionTable';
 import { makeDayHeading } from './dayHeading';
 import { makeDayMapSection } from './dayMapSection';
 import { makeDayNotesSection } from './dayNotesSection';
+import { makeDaySchedule } from './dayScheduleTable';
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from './exportOptions';
 import { makeHeaderSection } from './headerSection';
 import { makeOverviewSection } from './overviewSection';
 import { makeTimelineSection } from './timelineSection';
-import { makeTransportTable } from './transportTable';
 
 import { exportToDocx as exportWithOptions } from './index';
 
@@ -46,7 +44,6 @@ vi.mock('@/utils/weatherApi', () => ({
   fetchDailyWeather: vi.fn(),
   getWeatherEnabled: vi.fn(),
 }));
-vi.mock('./attractionTable', () => ({ makeAttractionTable: vi.fn() }));
 // The header section's own content (title/destination/date/description/
 // images) is unit-tested in headerSection.test.ts; here it's stubbed to a
 // single sentinel paragraph so this file can focus on orchestration —
@@ -61,7 +58,8 @@ vi.mock('./dayMapSection', () => ({ makeDayMapSection: vi.fn() }));
 // Likewise, a day's own notes/images content is unit-tested in
 // dayNotesSection.test.ts; here it's stubbed to a single sentinel paragraph.
 vi.mock('./dayNotesSection', () => ({ makeDayNotesSection: vi.fn() }));
-vi.mock('./transportTable', () => ({ makeTransportTable: vi.fn() }));
+// The schedule table is unit-tested in dayScheduleTable.test.ts.
+vi.mock('./dayScheduleTable', () => ({ makeDaySchedule: vi.fn() }));
 // Both are unit-tested in their own files; here they are stubbed so only their
 // position in the document is checked.
 vi.mock('./dayHeading', () => ({ makeDayHeading: vi.fn() }));
@@ -103,18 +101,11 @@ beforeEach(() => {
   vi.mocked(makeDayNotesSection).mockResolvedValue([
     dayNotesSentinel as unknown as Paragraph,
   ]);
-  vi.mocked(makeAttractionTable).mockResolvedValue({
-    type: 'Table',
-    options: {},
-  } as unknown as Table);
+  vi.mocked(makeDaySchedule).mockResolvedValue([]);
   vi.mocked(makeDayHeading).mockReturnValue({
     type: 'Paragraph',
     options: {},
   } as unknown as Paragraph);
-  vi.mocked(makeTransportTable).mockResolvedValue({
-    type: 'Table',
-    options: {},
-  } as unknown as Table);
   vi.mocked(daysFromToday).mockReturnValue(-1);
   vi.mocked(fetchDailyWeather).mockResolvedValue({ status: 'error' });
   vi.mocked(getWeatherEnabled).mockResolvedValue(true);
@@ -253,88 +244,18 @@ describe('exportToDocx', () => {
     ]);
   });
 
-  it('calls makeAttractionTable once per attraction, in order', async () => {
-    const a1 = makeAttraction({ id: 1, name: '晴空塔' });
-    const a2 = makeAttraction({ id: 2, name: '淺草寺' });
-    const day = makeDay({ attractions: [a1, a2] });
+  it('builds one schedule per day', async () => {
+    const days = [
+      makeDay({ id: 1, day: 1, date: '2026-08-20' }),
+      makeDay({ id: 2, day: 2, date: '2026-08-21' }),
+    ];
 
-    await exportToDocx(makeTrip(), makeContent([day]));
+    await exportToDocx(makeTrip(), makeContent(days));
 
-    expect(makeAttractionTable).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(makeAttractionTable).mock.calls).toEqual([[a1], [a2]]);
-  });
-
-  it.each([
-    {
-      description: 'to the next attraction, with its name',
-      fromAttractionId: 1,
-      toAttractionId: 2,
-      expectedToName: '淺草寺' as string | null,
-    },
-    {
-      description: 'that skips an attraction as not',
-      fromAttractionId: 1,
-      toAttractionId: 3,
-      expectedToName: null,
-    },
-    {
-      description: 'that points backwards as not',
-      fromAttractionId: 2,
-      toAttractionId: 1,
-      expectedToName: null,
-    },
-    {
-      description: 'to a missing attraction as not',
-      fromAttractionId: 1,
-      toAttractionId: 999,
-      expectedToName: null,
-    },
-  ])(
-    'exports a connection $description',
-    async ({ fromAttractionId, toAttractionId, expectedToName }) => {
-      const a1 = makeAttraction({ id: 1, name: '晴空塔' });
-      const a2 = makeAttraction({ id: 2, name: '淺草寺' });
-      const a3 = makeAttraction({ id: 3, name: '上野公園' });
-      const conn = makeConnection({ fromAttractionId, toAttractionId });
-      const day = makeDay({ attractions: [a1, a2, a3], connections: [conn] });
-
-      await exportToDocx(makeTrip(), makeContent([day]));
-
-      if (expectedToName === null) {
-        expect(makeTransportTable).not.toHaveBeenCalled();
-      } else {
-        expect(makeTransportTable).toHaveBeenCalledTimes(1);
-        expect(makeTransportTable).toHaveBeenCalledWith(conn, expectedToName);
-      }
-    },
-  );
-
-  it('keeps each transport table right after its origin attraction', async () => {
-    const tables = ['a1', 'conn', 'a2'].map(id => ({
-      type: 'Table',
-      options: { id },
-    }));
-    vi.mocked(makeAttractionTable)
-      .mockResolvedValueOnce(tables[0] as unknown as Table)
-      .mockResolvedValueOnce(tables[2] as unknown as Table);
-    vi.mocked(makeTransportTable).mockResolvedValueOnce(
-      tables[1] as unknown as Table,
-    );
-    const day = makeDay({
-      attractions: [makeAttraction({ id: 1 }), makeAttraction({ id: 2 })],
-      connections: [makeConnection({ fromAttractionId: 1, toAttractionId: 2 })],
-    });
-
-    await exportToDocx(makeTrip(), makeContent([day]));
-
-    const documentOptions = vi.mocked(Document).mock.calls[0][0] as {
-      sections: [{ children: unknown[] }];
-    };
-    const order = tables.map(t =>
-      documentOptions.sections[0].children.indexOf(t),
-    );
-    expect(order[0]).toBeLessThan(order[1]);
-    expect(order[1]).toBeLessThan(order[2]);
+    expect(vi.mocked(makeDaySchedule).mock.calls).toEqual([
+      [days[0]],
+      [days[1]],
+    ]);
   });
 
   it.each([
@@ -427,15 +348,15 @@ describe('exportToDocx', () => {
     expect(makeDayNotesSection).toHaveBeenCalledWith(day);
   });
 
-  it("places the day notes section's paragraphs after the day's header and before its first attraction", async () => {
+  it("places the day notes section's paragraphs after the day's header and before its schedule", async () => {
     const dayHeader = { type: 'Paragraph', options: { day: 1 } };
-    const attractionTable = { type: 'Table', options: { attraction: 1 } };
+    const schedule = { type: 'Table', options: { schedule: 1 } };
     vi.mocked(makeDayHeading).mockReturnValueOnce(
       dayHeader as unknown as Paragraph,
     );
-    vi.mocked(makeAttractionTable).mockResolvedValueOnce(
-      attractionTable as unknown as Table,
-    );
+    vi.mocked(makeDaySchedule).mockResolvedValueOnce([
+      schedule as unknown as Table,
+    ]);
     const day = makeDay({ attractions: [makeAttraction()] });
 
     await exportToDocx(makeTrip(), makeContent([day]));
@@ -446,8 +367,8 @@ describe('exportToDocx', () => {
     const children = documentOptions.sections[0].children;
     const headerIndex = children.indexOf(dayHeader);
     const notesIndex = children.indexOf(dayNotesSentinel);
-    const attractionIndex = children.indexOf(attractionTable);
+    const scheduleIndex = children.indexOf(schedule);
     expect(headerIndex).toBeLessThan(notesIndex);
-    expect(notesIndex).toBeLessThan(attractionIndex);
+    expect(notesIndex).toBeLessThan(scheduleIndex);
   });
 });

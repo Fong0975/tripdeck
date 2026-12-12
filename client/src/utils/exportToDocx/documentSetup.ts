@@ -10,6 +10,7 @@ import {
 
 import type { Trip } from '@/types';
 
+import { BULLET_NUMBERING } from './bulletNumbering';
 import { COLORS, FONT } from './constants';
 import type { DocChild } from './daySection';
 import { textRun } from './docxPrimitives';
@@ -77,6 +78,7 @@ export function makeDocument(trip: Trip, children: DocChild[]): Document {
     creator: 'TripDeck',
     description: `${trip.title} 行程表`,
     styles: STYLES,
+    numbering: { config: [BULLET_NUMBERING] },
     sections: [
       {
         properties: {

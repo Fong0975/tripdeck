@@ -1,17 +1,15 @@
 import { Paragraph, TextRun, type Table } from 'docx';
 
 import type { DayPlan } from '@/types';
-import { isConnectionAdjacent } from '@/utils/connectionAdjacency';
 import { daysFromToday } from '@/utils/date';
 import { fetchDailyWeather, type WeatherResult } from '@/utils/weatherApi';
 
-import { makeAttractionTable } from './attractionTable';
 import { FONT } from './constants';
 import { makeDayHeading } from './dayHeading';
 import { makeDayMapSection } from './dayMapSection';
 import { makeDayNotesSection } from './dayNotesSection';
+import { makeDaySchedule } from './dayScheduleTable';
 import type { DayMapExportOptions } from './exportOptions';
-import { makeTransportTable } from './transportTable';
 
 /** A top-level block in the exported document body. */
 export type DocChild = Paragraph | Table;
@@ -66,39 +64,8 @@ function makeWeatherTasks(day: DayPlan, isWeatherEnabled: boolean): DocTask[] {
 }
 
 /**
- * One task per attraction table, followed by a task for the connection to
- * the next attraction when there is one. Only adjacent connections are
- * exported, matching what the planner (DayPlanner) shows.
- */
-function makeAttractionTasks(day: DayPlan): DocTask[] {
-  const orderedIds = day.attractions.map(a => a.id);
-  return day.attractions.flatMap((attraction, i): DocTask[] => {
-    const tasks: DocTask[] = [
-      async () => [await makeAttractionTable(attraction)],
-    ];
-
-    const conn = day.connections.find(
-      c =>
-        c.fromAttractionId === attraction.id &&
-        isConnectionAdjacent(c, orderedIds),
-    );
-    if (conn) {
-      const toName = day.attractions[i + 1]?.name ?? '';
-      tasks.push(async () => [
-        spacer(120),
-        await makeTransportTable(conn, toName),
-      ]);
-    }
-
-    tasks.push(() => Promise.resolve([spacer(200)]));
-    return tasks;
-  });
-}
-
-/**
  * Builds the ordered content tasks for one day: its heading, the day map
- * picture, notes, weather lines, then each attraction with its outgoing
- * connection.
+ * picture, notes, weather lines, then the schedule table.
  *
  * @param day - The day to export.
  * @param isWeatherEnabled - Whether the backend has a weather provider.
@@ -116,6 +83,6 @@ export function makeDaySectionTasks(
     () => makeDayNotesSection(day),
     ...makeWeatherTasks(day, isWeatherEnabled),
     () => Promise.resolve([spacer(200)]),
-    ...makeAttractionTasks(day),
+    () => makeDaySchedule(day),
   ];
 }

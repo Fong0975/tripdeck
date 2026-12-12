@@ -7,10 +7,10 @@ import {
   WidthType,
 } from 'docx';
 
-import { ALL_BORDERS, FONT } from './constants';
+import { CELL_MARGIN_X, FONT } from './constants';
 
-/** Horizontal padding (twips) inside every bordered cell. */
-const CELL_PADDING_X = 160;
+/** Vertical padding (twips) inside a {@link paddedCell}. */
+const CELL_MARGIN_Y = 60;
 
 /**
  * Builds a text run in the document body font.
@@ -26,36 +26,35 @@ export function textRun(
   return new TextRun({ text: value, ...options, font: FONT });
 }
 
-interface BorderedCellOptions {
+interface PaddedCellOptions {
   /** Cell width in twips (DXA). */
   width: number;
-  /** Vertical padding (twips) applied to both the top and bottom. */
-  paddingY: number;
   children: ITableCellOptions['children'];
   columnSpan?: number;
+  shading?: ITableCellOptions['shading'];
 }
 
 /**
- * Builds a fixed-width table cell with single borders on every side and the
- * standard horizontal padding, as used by the attraction table.
+ * Builds a fixed-width table cell with the standard padding; borders come from
+ * the table.
  *
- * @param options - Width, vertical padding, content and optional column span.
+ * @param options - Width, content, and optional column span and background.
  */
-export function borderedCell({
+export function paddedCell({
   width,
-  paddingY,
   children,
   columnSpan,
-}: BorderedCellOptions): TableCell {
+  shading,
+}: PaddedCellOptions): TableCell {
   return new TableCell({
     ...(columnSpan === undefined ? {} : { columnSpan }),
+    ...(shading === undefined ? {} : { shading }),
     width: { size: width, type: WidthType.DXA },
-    borders: ALL_BORDERS,
     margins: {
-      top: paddingY,
-      bottom: paddingY,
-      left: CELL_PADDING_X,
-      right: CELL_PADDING_X,
+      top: CELL_MARGIN_Y,
+      bottom: CELL_MARGIN_Y,
+      left: CELL_MARGIN_X,
+      right: CELL_MARGIN_X,
     },
     children,
   });
