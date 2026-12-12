@@ -3,7 +3,8 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import { makeTrip } from '@/test-utils/fixtures';
+import { imageUrl } from '@/api/images';
+import { makeImage, makeTrip } from '@/test-utils/fixtures';
 import type { Trip } from '@/types';
 
 import TripCard from './TripCard';
@@ -76,6 +77,25 @@ describe('TripCard', () => {
       }
     },
   );
+
+  it.each([
+    { name: 'the first image when automatic', cover: 'auto', file: 'a.jpg' },
+    { name: 'the chosen image', cover: 2, file: 'b.jpg' },
+    { name: 'a random photo when asked to', cover: 'random', file: null },
+  ] as const)('shows $name as cover', ({ cover, file }) => {
+    const images = [
+      makeImage({ id: 1, filename: 'a.jpg' }),
+      makeImage({ id: 2, filename: 'b.jpg' }),
+    ];
+    renderCard(makeTrip({ id: 3, images, cover }));
+
+    // The cover is decorative, so it has no role to query by.
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('img')).toHaveAttribute(
+      'src',
+      file ? imageUrl(file) : expect.stringContaining('picsum.photos'),
+    );
+  });
 
   it('opens a confirmation dialog on click without deleting', async () => {
     const onDelete = vi.fn();

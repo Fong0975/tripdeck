@@ -22,6 +22,7 @@ export type {
   Trip,
   TripChecklist,
   TripContent,
+  TripCoverChoice,
   UploadedImage,
 } from '@tripdeck/shared';
 

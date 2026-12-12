@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import type { Trip } from '@/types';
 import { getTripStatus, getTripTotalDays } from '@/utils/date';
+import { imageId, resolveCover } from '@/utils/tripCover';
 
 import TripCover from './TripCover';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -29,7 +30,10 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
 
   return (
     <div className='group relative overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary'>
-      <TripCover tripId={trip.id} image={trip.images?.[0]} />
+      <TripCover
+        tripId={trip.id}
+        image={resolveCover(trip.images, trip.cover, imageId)}
+      />
 
       <div className='flex flex-col gap-2 p-4'>
         <h3 className='text-lg leading-snug font-semibold wrap-anywhere text-foreground'>

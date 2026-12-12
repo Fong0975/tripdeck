@@ -1,17 +1,19 @@
 import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
+import { useState } from 'react';
 
 import { showToast } from '@/components/ui/toast';
 import { imageCountOf, useDateShrinkImpact } from '@/hooks/useDateShrinkImpact';
 import { useEntityImages } from '@/hooks/useEntityImages';
 import { useSubmitting } from '@/hooks/useSubmitting';
-import type { Trip, TripContent } from '@/types';
+import type { Trip, TripContent, TripCoverChoice } from '@/types';
 import {
   deleteTripImage,
   getTripContent,
   updateTrip,
   uploadTripImage,
 } from '@/utils/storage';
+import { imageId, normalizeCover } from '@/utils/tripCover';
 
 import ImageUploadSection from './ImageUploadSection';
 import TripFormFields from './TripForm/TripFormFields';
@@ -60,9 +62,10 @@ export default function EditTripModal({
   } = useEntityImages({
     initialImages: trip.images ?? [],
     upload: (file, title) => uploadTripImage(trip.id, file, title),
-    remove: imageId => deleteTripImage(trip.id, imageId),
+    remove: id => deleteTripImage(trip.id, id),
     onImagesChanged,
   });
+  const [cover, setCover] = useState<TripCoverChoice>(trip.cover);
   const { submitting, run } = useSubmitting();
   const { pendingImpact, checkImpact, dismissImpact } = useDateShrinkImpact({
     tripStartDate: trip.startDate,
@@ -78,6 +81,7 @@ export default function EditTripModal({
         startDate: form.startDate,
         endDate: form.endDate,
         description: form.description.trim() || null,
+        cover: normalizeCover(images, cover, imageId),
       });
       onUpdated(updated);
       onContentChanged?.();
@@ -114,6 +118,7 @@ export default function EditTripModal({
               images={images}
               onUpload={handleUploadImage}
               onDelete={handleDeleteImage}
+              cover={{ choice: cover, onChange: setCover }}
             />
           </FieldGroup>
 
