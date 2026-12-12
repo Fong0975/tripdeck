@@ -12,6 +12,12 @@ import ImageStrip from '../ImageStrip';
 import AttractionCardHeader from './AttractionCardHeader';
 import AttractionReferenceLinks from './AttractionReferenceLinks';
 
+/**
+ * Outer spacing of the text sections: no bottom margin, so a section at the
+ * end of the card leaves only the card's own padding below it.
+ */
+const SECTION_SPACING = 'mt-3';
+
 interface Props {
   attraction: Attraction;
   onEdit: (attraction: Attraction) => void;
@@ -123,6 +129,7 @@ function AttractionCard({
               {attraction.notes && (
                 <ClampedTextSection
                   content={attraction.notes}
+                  className={SECTION_SPACING}
                   showBottomDivider={showNotesBottomDivider}
                 />
               )}
@@ -130,6 +137,7 @@ function AttractionCard({
               {hasNearby && (
                 <ClampedTextSection
                   content={attraction.nearbyAttractions!}
+                  className={SECTION_SPACING}
                   label='附近景點'
                   showBottomDivider={hasImages || hasReferences}
                 />

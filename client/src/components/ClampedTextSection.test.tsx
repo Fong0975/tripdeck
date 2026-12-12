@@ -16,6 +16,29 @@ describe('ClampedTextSection', () => {
     expect(bold.tagName).toBe('STRONG');
   });
 
+  it.each([
+    { name: 'by default', className: undefined, expected: 'my-3' },
+    {
+      name: 'when className is given',
+      className: 'mt-2 mb-1',
+      expected: 'mt-2',
+    },
+  ])('applies the outer spacing $name', ({ className, expected }) => {
+    render(
+      <ClampedTextSection
+        content='text'
+        label='標題'
+        showBottomDivider={false}
+        className={className}
+      />,
+    );
+
+    // The outer wrapper has no role or text of its own to query by.
+    // eslint-disable-next-line testing-library/no-node-access
+    const wrapper = screen.getByText('標題').parentElement;
+    expect(wrapper).toHaveClass(expected);
+  });
+
   it('renders markdown syntax as literal text when markdown is disabled', () => {
     render(
       <ClampedTextSection
