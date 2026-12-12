@@ -188,6 +188,13 @@ function mockDesktop(matches: boolean) {
   vi.spyOn(window, 'matchMedia').mockImplementation(createMatchMedia(matches));
 }
 
+/** Matches only the phone-held-sideways query. */
+function mockSideways() {
+  vi.spyOn(window, 'matchMedia').mockImplementation(query =>
+    createMatchMedia(query.includes('height'))(query),
+  );
+}
+
 function getPanel(): HTMLElement {
   return document.getElementById('unscheduled-panel')!;
 }
@@ -521,6 +528,28 @@ describe('PlannerLayout', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       },
     );
+
+    it.each([
+      { name: 'beside the day title when upright', sideways: false },
+      { name: 'in the bar when held sideways', sideways: true },
+    ])('places the view buttons $name', async ({ sideways }) => {
+      const user = userEvent.setup();
+      if (sideways) {
+        mockSideways();
+      }
+      renderLayout();
+      const button = screen.getByRole('button', { name: '檢視地圖' });
+      const dayBlock = screen.getByRole('region', { name: '每日行程' });
+
+      expect(screen.getAllByRole('button', { name: /^檢視/ })).toHaveLength(2);
+      expect(dayBlock.contains(button)).toBe(!sideways);
+
+      await user.click(button);
+
+      expect(
+        screen.getByRole('dialog', { name: '行程地圖' }),
+      ).toBeInTheDocument();
+    });
 
     it('switches the planner day from the map', async () => {
       const user = userEvent.setup();

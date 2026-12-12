@@ -9,45 +9,74 @@ import type { SideView } from './usePlannerDrawers';
 
 const READY: MapsAvailability = { state: 'ready' };
 
-function renderButtons(mapAvailability: MapsAvailability = READY) {
+type Placement = 'title' | 'rail';
+
+function renderButtons(
+  placement: Placement,
+  mapAvailability: MapsAvailability = READY,
+) {
   const onOpen = vi.fn();
-  render(<DayViewButtons mapAvailability={mapAvailability} onOpen={onOpen} />);
+  render(
+    <DayViewButtons
+      placement={placement}
+      mapAvailability={mapAvailability}
+      onOpen={onOpen}
+    />,
+  );
   return { onOpen };
 }
 
-describe('DayViewButtons', () => {
-  it.each<{ name: string; button: string; view: SideView }>([
-    { name: 'timeline', button: '檢視時間軸', view: 'timeline' },
-    { name: 'map', button: '檢視地圖', view: 'map' },
-  ])('opens the $name from its button', async ({ button, view }) => {
-    const user = userEvent.setup();
-    const { onOpen } = renderButtons();
+describe.each<Placement>(['title', 'rail'])(
+  'DayViewButtons in the %s',
+  placement => {
+    it.each([
+      { button: '檢視時間軸', text: '時間軸' },
+      { button: '檢視地圖', text: '地圖' },
+    ])('labels "$button" only in the rail', ({ button, text }) => {
+      renderButtons(placement);
 
-    await user.click(screen.getByRole('button', { name: button }));
+      const visible = placement === 'rail' ? text : '';
+      expect(screen.getByRole('button', { name: button })).toHaveTextContent(
+        new RegExp(`^${visible}$`),
+      );
+    });
 
-    expect(onOpen).toHaveBeenCalledWith(view);
-  });
+    it.each<{ name: string; button: string; view: SideView }>([
+      { name: 'timeline', button: '檢視時間軸', view: 'timeline' },
+      { name: 'map', button: '檢視地圖', view: 'map' },
+    ])('opens the $name from its button', async ({ button, view }) => {
+      const user = userEvent.setup();
+      const { onOpen } = renderButtons(placement);
 
-  it('omits the map button while the map is unavailable', () => {
-    renderButtons({ state: 'unavailable' });
+      await user.click(screen.getByRole('button', { name: button }));
 
-    expect(
-      screen.getByRole('button', { name: '檢視時間軸' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: '檢視地圖' }),
-    ).not.toBeInTheDocument();
-  });
+      expect(onOpen).toHaveBeenCalledWith(view);
+    });
 
-  it('keeps the map button inert and explains why when exhausted', async () => {
-    const user = userEvent.setup();
-    const { onOpen } = renderButtons({ state: 'exhausted', resetAt: null });
-    const button = screen.getByRole('button', { name: '檢視地圖' });
+    it('omits the map button while the map is unavailable', () => {
+      renderButtons(placement, { state: 'unavailable' });
 
-    await user.click(button);
+      expect(
+        screen.getByRole('button', { name: '檢視時間軸' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: '檢視地圖' }),
+      ).not.toBeInTheDocument();
+    });
 
-    expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAttribute('title', '今日地圖額度已用完，請明天再試');
-    expect(onOpen).not.toHaveBeenCalled();
-  });
-});
+    it('keeps the map button inert and explains why when exhausted', async () => {
+      const user = userEvent.setup();
+      const { onOpen } = renderButtons(placement, {
+        state: 'exhausted',
+        resetAt: null,
+      });
+      const button = screen.getByRole('button', { name: '檢視地圖' });
+
+      await user.click(button);
+
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAttribute('title', '今日地圖額度已用完，請明天再試');
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+  },
+);

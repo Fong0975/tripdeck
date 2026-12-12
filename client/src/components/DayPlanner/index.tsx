@@ -133,8 +133,6 @@ export default function DayPlanner({
       />
 
       <div className='sticky top-0 z-10 bg-background px-1 py-2 short:flex short:items-start short:gap-3 short:py-1'>
-        {/* On short screens the row dissolves so the actions can follow the
-            notes at the far end of the header. */}
         <div className='flex items-center justify-between gap-2 short:contents'>
           <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground short:shrink-0 short:text-lg short:leading-10'>
             第 {day.day} 天
@@ -143,7 +141,7 @@ export default function DayPlanner({
             </span>
           </h2>
           {titleActions && (
-            <div className='flex shrink-0 items-center gap-1 short:order-last'>
+            <div className='flex shrink-0 items-center gap-1'>
               {titleActions}
             </div>
           )}

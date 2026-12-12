@@ -51,6 +51,15 @@ describe('PlannerBottomBar', () => {
     expect(onToggleUnscheduled).toHaveBeenCalledTimes(1);
   });
 
+  it('places further buttons after the unscheduled one', () => {
+    renderBar({ children: <button>extra</button> });
+
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual([
+      '景點3',
+      'extra',
+    ]);
+  });
+
   it('shows the number of unscheduled attractions', () => {
     renderBar({ unscheduledCount: 12 });
 

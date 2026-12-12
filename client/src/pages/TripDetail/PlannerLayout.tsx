@@ -43,6 +43,8 @@ const DROPPABLE_MEASURING = {
 };
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
+/** Mirrors the `short` CSS variant: phones held sideways. */
+const SHORT_QUERY = '(width < 64rem) and (height <= 31.25rem)';
 const UNSCHEDULED_PANEL_ID = 'unscheduled-panel';
 
 /**
@@ -100,10 +102,11 @@ interface Props extends BoardCallbacks {
  * On small screens only the day itinerary is shown. The unscheduled list is a
  * drawer hidden past the left edge, opened from a bar at the bottom whose
  * button is also a drop target for sending a card back. The timeline and the
- * map open full screen from buttons beside the day's title. Starting to drag a
- * card closes the panels so the target day is reachable. While collapsed the
- * unscheduled drawer no longer accepts drops: its droppables were measured
- * while it was open and would otherwise swallow drops meant for the day.
+ * map open full screen from buttons beside the day's title, or in the side
+ * rail on phones held sideways. Starting to drag a card closes the panels so
+ * the target day is reachable. While collapsed the unscheduled drawer no
+ * longer accepts drops: its droppables were measured while it was open and
+ * would otherwise swallow drops meant for the day.
  */
 export default function PlannerLayout({
   tripId,
@@ -124,6 +127,7 @@ export default function PlannerLayout({
   ...dayCallbacks
 }: Props) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isShort = useMediaQuery(SHORT_QUERY);
   const {
     unscheduledOpen,
     sideView,
@@ -217,6 +221,14 @@ export default function PlannerLayout({
     />
   );
 
+  const renderViewButtons = (placement: 'title' | 'rail') => (
+    <DayViewButtons
+      placement={placement}
+      mapAvailability={mapAvailability}
+      onOpen={toggleSideView}
+    />
+  );
+
   return (
     <DndContext
       sensors={sensors}
@@ -258,14 +270,7 @@ export default function PlannerLayout({
             onSelectDay={onSelectDay}
             compactCards={activeAttractionId !== null}
             dropHighlighted={highlight === 'day'}
-            titleActions={
-              !isDesktop && (
-                <DayViewButtons
-                  mapAvailability={mapAvailability}
-                  onOpen={toggleSideView}
-                />
-              )
-            }
+            titleActions={!isDesktop && !isShort && renderViewButtons('title')}
             onEditAttraction={onEditAttraction}
             onDeleteAttraction={onDeleteAttraction}
             onDuplicateAttraction={onDuplicateAttraction}
@@ -306,7 +311,9 @@ export default function PlannerLayout({
                 expanded
                 selected
                 onToggle={() => toggleSideView(sideView)}
-                className='-mr-5 h-auto self-center'
+                // Touch screens widen the button, so less of the tab's area
+                // is clipped to keep it off the panel content.
+                className='-mr-5 h-auto self-center pointer-coarse:-mr-4'
               />
             }
           >
@@ -321,7 +328,9 @@ export default function PlannerLayout({
             unscheduledOpen={unscheduledOpen}
             highlighted={dropHighlighted}
             onToggleUnscheduled={toggleUnscheduled}
-          />
+          >
+            {isShort && renderViewButtons('rail')}
+          </PlannerBottomBar>
         )}
       </div>
 
