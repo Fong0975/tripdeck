@@ -80,14 +80,14 @@ vi.mock('./TripHeader', () => ({
   ),
 }));
 
-// ItineraryBoard owns the DndContext/DayColumn/DragOverlay rendering itself
-// (see ItineraryBoard.test.tsx); here it's mocked to a flat list of trigger
-// buttons per day so TripDetail's own composition logic (which modal opens,
-// which handler receives which args) can be tested without a real drag
-// context. TripModals (see TripModals.test.tsx) is a bare mock whose
-// received props are inspected directly.
-vi.mock('./ItineraryBoard', async () => ({
-  default: (await import('@/test-utils/stubs')).ItineraryBoardStub,
+// PlannerLayout owns the DndContext/DayPlanner/UnscheduledPanel/DragOverlay
+// rendering itself; here it's mocked to a flat list of trigger buttons per
+// day (plus the unscheduled list) so TripDetail's own composition logic
+// (which modal opens, which handler receives which args) can be tested
+// without a real drag context. TripModals (see TripModals.test.tsx) is a
+// bare mock whose received props are inspected directly.
+vi.mock('./PlannerLayout', async () => ({
+  default: (await import('@/test-utils/stubs')).PlannerLayoutStub,
 }));
 
 vi.mock('./TripModals', () => ({ default: vi.fn(() => null) }));
@@ -149,6 +149,18 @@ function makeTripData(
     retryLoad: vi.fn(),
     ...overrides,
   };
+}
+
+const looseAttraction = makeAttraction({ id: 300, name: 'Loose' });
+
+/** Trip data whose content has one unscheduled attraction. */
+function makeTripDataWithUnscheduled(): ReturnType<typeof useTripData> {
+  return makeTripData({
+    content: {
+      ...makeContent(makeBoardDays()),
+      unscheduledAttractions: [looseAttraction],
+    },
+  });
 }
 
 function makeAttractionActions(
@@ -431,6 +443,18 @@ describe('TripDetail', () => {
       },
     },
     {
+      trigger: 'add-unscheduled-attraction',
+      modal: { type: 'addAttraction', dayIndex: null },
+    },
+    {
+      trigger: 'edit-unscheduled-attraction',
+      modal: {
+        type: 'editAttraction',
+        dayIndex: null,
+        attraction: looseAttraction,
+      },
+    },
+    {
       trigger: 'edit-connection-0',
       modal: {
         type: 'editConnection',
@@ -453,6 +477,7 @@ describe('TripDetail', () => {
   ])(
     'opens the $modal.type modal from $trigger and closes it via onClose',
     async ({ trigger, modal }) => {
+      vi.mocked(useTripData).mockReturnValue(makeTripDataWithUnscheduled());
       const user = userEvent.setup();
       renderTripDetail();
 
@@ -567,6 +592,65 @@ describe('TripDetail', () => {
     expect(handleAddLocation).toHaveBeenCalledWith(0, 'New Location');
     expect(handleUpdateLocation).toHaveBeenCalledWith(50, 'Updated Location');
     expect(handleDeleteLocation).toHaveBeenCalledWith(50);
+  });
+
+  it('forwards unscheduled attraction callbacks to the delete and duplicate handlers', async () => {
+    const handleDeleteAttraction = vi.fn();
+    const handleDuplicateAttraction = vi.fn();
+    vi.mocked(useTripData).mockReturnValue(makeTripDataWithUnscheduled());
+    vi.mocked(useAttractionActions).mockReturnValue(
+      makeAttractionActions({
+        handleDeleteAttraction,
+        handleDuplicateAttraction,
+      }),
+    );
+    const user = userEvent.setup();
+    renderTripDetail();
+
+    await user.click(screen.getByText('delete-unscheduled-attraction'));
+    await user.click(screen.getByText('duplicate-unscheduled-attraction'));
+
+    expect(handleDeleteAttraction).toHaveBeenCalledWith(300);
+    expect(handleDuplicateAttraction).toHaveBeenCalledWith(looseAttraction);
+  });
+
+  it.each([
+    { name: 'starts on the first day', clicks: [], expected: 0 },
+    { name: 'follows a day selection', clicks: [1], expected: 1 },
+    { name: 'follows the latest selection', clicks: [1, 0], expected: 0 },
+  ])('$name', async ({ clicks, expected }) => {
+    const user = userEvent.setup();
+    renderTripDetail();
+
+    for (const dayIndex of clicks) {
+      await user.click(screen.getByText(`select-day-${dayIndex}`));
+    }
+
+    expect(screen.getByText(`selected-day-${expected}`)).toBeInTheDocument();
+  });
+
+  it('keeps the selected day when switching to the checklist and back', async () => {
+    const user = userEvent.setup();
+    renderTripDetail();
+    await user.click(screen.getByText('select-day-1'));
+
+    await user.click(screen.getByText('行李清單'));
+    await user.click(screen.getByText('行程規劃'));
+
+    expect(screen.getByText('selected-day-1')).toBeInTheDocument();
+  });
+
+  it('clamps the selected day when the trip has fewer days than before', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderTripDetail();
+    await user.click(screen.getByText('select-day-1'));
+
+    vi.mocked(useTripData).mockReturnValue(
+      makeTripData({ content: makeContent(makeBoardDays().slice(0, 1)) }),
+    );
+    rerender(<TripDetail />);
+
+    expect(screen.getByText('selected-day-0')).toBeInTheDocument();
   });
 
   it.each([

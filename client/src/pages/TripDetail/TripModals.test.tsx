@@ -107,11 +107,13 @@ vi.mock('@/components/DayMapModal', () => ({
   default: ({
     tripId,
     days,
+    unscheduledAttractions,
     initialDayIndex,
     onClose,
   }: {
     tripId: number;
     days: DayPlan[];
+    unscheduledAttractions: unknown[];
     initialDayIndex: number;
     onClose: () => void;
   }) => (
@@ -121,6 +123,7 @@ vi.mock('@/components/DayMapModal', () => ({
       <span>
         map-opened-on-day-{days[initialDayIndex].id}-of-{days.length}
       </span>
+      <span>map-unscheduled-{unscheduledAttractions.length}</span>
       <button onClick={onClose}>modal-close</button>
     </div>
   ),
@@ -231,6 +234,14 @@ describe('TripModals', () => {
       texts: ['attraction-modal-trip-1', 'editing-10'],
     },
     {
+      modal: { type: 'addAttraction', dayIndex: null },
+      texts: ['attraction-modal-trip-1', 'creating'],
+    },
+    {
+      modal: { type: 'editAttraction', dayIndex: null, attraction },
+      texts: ['attraction-modal-trip-1', 'editing-10'],
+    },
+    {
       modal: { type: 'editConnection', dayIndex: 0, connection },
       texts: ['connection-modal', 'Attraction A to Attraction B'],
     },
@@ -240,7 +251,12 @@ describe('TripModals', () => {
     },
     {
       modal: { type: 'dayMap', dayIndex: 1 },
-      texts: ['day-map-modal', 'map-trip-1', 'map-opened-on-day-2-of-2'],
+      texts: [
+        'day-map-modal',
+        'map-trip-1',
+        'map-opened-on-day-2-of-2',
+        'map-unscheduled-0',
+      ],
     },
     {
       modal: { type: 'timeline' },
@@ -258,6 +274,20 @@ describe('TripModals', () => {
     renderModals(modal);
 
     texts.forEach(text => expect(screen.getByText(text)).toBeInTheDocument());
+  });
+
+  it('hands the unscheduled attractions to the day map', () => {
+    renderModals(
+      { type: 'dayMap', dayIndex: 0 },
+      {
+        content: {
+          ...makeContent(makeBoardDays()),
+          unscheduledAttractions: [attraction, makeAttraction({ id: 11 })],
+        },
+      },
+    );
+
+    expect(screen.getByText('map-unscheduled-2')).toBeInTheDocument();
   });
 
   it('falls back to empty names when the connection references unknown attractions', () => {
@@ -287,10 +317,22 @@ describe('TripModals', () => {
       args: [1, { id: 0, name: 'New' }, undefined],
     },
     {
+      name: 'a new unscheduled attraction',
+      modal: { type: 'addAttraction', dayIndex: null },
+      handler: 'onSaveAttraction',
+      args: [null, { id: 0, name: 'New' }, undefined],
+    },
+    {
       name: 'an edited attraction',
       modal: { type: 'editAttraction', dayIndex: 0, attraction },
       handler: 'onSaveAttraction',
       args: [0, attraction],
+    },
+    {
+      name: 'an edited unscheduled attraction',
+      modal: { type: 'editAttraction', dayIndex: null, attraction },
+      handler: 'onSaveAttraction',
+      args: [null, attraction],
     },
     {
       name: 'a connection',

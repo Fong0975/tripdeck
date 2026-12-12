@@ -25,14 +25,15 @@ import { runMutation } from './runMutation';
  * Creates (id 0, then uploads the staged images) or updates an attraction.
  *
  * @param tripId - Owning trip.
- * @param day - Day the attraction is created in (unused when updating).
+ * @param day - Day the attraction is created in, or null to leave it
+ *   unscheduled (unused when updating).
  * @param attraction - The attraction as edited in the modal.
  * @param stagedImages - Images to upload after a create.
  * @returns The number of staged images that failed to upload.
  */
 async function persistAttraction(
   tripId: number,
-  day: DayPlan,
+  day: DayPlan | null,
   attraction: AttractionDraft,
   stagedImages?: StagedImage[],
 ): Promise<number> {
@@ -46,7 +47,7 @@ async function persistAttraction(
   }
   const created = await addAttraction(
     tripId,
-    day.id,
+    day?.id ?? null,
     toAttractionPayload(attraction, undefined),
   );
   const { failedCount } = await uploadStagedImages(
@@ -67,14 +68,14 @@ export function useAttractionActions(
   closeModal: () => void,
 ) {
   const handleSaveAttraction = async (
-    dayIndex: number,
+    dayIndex: number | null,
     attraction: AttractionDraft,
     stagedImages?: StagedImage[],
   ) => {
     if (!trip || !content) {
       return;
     }
-    const day = content.days[dayIndex];
+    const day = dayIndex === null ? null : content.days[dayIndex];
     await runMutation(
       () => persistAttraction(trip.id, day, attraction, stagedImages),
       {

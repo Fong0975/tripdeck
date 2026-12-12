@@ -25,6 +25,27 @@ export interface MapMarkerGroup {
   names: string[];
 }
 
+/** `dayId` of the points that come from unscheduled attractions. */
+export const UNSCHEDULED_DAY_ID = 0;
+
+/**
+ * Wraps unscheduled attractions in a day-shaped placeholder so they can go
+ * through the same geo resolution and point building as real days. It never
+ * matches the selected day, so its points are drawn as "other days".
+ */
+export function toUnscheduledDay(attractions: Attraction[]): DayPlan {
+  return {
+    id: UNSCHEDULED_DAY_ID,
+    day: 0,
+    date: '',
+    notes: null,
+    locations: [],
+    attractions,
+    connections: [],
+    images: [],
+  };
+}
+
 /** Whether an attraction has usable coordinates (not unresolved or not found). */
 export function hasCoordinates(
   attraction: Pick<Attraction, 'latitude' | 'longitude'>,

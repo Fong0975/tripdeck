@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTripGeo, type TripGeo } from '@/hooks/useTripGeo';
 import { makeAttraction, makeDay } from '@/test-utils/fixtures';
-import type { DayPlan } from '@/types';
+import type { Attraction, DayPlan } from '@/types';
 import type { MapPoint } from '@/utils/googleMaps/mapPoints';
 
 import DayMapModal from './index';
@@ -56,11 +56,16 @@ beforeEach(() => {
   }));
 });
 
-function renderModal(initialDayIndex = 0, onClose = vi.fn()) {
+function renderModal(
+  initialDayIndex = 0,
+  onClose = vi.fn(),
+  unscheduledAttractions: Attraction[] = [],
+) {
   render(
     <DayMapModal
       tripId={7}
       days={makeDays()}
+      unscheduledAttractions={unscheduledAttractions}
       initialDayIndex={initialDayIndex}
       onClose={onClose}
     />,
@@ -127,6 +132,49 @@ describe('DayMapModal', () => {
 
     await user.click(toggle);
     expect(screen.getByText('canvas-points-10,30')).toBeInTheDocument();
+  });
+
+  describe('unscheduled attractions', () => {
+    const unscheduled = [
+      makeAttraction({ id: 90, latitude: 7, longitude: 8 }),
+      makeAttraction({ id: 91 }),
+    ];
+
+    it.each([
+      { description: 'the first day', day: 0, others: '10,30,90' },
+      { description: 'the last day', day: 2, others: '10,30,90' },
+    ])(
+      'draws located unscheduled attractions with other days on $description',
+      ({ day, others }) => {
+        renderModal(day, vi.fn(), unscheduled);
+
+        expect(screen.getByText(`canvas-points-${others}`)).toBeInTheDocument();
+      },
+    );
+
+    it('hides them while the other-days toggle is off', async () => {
+      const user = userEvent.setup();
+      renderModal(0, vi.fn(), unscheduled);
+
+      await user.click(screen.getByRole('button', { name: '其他天' }));
+
+      expect(screen.getByText('canvas-points-10')).toBeInTheDocument();
+    });
+
+    it('does not add a tab for them and passes them to the geo lookup', () => {
+      renderModal(0, vi.fn(), unscheduled);
+
+      expect(screen.getAllByRole('tab')).toHaveLength(3);
+      const lookedUpDays = vi.mocked(useTripGeo).mock.lastCall?.[1];
+      expect(lookedUpDays).toHaveLength(4);
+      expect(lookedUpDays?.[3].attractions).toEqual(unscheduled);
+    });
+
+    it('passes only the real days to the geo lookup when nothing is unscheduled', () => {
+      renderModal(0);
+
+      expect(vi.mocked(useTripGeo).mock.lastCall?.[1]).toHaveLength(3);
+    });
   });
 
   it.each([
@@ -203,6 +251,7 @@ describe('DayMapModal', () => {
       <DayMapModal
         tripId={7}
         days={makeDays()}
+        unscheduledAttractions={[]}
         initialDayIndex={0}
         onClose={onClose}
       />,

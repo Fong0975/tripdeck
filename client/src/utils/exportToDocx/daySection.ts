@@ -69,7 +69,7 @@ function makeWeatherTasks(day: DayPlan, isWeatherEnabled: boolean): DocTask[] {
 /**
  * One task per attraction table, followed by a task for the connection to
  * the next attraction when there is one. Only adjacent connections are
- * exported, matching what the board (DayColumn) shows.
+ * exported, matching what the planner (DayPlanner) shows.
  */
 function makeAttractionTasks(day: DayPlan): DocTask[] {
   const orderedIds = day.attractions.map(a => a.id);

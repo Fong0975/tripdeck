@@ -4,24 +4,28 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';
-import { memo, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
 import type { Attraction, DayPlan, TravelConnection } from '@/types';
 import { isPastDate } from '@/utils/date';
 import { formatDayDate } from '@/utils/dayLabel';
+import { dayListDroppableId } from '@/utils/dndIds';
 
 import AttractionCard from '../AttractionCard';
 import DayWeather from '../DayWeather';
 import TravelConnectionItem from '../TravelConnectionItem';
 
 import DayNotesSection from './DayNotesSection';
+import DayTabsBar from './DayTabsBar';
 import LocationChips from './LocationChips';
 
 interface Props {
-  day: DayPlan;
-  dayIndex: number;
+  days: DayPlan[];
+  /** Index into `days` of the day shown below the tab bar. */
+  selectedIndex: number;
+  onSelectDay: (dayIndex: number) => void;
   onEditDayNote: (dayIndex: number) => void;
   onOpenDayMap: (dayIndex: number) => void;
   onAddAttraction: (dayIndex: number) => void;
@@ -46,17 +50,16 @@ function connectionKey(fromId: number, toId: number): string {
 }
 
 /**
- * One droppable day lane on the itinerary board: header, notes, locations,
- * weather, and the sortable attraction cards with the travel connections
- * between consecutive attractions.
- *
- * Memoized, and every prop it hands to its cards and connection items is
- * kept referentially stable, so editing one day does not re-render the
- * cards of the other days.
+ * The right-hand side of the planner: day switch buttons on top, the
+ * selected day's header (date, notes, map, locations, weather) below them,
+ * and the day's sortable attraction cards with the travel connections
+ * between consecutive attractions filling the rest. Every callback handed
+ * to the cards is kept referentially stable so they stay memoized.
  */
-function DayColumn({
-  day,
-  dayIndex,
+export default function DayPlanner({
+  days,
+  selectedIndex,
+  onSelectDay,
   onEditDayNote,
   onOpenDayMap,
   onAddAttraction,
@@ -70,22 +73,21 @@ function DayColumn({
   onUpdateLocation,
   onDeleteLocation,
 }: Props) {
-  const { setNodeRef, isOver } = useDroppable({ id: `day-${dayIndex}` });
+  const day = days[selectedIndex];
+  const { setNodeRef, isOver } = useDroppable({
+    id: dayListDroppableId(selectedIndex),
+  });
   const isWeatherEnabled = useWeatherEnabled();
   const mapAvailability = useMapsStatus();
 
-  const dateLabel = formatDayDate(day.date, 'M/d (EEE)');
-
-  const isPast = isPastDate(day.date);
-
   const attractionIds = useMemo(
-    () => day.attractions.map(a => a.id),
-    [day.attractions],
+    () => day?.attractions.map(a => a.id) ?? [],
+    [day?.attractions],
   );
 
   const connectionsByPair = useMemo(() => {
     const map = new Map<string, TravelConnection>();
-    for (const c of day.connections) {
+    for (const c of day?.connections ?? []) {
       const key = connectionKey(c.fromAttractionId, c.toAttractionId);
       // Keep the first match, mirroring `Array.prototype.find` semantics.
       if (!map.has(key)) {
@@ -93,64 +95,76 @@ function DayColumn({
       }
     }
     return map;
-  }, [day.connections]);
+  }, [day?.connections]);
 
   const handleEditAttraction = useCallback(
-    (attraction: Attraction) => onEditAttraction(dayIndex, attraction),
-    [dayIndex, onEditAttraction],
+    (attraction: Attraction) => onEditAttraction(selectedIndex, attraction),
+    [selectedIndex, onEditAttraction],
   );
   const handleDeleteAttraction = useCallback(
-    (attractionId: number) => onDeleteAttraction(dayIndex, attractionId),
-    [dayIndex, onDeleteAttraction],
+    (attractionId: number) => onDeleteAttraction(selectedIndex, attractionId),
+    [selectedIndex, onDeleteAttraction],
   );
   const handleDuplicateAttraction = useCallback(
-    (attraction: Attraction) => onDuplicateAttraction(dayIndex, attraction),
-    [dayIndex, onDuplicateAttraction],
+    (attraction: Attraction) =>
+      onDuplicateAttraction(selectedIndex, attraction),
+    [selectedIndex, onDuplicateAttraction],
   );
   const handleEditConnection = useCallback(
-    (connection: TravelConnection) => onEditConnection(dayIndex, connection),
-    [dayIndex, onEditConnection],
+    (connection: TravelConnection) =>
+      onEditConnection(selectedIndex, connection),
+    [selectedIndex, onEditConnection],
   );
   const handleDeleteConnection = useCallback(
-    (connectionId: number) => onDeleteConnection(dayIndex, connectionId),
-    [dayIndex, onDeleteConnection],
+    (connectionId: number) => onDeleteConnection(selectedIndex, connectionId),
+    [selectedIndex, onDeleteConnection],
   );
 
+  if (!day) {
+    return null;
+  }
+
   return (
-    <div className='flex w-80 shrink-0 flex-col'>
-      {/* Sticky column header: stays pinned to the top of the scrollable board while the day lane scrolls */}
-      <div className='sticky top-0 z-10 bg-background px-1 pt-1 pb-2 text-center'>
+    <div className='flex min-h-0 flex-1 flex-col gap-3'>
+      <DayTabsBar
+        days={days}
+        selectedIndex={selectedIndex}
+        onSelect={onSelectDay}
+      />
+
+      <div className='px-1 text-center'>
         <span className='rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary'>
           第 {day.day} 天
         </span>
-        <p className='mt-1 text-sm text-muted-foreground'>{dateLabel}</p>
-      </div>
+        <p className='mt-1 text-sm text-muted-foreground'>
+          {formatDayDate(day.date, 'M/d (EEE)')}
+        </p>
 
-      <div className='mb-3 px-1 text-center'>
         <DayNotesSection
           day={day}
-          onEdit={() => onEditDayNote(dayIndex)}
-          onOpenMap={() => onOpenDayMap(dayIndex)}
+          onEdit={() => onEditDayNote(selectedIndex)}
+          onOpenMap={() => onOpenDayMap(selectedIndex)}
           mapAvailability={mapAvailability}
         />
 
         <LocationChips
           locations={day.locations}
-          dayIndex={dayIndex}
+          dayIndex={selectedIndex}
           onAdd={onAddLocation}
           onUpdate={onUpdateLocation}
           onDelete={onDeleteLocation}
         />
 
-        {isWeatherEnabled && !isPast && day.locations.length > 0 && (
-          <DayWeather locations={day.locations} date={day.date} />
-        )}
+        {isWeatherEnabled &&
+          !isPastDate(day.date) &&
+          day.locations.length > 0 && (
+            <DayWeather locations={day.locations} date={day.date} />
+          )}
       </div>
 
-      {/* Drop zone */}
       <div
         ref={setNodeRef}
-        className={`flex min-h-50 flex-1 flex-col gap-0 rounded-2xl p-3 transition-colors ${
+        className={`flex min-h-50 flex-1 flex-col rounded-2xl p-3 transition-colors ${
           /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
           isOver
             ? 'border-2 border-dashed border-primary/30 bg-primary/5'
@@ -192,7 +206,7 @@ function DayColumn({
                       <button
                         onClick={() =>
                           onAddConnection(
-                            dayIndex,
+                            selectedIndex,
                             attraction.id,
                             nextAttraction.id,
                           )
@@ -209,7 +223,7 @@ function DayColumn({
         </SortableContext>
 
         <button
-          onClick={() => onAddAttraction(dayIndex)}
+          onClick={() => onAddAttraction(selectedIndex)}
           className='mt-2 flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border py-2 text-sm text-muted-foreground transition-all hover:border-primary/50 hover:bg-primary/5 hover:text-primary'
         >
           <Plus size={15} />
@@ -219,5 +233,3 @@ function DayColumn({
     </div>
   );
 }
-
-export default memo(DayColumn);

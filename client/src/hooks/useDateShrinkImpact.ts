@@ -14,10 +14,12 @@ interface Options {
   getContent: () => Promise<TripContent | null>;
 }
 
-/** Total attraction + connection + day images, shown in the impact confirmation. */
+/**
+ * Connection + day images that are deleted with the day, shown in the impact
+ * confirmation. The day's attractions (and their images) are kept.
+ */
 export function imageCountOf(day: DayPlan): number {
   return (
-    day.attractions.reduce((sum, a) => sum + (a.images?.length ?? 0), 0) +
     day.connections.reduce((sum, c) => sum + (c.images?.length ?? 0), 0) +
     (day.images?.length ?? 0)
   );
@@ -25,7 +27,8 @@ export function imageCountOf(day: DayPlan): number {
 
 /**
  * Detects whether narrowing a trip's date range would drop existing days
- * (and their attractions/connections/images), so the caller can hold off
+ * (and their connections/images; their attractions move to the unscheduled
+ * list), so the caller can hold off
  * and confirm with the user before proceeding with a destructive update.
  */
 export function useDateShrinkImpact({

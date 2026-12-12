@@ -1,5 +1,10 @@
 import type { EditItem, EditSpec } from '@/components/Checklist/shared/types';
-import type { Attraction, DayPlan, TravelConnection } from '@/types';
+import type {
+  Attraction,
+  DayPlan,
+  TravelConnection,
+  TripContent,
+} from '@/types';
 
 /**
  * Stub components for `vi.mock` factories. Each renders one plain button per
@@ -14,14 +19,17 @@ import type { Attraction, DayPlan, TravelConnection } from '@/types';
  * ```
  */
 
-/** Per-day callbacks shared by `ItineraryBoard` and `DayColumn`. */
+/** Callbacks shared by `PlannerLayout` and `DayPlanner`. */
 export interface DayCallbacks {
   onEditDayNote: (dayIndex: number) => void;
   onOpenDayMap: (dayIndex: number) => void;
-  onAddAttraction: (dayIndex: number) => void;
-  onEditAttraction: (dayIndex: number, attraction: Attraction) => void;
-  onDeleteAttraction: (dayIndex: number, attractionId: number) => void;
-  onDuplicateAttraction: (dayIndex: number, attraction: Attraction) => void;
+  onAddAttraction: (dayIndex: number | null) => void;
+  onEditAttraction: (dayIndex: number | null, attraction: Attraction) => void;
+  onDeleteAttraction: (dayIndex: number | null, attractionId: number) => void;
+  onDuplicateAttraction: (
+    dayIndex: number | null,
+    attraction: Attraction,
+  ) => void;
   onEditConnection: (dayIndex: number, connection: TravelConnection) => void;
   onDeleteConnection: (dayIndex: number, connectionId: number) => void;
   onAddConnection: (dayIndex: number, fromId: number, toId: number) => void;
@@ -35,10 +43,10 @@ export interface DayCallbacks {
 }
 
 /**
- * Stub for `DayColumn`. Attraction triggers act on the day's first
- * attraction; connection triggers render only when the day has one.
+ * Stub for one day of the planner. Attraction triggers act on the day's
+ * first attraction; connection triggers render only when the day has one.
  */
-export function DayColumnStub({
+function DayStub({
   day,
   dayIndex,
   onEditDayNote,
@@ -110,22 +118,57 @@ export function DayColumnStub({
 }
 
 /**
- * Stub for `ItineraryBoard`: a flat list of {@link DayColumnStub}s, one per
- * day, without any drag-and-drop context.
+ * Stub for `PlannerLayout`: a flat list of {@link DayStub}s, one per day,
+ * plus triggers for the unscheduled list (acting on its first attraction),
+ * without any drag-and-drop context. Shows the selected day index.
  */
-export function ItineraryBoardStub({
-  days,
+export function PlannerLayoutStub({
+  content,
+  selectedDayIndex,
+  onSelectDay,
   ...callbacks
-}: DayCallbacks & { days: DayPlan[] }) {
+}: DayCallbacks & {
+  content: TripContent;
+  selectedDayIndex: number;
+  onSelectDay: (dayIndex: number) => void;
+}) {
+  const [firstUnscheduled] = content.unscheduledAttractions;
   return (
     <div>
-      {days.map((day, dayIndex) => (
-        <DayColumnStub
-          key={day.id}
-          day={day}
-          dayIndex={dayIndex}
-          {...callbacks}
-        />
+      <span>selected-day-{selectedDayIndex}</span>
+      {content.days.map((day, dayIndex) => (
+        <button key={day.id} onClick={() => onSelectDay(dayIndex)}>
+          select-day-{dayIndex}
+        </button>
+      ))}
+      <button onClick={() => callbacks.onAddAttraction(null)}>
+        add-unscheduled-attraction
+      </button>
+      {firstUnscheduled && (
+        <>
+          <button
+            onClick={() => callbacks.onEditAttraction(null, firstUnscheduled)}
+          >
+            edit-unscheduled-attraction
+          </button>
+          <button
+            onClick={() =>
+              callbacks.onDeleteAttraction(null, firstUnscheduled.id)
+            }
+          >
+            delete-unscheduled-attraction
+          </button>
+          <button
+            onClick={() =>
+              callbacks.onDuplicateAttraction(null, firstUnscheduled)
+            }
+          >
+            duplicate-unscheduled-attraction
+          </button>
+        </>
+      )}
+      {content.days.map((day, dayIndex) => (
+        <DayStub key={day.id} day={day} dayIndex={dayIndex} {...callbacks} />
       ))}
     </div>
   );

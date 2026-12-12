@@ -15,7 +15,7 @@ import { imageCountOf, useDateShrinkImpact } from './useDateShrinkImpact';
 vi.mock('@/components/ui/toast');
 
 describe('imageCountOf', () => {
-  it('sums images across attractions, connections, and the day itself', () => {
+  it('sums connection and day images but ignores attraction images, which are kept', () => {
     const day = makeDay({
       attractions: [
         makeAttraction({
@@ -35,7 +35,7 @@ describe('imageCountOf', () => {
       images: [makeImage({ id: 4, filename: 'd.jpg' })],
     });
 
-    expect(imageCountOf(day)).toBe(4);
+    expect(imageCountOf(day)).toBe(2);
   });
 
   it('treats missing images arrays as 0', () => {

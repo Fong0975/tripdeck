@@ -4,8 +4,12 @@ import { createPortal } from 'react-dom';
 
 import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import { useTripGeo } from '@/hooks/useTripGeo';
-import type { DayPlan } from '@/types';
-import { buildMapPoints, hasCoordinates } from '@/utils/googleMaps/mapPoints';
+import type { Attraction, DayPlan } from '@/types';
+import {
+  buildMapPoints,
+  hasCoordinates,
+  toUnscheduledDay,
+} from '@/utils/googleMaps/mapPoints';
 
 import DayMapCanvas from './DayMapCanvas';
 import { dayTabId } from './dayTabId';
@@ -15,6 +19,8 @@ import MapNotice from './MapNotice';
 interface Props {
   tripId: number;
   days: DayPlan[];
+  /** Drawn like other days' attractions; shown only with "other days" on. */
+  unscheduledAttractions: Attraction[];
   initialDayIndex: number;
   onClose: () => void;
 }
@@ -22,18 +28,27 @@ interface Props {
 const PANEL_ID = 'day-map-panel';
 
 /**
- * Near-full-screen modal with one tab per trip day. Opens on the day whose
+ * Near-full-screen modal with one tab per trip day (unscheduled attractions
+ * have no tab and only appear among the other days' markers). Opens on the day whose
  * map button was clicked; the area below the tabs is the map for the selected
  * day. Closes on Escape, backdrop click and the close button.
  */
 export default function DayMapModal({
   tripId,
   days,
+  unscheduledAttractions,
   initialDayIndex,
   onClose,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(initialDayIndex);
-  const geo = useTripGeo(tripId, days, days[activeIndex]?.id);
+  const mapDays = useMemo(
+    () =>
+      unscheduledAttractions.length > 0
+        ? [...days, toUnscheduledDay(unscheduledAttractions)]
+        : days,
+    [days, unscheduledAttractions],
+  );
+  const geo = useTripGeo(tripId, mapDays, days[activeIndex]?.id);
   const [showOtherDays, setShowOtherDays] = useState(true);
   const allPoints = useMemo(() => buildMapPoints(geo.days), [geo.days]);
   const activeDayId = days[activeIndex]?.id;

@@ -1,9 +1,34 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
-import type { Attraction } from '@/types';
+import type { Attraction, TravelConnection } from '@/types';
 
-import type { BoardCallbacks } from './ItineraryBoard';
 import type { ModalState } from './types';
+
+/**
+ * Callbacks the planner's panels invoke. The attraction callbacks take a
+ * null `dayIndex` for attractions of the unscheduled list.
+ */
+export interface BoardCallbacks {
+  onEditDayNote: (dayIndex: number) => void;
+  onOpenDayMap: (dayIndex: number) => void;
+  onAddAttraction: (dayIndex: number | null) => void;
+  onEditAttraction: (dayIndex: number | null, attraction: Attraction) => void;
+  onDeleteAttraction: (dayIndex: number | null, attractionId: number) => void;
+  onDuplicateAttraction: (
+    dayIndex: number | null,
+    attraction: Attraction,
+  ) => void;
+  onEditConnection: (dayIndex: number, connection: TravelConnection) => void;
+  onDeleteConnection: (dayIndex: number, connectionId: number) => void;
+  onAddConnection: (dayIndex: number, fromId: number, toId: number) => void;
+  onAddLocation: (dayIndex: number, name: string) => void;
+  onUpdateLocation: (
+    dayIndex: number,
+    locationId: number,
+    name: string,
+  ) => void;
+  onDeleteLocation: (dayIndex: number, locationId: number) => void;
+}
 
 /** Mutation handlers the board callbacks dispatch to. */
 export interface BoardActions {
@@ -17,7 +42,7 @@ export interface BoardActions {
 }
 
 /**
- * Builds the itinerary board's per-day callbacks: edit/open callbacks switch
+ * Builds the planner's callbacks: edit/open callbacks switch
  * the page modal, the rest fire the matching mutation without awaiting it.
  *
  * The returned object and its callbacks keep the same identity across
@@ -26,7 +51,7 @@ export interface BoardActions {
  *
  * @param openModal - Sets the page's modal state; must be stable.
  * @param actions - The latest mutation handlers.
- * @returns Callbacks matching the `ItineraryBoard` props.
+ * @returns The planner's callbacks.
  */
 export function useBoardHandlers(
   openModal: (modal: ModalState) => void,

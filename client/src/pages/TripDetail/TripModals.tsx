@@ -23,7 +23,7 @@ interface Props {
   modal: ModalState;
   onClose: () => void;
   onSaveAttraction: (
-    dayIndex: number,
+    dayIndex: number | null,
     attraction: AttractionDraft,
     stagedImages?: StagedImage[],
   ) => Promise<void>;
@@ -116,6 +116,7 @@ export default function TripModals({
         <DayMapModal
           tripId={trip.id}
           days={content.days}
+          unscheduledAttractions={content.unscheduledAttractions}
           initialDayIndex={modal.dayIndex}
           onClose={onClose}
         />
