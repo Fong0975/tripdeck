@@ -229,6 +229,7 @@ export default function PlannerLayout({
             onDuplicate={duplicateUnscheduled}
             dropDisabled={panelCollapsed}
             compactCards={activeAttractionId !== null}
+            activeAttractionId={activeAttractionId}
           />
         </PlannerDrawer>
 

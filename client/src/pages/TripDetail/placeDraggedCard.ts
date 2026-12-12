@@ -31,6 +31,8 @@ function withList(
 /**
  * Moves the dragged card to where releasing it over `overId` would put it.
  * Connections are left as they are; only the order of the cards changes.
+ * Within the unscheduled list a card only moves inside its category group,
+ * since that list is shown grouped and dragging never changes the category.
  *
  * @param content - The trip content to move the card in.
  * @param activeId - Id of the dragged attraction.
@@ -59,6 +61,12 @@ export function placeDraggedCard(
 
   if (isSameList(source, target)) {
     if (overIndex === null || overIndex === sourceIndex) {
+      return content;
+    }
+    if (
+      source.kind === 'unscheduled' &&
+      sourceCards[sourceIndex].categoryId !== sourceCards[overIndex].categoryId
+    ) {
       return content;
     }
     return withList(

@@ -65,6 +65,7 @@ describe('useAttractionActions', () => {
         if (attraction.id === 0) {
           expect(addAttraction).toHaveBeenCalledWith(1, 10, {
             name: attraction.name,
+            categoryId: undefined,
             googleMapUrl: undefined,
             notes: undefined,
             nearbyAttractions: undefined,
@@ -76,6 +77,7 @@ describe('useAttractionActions', () => {
         } else {
           expect(updateAttraction).toHaveBeenCalledWith(1, attraction.id, {
             name: attraction.name,
+            categoryId: null,
             googleMapUrl: null,
             notes: null,
             nearbyAttractions: null,

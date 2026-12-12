@@ -1,7 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AttractionCategoriesContext } from '@/components/AttractionCategories/AttractionCategoriesContext';
 import { useEntityImages } from '@/hooks/useEntityImages';
 import { makeAttraction } from '@/test-utils/fixtures';
 import { submitForm } from '@/test-utils/queries';
@@ -305,6 +306,37 @@ describe('AttractionModal', () => {
 
       expect(onSave).toHaveBeenLastCalledWith(
         expect.objectContaining({ [field]: null }),
+        undefined,
+      );
+    },
+  );
+
+  it.each([
+    { from: null, choose: '🍜 餐廳', expected: 1 },
+    { from: 1, choose: '未分類', expected: null },
+  ])(
+    'saves categoryId $expected after choosing $choose',
+    async ({ from, choose, expected }) => {
+      const user = setupUser();
+      const onSave = vi.fn();
+      const category = { id: 1, name: '餐廳', emoji: '🍜', sortOrder: 0 };
+      render(
+        <AttractionCategoriesContext.Provider
+          value={{ categories: [category], reload: vi.fn() }}
+        >
+          <AttractionModal
+            attraction={makeAttraction({ id: 5, categoryId: from })}
+            onClose={vi.fn()}
+            onSave={onSave}
+          />
+        </AttractionCategoriesContext.Provider>,
+      );
+
+      await user.selectOptions(screen.getByLabelText('分類'), choose);
+      await user.click(screen.getByRole('button', { name: '儲存' }));
+
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ categoryId: expected }),
         undefined,
       );
     },

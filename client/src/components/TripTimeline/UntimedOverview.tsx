@@ -1,5 +1,6 @@
 import { Clock } from 'lucide-react';
 
+import CategoryEmoji from '@/components/AttractionCategories/CategoryEmoji';
 import type { DayPlan } from '@/types';
 import { formatDayDate } from '@/utils/dayLabel';
 
@@ -54,6 +55,7 @@ export default function UntimedOverview({ days }: Props) {
                       {index + 1}
                     </span>
                     <span className='min-w-0 wrap-anywhere'>
+                      <CategoryEmoji categoryId={attraction.categoryId} />
                       {attraction.name}
                     </span>
                   </li>

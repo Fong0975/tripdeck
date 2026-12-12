@@ -2,6 +2,8 @@ import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useAttractionCategoryList } from '@/components/AttractionCategories/AttractionCategoriesContext';
+import { withCategoryEmoji } from '@/components/AttractionCategories/categoryDisplay';
 import IconButton from '@/components/ui/IconButton';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useEscapeToClose } from '@/hooks/useEscapeToClose';
@@ -52,7 +54,14 @@ export default function DayMapModal({
   );
   const geo = useTripGeo(tripId, mapDays, days[activeIndex]?.id);
   const [showOtherDays, setShowOtherDays] = useState(true);
-  const allPoints = useMemo(() => buildMapPoints(geo.days), [geo.days]);
+  const { categories } = useAttractionCategoryList();
+  const allPoints = useMemo(
+    () =>
+      buildMapPoints(geo.days, attraction =>
+        withCategoryEmoji(categories, attraction),
+      ),
+    [geo.days, categories],
+  );
   const activeDayId = days[activeIndex]?.id;
   const points = useMemo(
     () =>

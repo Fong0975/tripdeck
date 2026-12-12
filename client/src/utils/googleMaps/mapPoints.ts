@@ -60,8 +60,14 @@ export function hasCoordinates(
  * Flattens the days into the list of attractions that have coordinates, in
  * itinerary order. Numbering follows the full day so a missing location
  * leaves a visible gap in the sequence instead of renumbering the rest.
+ *
+ * @param days - Trip days in display order.
+ * @param nameOf - The name a point is labelled with.
  */
-export function buildMapPoints(days: DayPlan[]): MapPoint[] {
+export function buildMapPoints(
+  days: DayPlan[],
+  nameOf: (attraction: Attraction) => string = attraction => attraction.name,
+): MapPoint[] {
   return days.flatMap(day =>
     day.attractions.flatMap((attraction, index) =>
       hasCoordinates(attraction)
@@ -70,7 +76,7 @@ export function buildMapPoints(days: DayPlan[]): MapPoint[] {
               attractionId: attraction.id,
               dayId: day.id,
               order: index + 1,
-              name: attraction.name,
+              name: nameOf(attraction),
               lat: attraction.latitude as number,
               lng: attraction.longitude as number,
             },

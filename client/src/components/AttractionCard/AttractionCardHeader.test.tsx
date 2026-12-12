@@ -2,11 +2,29 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { AttractionCategoriesContext } from '@/components/AttractionCategories/AttractionCategoriesContext';
 import { makeAttraction } from '@/test-utils/fixtures';
 
 import AttractionCardHeader from './AttractionCardHeader';
 
 describe('AttractionCardHeader', () => {
+  it('shows the category emoji before the name', () => {
+    const category = { id: 1, name: '餐廳', emoji: '🍜', sortOrder: 0 };
+    render(
+      <AttractionCategoriesContext.Provider
+        value={{ categories: [category], reload: vi.fn() }}
+      >
+        <AttractionCardHeader
+          attraction={makeAttraction({ name: '一蘭', categoryId: 1 })}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </AttractionCategoriesContext.Provider>,
+    );
+
+    expect(screen.getByRole('heading')).toHaveTextContent('🍜一蘭');
+  });
+
   it.each([
     {
       description: 'has a googleMapUrl',

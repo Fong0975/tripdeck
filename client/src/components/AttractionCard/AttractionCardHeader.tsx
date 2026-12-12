@@ -1,6 +1,7 @@
 import { Copy, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import CategoryEmoji from '@/components/AttractionCategories/CategoryEmoji';
 import type { Attraction } from '@/types';
 
 import ConfirmDialog from '../ui/ConfirmDialog';
@@ -29,6 +30,7 @@ export default function AttractionCardHeader({
   return (
     <div className='flex flex-wrap items-start justify-between gap-x-2 gap-y-1 pointer-coarse:gap-y-4'>
       <h4 className='min-w-0 flex-auto text-base font-semibold wrap-anywhere text-foreground'>
+        <CategoryEmoji categoryId={attraction.categoryId} />
         {attraction.name}
         {attraction.googleMapUrl && (
           <a

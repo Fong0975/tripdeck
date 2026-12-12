@@ -1,3 +1,4 @@
+import CategoryEmoji from '@/components/AttractionCategories/CategoryEmoji';
 import type { Attraction } from '@/types';
 
 interface Props {
@@ -14,6 +15,7 @@ export default function UnscheduledSection({ attractions }: Props) {
           title={attraction.name}
           className='truncate rounded-md border border-dashed border-border bg-muted/40 px-2 py-1 text-sm text-foreground'
         >
+          <CategoryEmoji categoryId={attraction.categoryId} />
           {attraction.name}
         </li>
       ))}

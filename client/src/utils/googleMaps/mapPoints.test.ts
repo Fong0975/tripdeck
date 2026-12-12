@@ -65,6 +65,21 @@ describe('toUnscheduledDay', () => {
 });
 
 describe('buildMapPoints', () => {
+  it('labels points with the given name', () => {
+    const days = [
+      makeDay({
+        id: 1,
+        attractions: [
+          makeAttraction({ id: 10, name: 'A', latitude: 1, longitude: 2 }),
+        ],
+      }),
+    ];
+
+    const [point] = buildMapPoints(days, a => `🍜 ${a.name}`);
+
+    expect(point.name).toBe('🍜 A');
+  });
+
   it('returns nothing for days without located attractions', () => {
     const days = [
       makeDay({ attractions: [makeAttraction({ id: 1 })] }),
