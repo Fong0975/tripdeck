@@ -43,11 +43,15 @@ vi.mock('../AttractionCard', () => ({
     onEdit: (a: Attraction) => void;
     onDelete: (id: number) => void;
     onDuplicate: (a: Attraction) => void;
+    collapsible?: boolean;
   }) => {
-    const { attraction, onEdit, onDelete, onDuplicate } = props;
+    const { attraction, onEdit, onDelete, onDuplicate, collapsible } = props;
     return (
       <div>
         <span>attraction-{attraction.id}</span>
+        <span>
+          collapsible-{attraction.id}-{String(Boolean(collapsible))}
+        </span>
         <button onClick={() => onEdit(attraction)}>edit-{attraction.id}</button>
         <button onClick={() => onDelete(attraction.id)}>
           delete-{attraction.id}
@@ -105,6 +109,13 @@ describe('UnscheduledPanel', () => {
       );
     },
   );
+
+  it('renders every card in collapsible mode', () => {
+    setup([makeAttraction({ id: 1 }), makeAttraction({ id: 2 })]);
+
+    expect(screen.getByText('collapsible-1-true')).toBeInTheDocument();
+    expect(screen.getByText('collapsible-2-true')).toBeInTheDocument();
+  });
 
   it('calls onAdd when the add button is clicked', async () => {
     const user = userEvent.setup();

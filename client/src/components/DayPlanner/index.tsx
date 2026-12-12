@@ -26,6 +26,8 @@ interface Props {
   /** Index into `days` of the day shown below the tab bar. */
   selectedIndex: number;
   onSelectDay: (dayIndex: number) => void;
+  /** Shows the day's cards as titles only, e.g. while one is being dragged. */
+  compactCards?: boolean;
   onEditDayNote: (dayIndex: number) => void;
   onOpenDayMap: (dayIndex: number) => void;
   onAddAttraction: (dayIndex: number) => void;
@@ -53,13 +55,15 @@ function connectionKey(fromId: number, toId: number): string {
  * The right-hand side of the planner: day switch buttons on top, the
  * selected day's header (date, notes, map, locations, weather) below them,
  * and the day's sortable attraction cards with the travel connections
- * between consecutive attractions filling the rest. Every callback handed
+ * between consecutive attractions filling the rest. While a card is being
+ * dragged the cards shrink to their titles so the order is easy to compare. Every callback handed
  * to the cards is kept referentially stable so they stay memoized.
  */
 export default function DayPlanner({
   days,
   selectedIndex,
   onSelectDay,
+  compactCards = false,
   onEditDayNote,
   onOpenDayMap,
   onAddAttraction,
@@ -190,6 +194,7 @@ export default function DayPlanner({
                   onEdit={handleEditAttraction}
                   onDelete={handleDeleteAttraction}
                   onDuplicate={handleDuplicateAttraction}
+                  compact={compactCards}
                 />
                 {nextAttraction &&
                   (conn ? (

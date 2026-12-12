@@ -1,6 +1,7 @@
 import {
   DndContext,
   DragOverlay,
+  MeasuringStrategy,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
@@ -17,6 +18,14 @@ import { tabFirstCollisionDetection } from './collisionDetection';
 import type { BoardCallbacks } from './useBoardHandlers';
 
 const noop = () => {};
+
+/**
+ * Cards change height when the day's cards shrink right after a drag starts,
+ * so droppables are re-measured throughout the drag instead of only once.
+ */
+const DROPPABLE_MEASURING = {
+  droppable: { strategy: MeasuringStrategy.Always },
+};
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const PANEL_ID = 'unscheduled-panel';
@@ -98,6 +107,7 @@ export default function PlannerLayout({
     <DndContext
       sensors={sensors}
       collisionDetection={tabFirstCollisionDetection}
+      measuring={DROPPABLE_MEASURING}
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
     >
@@ -141,6 +151,7 @@ export default function PlannerLayout({
             days={content.days}
             selectedIndex={selectedDayIndex}
             onSelectDay={onSelectDay}
+            compactCards={activeAttractionId !== null}
             onAddAttraction={onAddAttraction}
             onEditAttraction={onEditAttraction}
             onDeleteAttraction={onDeleteAttraction}
@@ -157,6 +168,7 @@ export default function PlannerLayout({
               attraction={activeAttraction}
               onEdit={noop}
               onDelete={noop}
+              compact
             />
           </div>
         )}

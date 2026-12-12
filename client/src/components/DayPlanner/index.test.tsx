@@ -132,7 +132,12 @@ function makeDays(day: DayPlan, dayIndex: number): DayPlan[] {
   return [...before, day];
 }
 
-function setupColumn(day: DayPlan, dayIndex = 0, callbacks = makeCallbacks()) {
+function setupColumn(
+  day: DayPlan,
+  dayIndex = 0,
+  callbacks = makeCallbacks(),
+  compactCards?: boolean,
+) {
   const onSelectDay = vi.fn();
   render(
     <DndContext>
@@ -140,6 +145,7 @@ function setupColumn(day: DayPlan, dayIndex = 0, callbacks = makeCallbacks()) {
         days={makeDays(day, dayIndex)}
         selectedIndex={dayIndex}
         onSelectDay={onSelectDay}
+        compactCards={compactCards}
         {...callbacks}
       />
     </DndContext>,
@@ -413,6 +419,27 @@ describe('DayPlanner', () => {
 
     expect(callbacks.onOpenDayMap).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { name: 'omitted', compactCards: undefined, expected: false },
+    { name: 'false', compactCards: false, expected: false },
+    { name: 'true', compactCards: true, expected: true },
+  ])(
+    'passes compact=$expected to every card when compactCards is $name',
+    ({ compactCards, expected }) => {
+      const day = makeDay({
+        attractions: [makeAttraction({ id: 1 }), makeAttraction({ id: 2 })],
+      });
+
+      setupColumn(day, 0, makeCallbacks(), compactCards);
+
+      const compactValues = attractionCardRender.mock.calls.map(
+        ([props]) => props.compact,
+      );
+      expect(compactValues.length).toBeGreaterThan(0);
+      compactValues.forEach(value => expect(Boolean(value)).toBe(expected));
+    },
+  );
 
   describe('memoization', () => {
     it.each([

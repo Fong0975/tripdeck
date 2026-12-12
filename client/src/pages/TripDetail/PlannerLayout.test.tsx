@@ -1,4 +1,8 @@
-import type { CollisionDetection, DragStartEvent } from '@dnd-kit/core';
+import {
+  type CollisionDetection,
+  type DragStartEvent,
+  MeasuringStrategy,
+} from '@dnd-kit/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -24,6 +28,7 @@ import PlannerLayout from './PlannerLayout';
 const dndContext = vi.hoisted(() => ({
   onDragStart: undefined as ((event: DragStartEvent) => void) | undefined,
   collisionDetection: undefined as CollisionDetection | undefined,
+  measuring: undefined as unknown,
 }));
 
 vi.mock('@dnd-kit/core', async importOriginal => {
@@ -34,13 +39,16 @@ vi.mock('@dnd-kit/core', async importOriginal => {
       children,
       onDragStart,
       collisionDetection,
+      measuring,
     }: {
       children: ReactNode;
       onDragStart: (event: DragStartEvent) => void;
       collisionDetection: CollisionDetection;
+      measuring: unknown;
     }) => {
       dndContext.onDragStart = onDragStart;
       dndContext.collisionDetection = collisionDetection;
+      dndContext.measuring = measuring;
       return children;
     },
     DragOverlay: ({ children }: { children: ReactNode }) => children,
@@ -48,7 +56,9 @@ vi.mock('@dnd-kit/core', async importOriginal => {
 });
 
 vi.mock('@/components/AttractionCard', () => ({
-  default: () => <div>attraction-card</div>,
+  default: (props: { compact?: boolean }) => (
+    <div>attraction-card-compact-{String(Boolean(props.compact))}</div>
+  ),
 }));
 
 vi.mock('@/components/DayPlanner', () => ({
@@ -57,9 +67,11 @@ vi.mock('@/components/DayPlanner', () => ({
     onSelectDay: (i: number) => void;
     onAddAttraction: (d: number | null) => void;
     onEditDayNote: (d: number) => void;
+    compactCards?: boolean;
   }) => (
     <div>
       <span>day-planner-{props.selectedIndex}</span>
+      <span>compact-cards-{String(props.compactCards)}</span>
       <button onClick={() => props.onSelectDay(1)}>select-day</button>
       <button onClick={() => props.onAddAttraction(props.selectedIndex)}>
         add-day-attraction
@@ -179,6 +191,33 @@ describe('PlannerLayout', () => {
 
     expect(dndContext.collisionDetection).toBe(tabFirstCollisionDetection);
   });
+
+  it('keeps re-measuring droppables while cards change height during a drag', () => {
+    renderLayout();
+
+    expect(dndContext.measuring).toEqual({
+      droppable: { strategy: MeasuringStrategy.Always },
+    });
+  });
+
+  it.each([
+    {
+      description: 'no drag is active',
+      activeAttractionId: null,
+      expected: false,
+    },
+    { description: 'a drag is active', activeAttractionId: 10, expected: true },
+  ])(
+    'sets compactCards to $expected when $description',
+    ({ activeAttractionId, expected }) => {
+      renderLayout({
+        activeAttractionId,
+        getActiveAttraction: vi.fn(() => undefined),
+      });
+
+      expect(screen.getByText(`compact-cards-${expected}`)).toBeInTheDocument();
+    },
+  );
 
   it('renders the unscheduled panel and the day planner for the selected day', () => {
     renderLayout();
@@ -352,7 +391,12 @@ describe('PlannerLayout', () => {
       renderLayout({ activeAttractionId, getActiveAttraction });
 
       expect(getActiveAttraction).toHaveBeenCalledTimes(expectLookups);
-      expect(screen.queryByText('attraction-card') !== null).toBe(expectCard);
+      expect(screen.queryByText('attraction-card-compact-true') !== null).toBe(
+        expectCard,
+      );
+      expect(
+        screen.queryByText('attraction-card-compact-false'),
+      ).not.toBeInTheDocument();
     },
   );
 });

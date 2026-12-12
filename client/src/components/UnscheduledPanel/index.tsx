@@ -23,7 +23,8 @@ interface Props {
 
 /**
  * The left-hand side of the planner: attractions that are not on any day
- * yet. Cards can be sorted here and dragged onto a day (or back from one).
+ * yet. Cards start collapsed to their title, can be sorted here, and can be
+ * dragged onto a day (or back from one).
  */
 export default function UnscheduledPanel({
   attractions,
@@ -75,6 +76,7 @@ export default function UnscheduledPanel({
               <AttractionCard
                 key={attraction.id}
                 attraction={attraction}
+                collapsible
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onDuplicate={onDuplicate}
