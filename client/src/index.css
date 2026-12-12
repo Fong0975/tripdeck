@@ -8,6 +8,23 @@
  */
 @custom-variant can-hover (@media (hover: hover));
 
+/*
+ * `compact`: the collapsed page header, for narrow phones and for any screen
+ * below `lg` that is too short to spare a second row (phones held sideways).
+ * `short`: only the latter, where space is traded from height to width. It is
+ * declared last so that it wins over `compact`.
+ */
+@custom-variant compact {
+  @media (width < 40rem), (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @media (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));

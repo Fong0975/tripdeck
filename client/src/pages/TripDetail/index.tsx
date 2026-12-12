@@ -115,18 +115,25 @@ export default function TripDetail() {
   }
 
   return (
-    <div className='flex h-dvh flex-col overflow-hidden bg-background'>
-      <Navbar />
+    <div className='flex h-dvh flex-col overflow-hidden bg-background short:pr-[env(safe-area-inset-right,0px)] short:pl-[env(safe-area-inset-left,0px)]'>
+      {/* Compact screens give this row to the planner; the header carries the
+          back button and the theme toggle there. */}
+      <div className='compact:hidden'>
+        <Navbar />
+      </div>
 
-      <TripHeader
-        trip={trip}
-        onBack={guardedLeave}
-        onExport={() => setModal({ type: 'export' })}
-        onEdit={() => setModal({ type: 'editTrip' })}
-        exporting={exporting}
-      />
+      {/* One row on short screens, two otherwise. */}
+      <div className='short:flex short:items-start short:border-b short:border-border'>
+        <TripHeader
+          trip={trip}
+          onBack={guardedLeave}
+          onExport={() => setModal({ type: 'export' })}
+          onEdit={() => setModal({ type: 'editTrip' })}
+          exporting={exporting}
+        />
 
-      <TripTabs activeTab={activeTab} onSelect={requestTab} />
+        <TripTabs activeTab={activeTab} onSelect={requestTab} />
+      </div>
 
       {activeTab === 'checklist' ? (
         <div className='flex min-h-0 flex-1 flex-col px-0 sm:px-8 xl:px-16'>
@@ -136,9 +143,9 @@ export default function TripDetail() {
           />
         </div>
       ) : (
-        <div className='relative min-h-0 flex-1 overflow-hidden [--planner-pr:1rem] sm:[--planner-pr:2rem] xl:[--planner-pr:4rem]'>
-          <div className='h-full overflow-auto overscroll-contain [overflow-anchor:none] lg:overflow-hidden'>
-            <div className='pr-(--planner-pr) pb-6 pl-12 lg:h-full lg:px-0 lg:py-6'>
+        <div className='relative min-h-0 flex-1 overflow-hidden [--planner-bar-h:calc(4rem+env(safe-area-inset-bottom,0px))] [--planner-bar-w:0px] [--planner-pr:1rem] sm:[--planner-pr:2rem] xl:[--planner-pr:4rem] short:[--planner-bar-h:0px] short:[--planner-bar-w:5rem]'>
+          <div className='h-[calc(100%-var(--planner-bar-h))] overflow-auto overscroll-contain [overflow-anchor:none] lg:h-full lg:overflow-hidden short:pl-(--planner-bar-w)'>
+            <div className='px-(--planner-pr) pb-6 lg:h-full lg:px-0 lg:py-6'>
               <PlannerLayout
                 content={content}
                 selectedDayIndex={selectedDayIndex}

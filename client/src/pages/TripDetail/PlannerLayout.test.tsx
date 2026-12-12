@@ -137,33 +137,22 @@ vi.mock('@/components/UnscheduledPanel/UnscheduledTab', () => ({
   default: (props: {
     count: number;
     controlsId: string;
-    expanded: boolean;
     onToggle: () => void;
-    dropDisabled: boolean;
     alwaysOpen?: boolean;
-    showChevrons?: boolean;
     highlighted?: boolean;
     className: string;
   }) => (
     <button
       type='button'
-      aria-label={
-        props.alwaysOpen
-          ? '未排程景點'
-          : props.expanded
-            ? '收合未排程景點'
-            : '展開未排程景點'
-      }
-      aria-expanded={props.alwaysOpen ? undefined : props.expanded}
+      aria-label={props.alwaysOpen ? '景點' : '展開景點'}
+      aria-expanded={props.alwaysOpen ? undefined : false}
       aria-controls={props.controlsId}
       data-classname={props.className}
       onClick={props.onToggle}
     >
       tab-count-{props.count}
-      <span>tab-drop-disabled-{String(props.dropDisabled)}</span>
       <span>tab-always-open-{String(Boolean(props.alwaysOpen))}</span>
       <span>tab-highlighted-{String(Boolean(props.highlighted))}</span>
-      <span>tab-chevrons-{String(props.showChevrons ?? true)}</span>
     </button>
   ),
 }));
@@ -213,7 +202,7 @@ function getTabArea(button: HTMLElement): HTMLElement {
   return button.parentElement!;
 }
 
-const COLLAPSED_CLASS = 'translate-x-[calc(3.5rem-100%)]';
+const COLLAPSED_CLASS = '-translate-x-full';
 
 const dayCount = makeBoardDays().length;
 
@@ -246,12 +235,12 @@ function expectDesktopView(view: 'default' | 'column' | 'overlay') {
     expect(frame).toHaveClass('inset-y-6', 'rounded-r-2xl');
     expect(frame).not.toHaveClass('w-full');
     expect(
-      within(frame).queryByRole('button', { name: '收合行程時間軸' }),
+      within(frame).queryByRole('button', { name: '收合時間軸' }),
     ).not.toBeInTheDocument();
   } else {
     expect(frame).toHaveClass('inset-y-6', 'w-full');
     expect(
-      within(frame).getByRole('button', { name: '收合行程時間軸' }),
+      within(frame).getByRole('button', { name: '收合時間軸' }),
     ).toBeInTheDocument();
   }
 }
@@ -375,72 +364,68 @@ describe('PlannerLayout', () => {
   });
 
   describe('on a small screen', () => {
-    it('starts collapsed behind an expand button', () => {
+    it('starts collapsed behind an expand button in the bottom bar', () => {
       mockDesktop(false);
       renderLayout();
 
-      const expand = screen.getByRole('button', { name: '展開未排程景點' });
+      const expand = screen.getByRole('button', { name: '展開景點' });
       expect(expand).toHaveAttribute('aria-expanded', 'false');
       expect(expand).toHaveAttribute('aria-controls', 'unscheduled-panel');
-      expect(expand).toHaveTextContent('tab-count-1');
-      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
+      expect(expand).toHaveTextContent('1');
       expect(getPanel()).toHaveAttribute('inert');
       expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
       expect(getDrawer()).not.toHaveClass('translate-x-0');
-      expect(getDrawer()).toContainElement(expand);
+      expect(getDrawer()).not.toContainElement(expand);
       expect(screen.getByText('drop-disabled-true')).toBeInTheDocument();
     });
 
-    it('expands when the tab is clicked', async () => {
+    it('expands when its bar button is clicked', async () => {
       const user = userEvent.setup();
       mockDesktop(false);
       renderLayout();
 
-      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+      await user.click(screen.getByRole('button', { name: '展開景點' }));
 
-      expect(
-        screen.getByRole('button', { name: '收合未排程景點' }),
-      ).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('button', { name: '收合景點' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       expect(getPanel()).not.toHaveAttribute('inert');
       expect(getDrawer()).toHaveClass('translate-x-0');
       expect(getDrawer()).not.toHaveClass(COLLAPSED_CLASS);
       expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
-      expect(screen.getByText('tab-drop-disabled-true')).toBeInTheDocument();
     });
 
-    it('keeps the tab next to the open drawer and collapses it when pressed', async () => {
+    it('keeps the bar button outside the open drawer and collapses it when pressed', async () => {
       const user = userEvent.setup();
       mockDesktop(false);
       renderLayout();
-      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+      await user.click(screen.getByRole('button', { name: '展開景點' }));
 
-      const tab = screen.getByRole('button', { name: '收合未排程景點' });
-      expect(getDrawer()).toContainElement(tab);
-      // The tab must sit right after the panel inside the sliding wrapper; no role or text exposes that order.
-      // eslint-disable-next-line testing-library/no-node-access
-      expect(getPanel().nextElementSibling).toBe(tab);
+      const tab = screen.getByRole('button', { name: '收合景點' });
+      expect(getDrawer()).not.toContainElement(tab);
 
       await user.click(tab);
 
       expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
       expect(getPanel()).toHaveAttribute('inert');
-      expect(
-        screen.getByRole('button', { name: '展開未排程景點' }),
-      ).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByRole('button', { name: '展開景點' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
     });
 
     it('collapses when a drag starts and still forwards the drag start', async () => {
       const user = userEvent.setup();
       mockDesktop(false);
       const { props } = renderLayout();
-      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+      await user.click(screen.getByRole('button', { name: '展開景點' }));
       const event = { active: { id: 90 } } as unknown as DragStartEvent;
 
       act(() => dndContext.onDragStart?.(event));
 
       expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
       expect(screen.getByText('drop-disabled-true')).toBeInTheDocument();
-      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
       expect(props.onDragStart).toHaveBeenCalledWith(event);
     });
 
@@ -456,23 +441,6 @@ describe('PlannerLayout', () => {
     });
   });
 
-  describe('tab placement on a small screen', () => {
-    it('stacks the unscheduled and timeline tabs with their own sizes', () => {
-      mockDesktop(false);
-      renderLayout();
-
-      expect(
-        screen.getByRole('button', { name: '展開未排程景點' }),
-      ).toHaveAttribute('data-classname', 'mt-10 h-44 self-start');
-      expect(
-        getTabArea(screen.getByRole('button', { name: '展開行程時間軸' })),
-      ).toHaveClass('mt-56', 'h-auto', 'self-start');
-      expect(
-        shownChevron(screen.getByRole('button', { name: '展開行程時間軸' })),
-      ).toBe('right');
-    });
-  });
-
   describe('timeline drawer', () => {
     it('renders the timeline of every day inside its panel', () => {
       mockDesktop(false);
@@ -481,32 +449,30 @@ describe('PlannerLayout', () => {
       expect(getTimelinePanel()).toHaveTextContent(`timeline-days-${dayCount}`);
     });
 
-    it('starts collapsed behind its own tab on a small screen', () => {
+    it('starts collapsed behind its own bar button on a small screen', () => {
       mockDesktop(false);
       renderLayout();
 
-      const tab = screen.getByRole('button', { name: '展開行程時間軸' });
+      const tab = screen.getByRole('button', { name: '展開時間軸' });
       expect(tab).toHaveAttribute('aria-expanded', 'false');
       expect(tab).toHaveAttribute('aria-controls', 'timeline-panel');
-      expect(
-        screen.getByRole('button', { name: '展開未排程景點' }),
-      ).toBeVisible();
+      expect(screen.getByRole('button', { name: '展開景點' })).toBeVisible();
       expect(getTimelinePanel()).toHaveAttribute('inert');
       expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
-      expect(getTimelineDrawer()).toContainElement(tab);
+      expect(getTimelineDrawer()).not.toContainElement(tab);
     });
 
-    it('expands when its tab is clicked and collapses when it is pressed again', async () => {
+    it('expands when its button is clicked and collapses when it is pressed again', async () => {
       const user = userEvent.setup();
       mockDesktop(false);
       renderLayout();
 
-      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
 
       expect(getTimelinePanel()).not.toHaveAttribute('inert');
       expect(getTimelineDrawer()).toHaveClass('translate-x-0');
 
-      await user.click(screen.getByRole('button', { name: '收合行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '收合時間軸' }));
 
       expect(getTimelinePanel()).toHaveAttribute('inert');
       expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
@@ -515,14 +481,14 @@ describe('PlannerLayout', () => {
     it.each([
       {
         description: 'opening the timeline collapses the unscheduled drawer',
-        first: '展開未排程景點',
-        second: '展開行程時間軸',
+        first: '展開景點',
+        second: '展開時間軸',
         collapsedAfter: 'unscheduled',
       },
       {
         description: 'opening the unscheduled drawer collapses the timeline',
-        first: '展開行程時間軸',
-        second: '展開未排程景點',
+        first: '展開時間軸',
+        second: '展開景點',
         collapsedAfter: 'timeline',
       },
     ])(
@@ -548,7 +514,7 @@ describe('PlannerLayout', () => {
       const user = userEvent.setup();
       mockDesktop(false);
       renderLayout();
-      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
 
       act(() =>
         dndContext.onDragStart?.({
@@ -567,16 +533,15 @@ describe('PlannerLayout', () => {
 
       expect(getPanel()).not.toHaveAttribute('inert');
       expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
-      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
     });
 
     it('shows the unscheduled label tab and the timeline tab in one tab strip', () => {
       mockDesktop(true);
       renderLayout();
 
-      const unscheduledTab = screen.getByRole('button', { name: '未排程景點' });
+      const unscheduledTab = screen.getByRole('button', { name: '景點' });
       const timelineTab = screen.getByRole('button', {
-        name: '展開行程時間軸',
+        name: '展開時間軸',
       });
       expect(unscheduledTab).not.toHaveAttribute('aria-expanded');
       expect(screen.getByText('tab-always-open-true')).toBeInTheDocument();
@@ -594,11 +559,12 @@ describe('PlannerLayout', () => {
       mockDesktop(true);
       renderLayout();
 
+      expect(screen.getByRole('button', { name: '景點' })).toHaveAttribute(
+        'data-classname',
+        'h-auto',
+      );
       expect(
-        screen.getByRole('button', { name: '未排程景點' }),
-      ).toHaveAttribute('data-classname', 'h-auto');
-      expect(
-        getTabArea(screen.getByRole('button', { name: '展開行程時間軸' })),
+        getTabArea(screen.getByRole('button', { name: '展開時間軸' })),
       ).toHaveClass('h-auto');
     });
 
@@ -606,54 +572,47 @@ describe('PlannerLayout', () => {
       {
         description: 'the unscheduled tab never shows chevrons',
         steps: [],
-        tab: '未排程景點',
+        tab: '景點',
         expected: null,
-        mockedChevrons: 'tab-chevrons-false',
       },
       {
         description:
           'the timeline tab shows none while it only switches the view',
         steps: [],
-        tab: '展開行程時間軸',
+        tab: '展開時間軸',
         expected: null,
       },
       {
         description:
           'the timeline tab points right when it can expand to full screen',
-        steps: ['展開行程時間軸'],
-        tab: '全螢幕展開行程時間軸',
+        steps: ['展開時間軸'],
+        tab: '全螢幕展開時間軸',
         expected: 'right',
       },
       {
         description: 'the timeline tab points left when it can collapse',
-        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
-        tab: '收合行程時間軸',
+        steps: ['展開時間軸', '全螢幕展開時間軸'],
+        tab: '收合時間軸',
         expected: 'left',
       },
-    ])(
-      'chevrons: $description',
-      async ({ steps, tab, expected, mockedChevrons }) => {
-        const user = userEvent.setup();
-        mockDesktop(true);
-        renderLayout();
-        for (const name of steps) {
-          await user.click(screen.getByRole('button', { name }));
-        }
+    ])('chevrons: $description', async ({ steps, tab, expected }) => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+      for (const name of steps) {
+        await user.click(screen.getByRole('button', { name }));
+      }
 
-        expect(shownChevron(screen.getByRole('button', { name: tab }))).toBe(
-          expected,
-        );
-        if (mockedChevrons) {
-          expect(screen.getByText(mockedChevrons)).toBeInTheDocument();
-        }
-      },
-    );
+      expect(shownChevron(screen.getByRole('button', { name: tab }))).toBe(
+        expected,
+      );
+    });
 
     it('starts with the timeline not rendered and its tab in the tab strip', () => {
       mockDesktop(true);
       renderLayout();
 
-      const tab = screen.getByRole('button', { name: '展開行程時間軸' });
+      const tab = screen.getByRole('button', { name: '展開時間軸' });
       expect(tab).toHaveAttribute('aria-expanded', 'false');
       expect(tab).toHaveAttribute('aria-controls', 'timeline-panel');
       // The panel is only identifiable by its id.
@@ -666,18 +625,18 @@ describe('PlannerLayout', () => {
       mockDesktop(true);
       renderLayout();
 
-      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
       const frame = getTimelineDrawer();
       expect(frame).toHaveClass('inset-y-6');
       expect(frame).not.toHaveClass('w-full');
 
       await user.click(
-        screen.getByRole('button', { name: '全螢幕展開行程時間軸' }),
+        screen.getByRole('button', { name: '全螢幕展開時間軸' }),
       );
       expect(getTimelineDrawer()).toBe(frame);
       expect(frame).toHaveClass('inset-y-6', 'w-full');
 
-      await user.click(screen.getByRole('button', { name: '收合行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '收合時間軸' }));
       expect(getTimelineDrawer()).toBe(frame);
       expect(frame).toHaveClass('inset-y-6');
       expect(frame).not.toHaveClass('w-full');
@@ -687,23 +646,23 @@ describe('PlannerLayout', () => {
       { description: 'nothing is clicked', steps: [], expected: 'default' },
       {
         description: 'the timeline tab is clicked once',
-        steps: ['展開行程時間軸'],
+        steps: ['展開時間軸'],
         expected: 'column',
       },
       {
         description: 'the timeline tab is clicked twice',
-        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
+        steps: ['展開時間軸', '全螢幕展開時間軸'],
         expected: 'overlay',
       },
       {
         description: 'the timeline tab is clicked three times',
-        steps: ['展開行程時間軸', '全螢幕展開行程時間軸', '收合行程時間軸'],
+        steps: ['展開時間軸', '全螢幕展開時間軸', '收合時間軸'],
         expected: 'column',
       },
       {
         description:
           'the unscheduled tab is clicked while the timeline is a column',
-        steps: ['展開行程時間軸', '展開未排程景點'],
+        steps: ['展開時間軸', '展開景點'],
         expected: 'default',
       },
     ] as const)(
@@ -726,21 +685,21 @@ describe('PlannerLayout', () => {
       mockDesktop(true);
       renderLayout();
 
-      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
 
       const columnTab = screen.getByRole('button', {
-        name: '全螢幕展開行程時間軸',
+        name: '全螢幕展開時間軸',
       });
       expect(columnTab).toHaveAttribute('aria-controls', 'timeline-panel');
       expect(getTimelineDrawer()).not.toContainElement(columnTab);
 
       await user.click(columnTab);
 
-      const closeTab = screen.getByRole('button', { name: '收合行程時間軸' });
+      const closeTab = screen.getByRole('button', { name: '收合時間軸' });
       expect(closeTab).toHaveAttribute('aria-expanded', 'true');
       expect(getTimelineDrawer()).toContainElement(closeTab);
       expect(
-        screen.queryByRole('button', { name: '全螢幕展開行程時間軸' }),
+        screen.queryByRole('button', { name: '全螢幕展開時間軸' }),
       ).not.toBeInTheDocument();
     });
 
@@ -750,19 +709,19 @@ describe('PlannerLayout', () => {
       renderLayout();
       expect(screen.getByText('tab-always-open-true')).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: '展開行程時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
 
       expect(screen.getByText('tab-always-open-false')).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: '展開未排程景點' }),
+        screen.getByRole('button', { name: '展開景點' }),
       ).toBeInTheDocument();
     });
 
     it.each([
-      { description: 'as a column', steps: ['展開行程時間軸'] },
+      { description: 'as a column', steps: ['展開時間軸'] },
       {
         description: 'expanded over the planner',
-        steps: ['展開行程時間軸', '全螢幕展開行程時間軸'],
+        steps: ['展開時間軸', '全螢幕展開時間軸'],
       },
     ])(
       'closes the timeline when a drag starts $description and starts over as a column',
@@ -782,19 +741,17 @@ describe('PlannerLayout', () => {
 
         expectDesktopView('default');
 
-        await user.click(
-          screen.getByRole('button', { name: '展開行程時間軸' }),
-        );
+        await user.click(screen.getByRole('button', { name: '展開時間軸' }));
 
         expectDesktopView('column');
       },
     );
 
-    it('forwards alwaysOpen to the unscheduled tab only on a desktop screen', () => {
+    it('renders the side tabs only on a desktop screen', () => {
       mockDesktop(false);
       renderLayout();
 
-      expect(screen.getByText('tab-always-open-false')).toBeInTheDocument();
+      expect(screen.queryByText(/^tab-always-open-/)).not.toBeInTheDocument();
     });
   });
 

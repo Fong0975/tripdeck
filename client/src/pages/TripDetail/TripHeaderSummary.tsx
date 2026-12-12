@@ -85,7 +85,7 @@ export default function TripHeaderSummary({
         <IconButton
           label='編輯旅程資訊'
           onClick={onEdit}
-          className='max-sm:hidden pointer-coarse:-my-0.5'
+          className='pointer-coarse:-my-0.5 compact:hidden'
         >
           <Pencil size={18} />
         </IconButton>

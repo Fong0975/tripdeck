@@ -17,11 +17,15 @@ export default function SettingsMenu({ onImportExport }: Props) {
           className='transition-transform duration-300 ease-out group-focus-within:rotate-45 group-hover:rotate-45'
         />
       }
-      items={[
+      sections={[
         {
-          label: '匯入 / 匯出',
-          icon: <FolderInput size={16} />,
-          onSelect: onImportExport,
+          items: [
+            {
+              label: '匯入 / 匯出',
+              icon: <FolderInput size={16} />,
+              onSelect: onImportExport,
+            },
+          ],
         },
       ]}
     />

@@ -53,7 +53,7 @@ function connectionKey(fromId: number, toId: number): string {
  * selected day's header (date, notes, map, locations with their weather),
  * and the day's sortable attraction cards with the travel connections
  * between consecutive attractions filling the rest. The day header (title,
- * notes, locations) sticks to the top of the scroll area while the
+ * notes, locations; on one row on short screens) sticks to the top of the scroll area while the
  * day tabs scroll away and return once scrolled back to the top. While a
  * card is being dragged the cards shrink to their titles so the order is
  * easy to compare. Every callback handed to the cards is kept referentially
@@ -129,15 +129,15 @@ export default function DayPlanner({
   const showWeather = isWeatherEnabled && !isPastDate(day.date);
 
   return (
-    <div className='flex min-h-full flex-1 flex-col gap-3 pt-6 lg:pt-0'>
+    <div className='flex min-h-full flex-1 flex-col gap-3 pt-2 lg:pt-0'>
       <DayTabsBar
         days={days}
         selectedIndex={selectedIndex}
         onSelect={onSelectDay}
       />
 
-      <div className='sticky top-0 z-10 bg-background px-1 py-2'>
-        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground'>
+      <div className='sticky top-0 z-10 bg-background px-1 py-2 short:flex short:items-start short:gap-3 short:py-1'>
+        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground short:shrink-0 short:text-lg short:leading-10'>
           第 {day.day} 天
           <span className='text-base font-normal text-muted-foreground'>
             {formatDayDate(day.date, 'M/d (EEE)')}

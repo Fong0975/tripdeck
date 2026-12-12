@@ -55,12 +55,14 @@ export default function TripTimeline({ days }: Props) {
               <div
                 key={day.id}
                 style={{ gridColumn: i + 2, gridRow: 1 }}
-                className='sticky top-0 z-20 border-b border-l border-border bg-card px-3 py-2 text-center'
+                // Below `lg` the header is one row, day first, to leave the
+                // height to the grid.
+                className='sticky top-0 z-20 border-b border-l border-border bg-card px-3 py-2 text-center max-lg:flex max-lg:flex-row-reverse max-lg:items-baseline max-lg:justify-center max-lg:gap-2 max-lg:py-1'
               >
                 <p className='text-xs text-muted-foreground'>
                   {formatDayDate(day.date, 'M/d (EEE)')}
                 </p>
-                <p className='text-lg font-semibold text-foreground'>
+                <p className='text-lg font-semibold text-foreground max-lg:text-sm'>
                   Day {day.day}
                 </p>
               </div>

@@ -24,8 +24,9 @@ interface Props {
 }
 
 /**
- * The tab on the right edge of a {@link PlannerDrawer}. Its touch area is a
- * transparent strip that lets touches through around the visible button.
+ * A vertical tab of the large-screen planner, opening or resizing a side
+ * panel. Its touch area is a transparent strip that lets touches through
+ * around the visible button.
  */
 export default function DrawerTab({
   label,
