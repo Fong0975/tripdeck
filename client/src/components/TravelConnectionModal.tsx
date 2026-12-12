@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { INPUT_CLS } from '@/components/ui/formStyles';
+import { TEXTAREA_CLS } from '@/components/ui/formStyles';
 import { TRANSPORT_MODE_OPTIONS } from '@/constants/transportModes';
 import { useEntityImages } from '@/hooks/useEntityImages';
 import { useSubmitting } from '@/hooks/useSubmitting';
@@ -13,6 +13,8 @@ import DurationInput from './DurationInput';
 import ImageUploadSection from './ImageUploadSection';
 import MarkdownField from './MarkdownField';
 import StagedImageUploader from './StagedImageUploader';
+import FieldGroup from './ui/FieldGroup';
+import FormField from './ui/FormField';
 import Modal from './ui/Modal';
 import ModalFooterActions from './ui/ModalFooterActions';
 
@@ -88,7 +90,7 @@ export default function TravelConnectionModal({
   };
 
   return (
-    <Modal title='移動資訊' onClose={onClose} maxWidth='max-w-md' scrollable>
+    <Modal title='移動資訊' onClose={onClose} maxWidth='max-w-md'>
       <div className='mb-6 flex items-center gap-2 text-sm'>
         <span className='max-w-[130px] truncate rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary'>
           {fromName}
@@ -100,10 +102,7 @@ export default function TravelConnectionModal({
       </div>
 
       <form onSubmit={handleSubmit} className='space-y-4'>
-        <div>
-          <label className='mb-2 block text-sm font-medium text-foreground'>
-            交通方式
-          </label>
+        <FieldGroup label='交通方式'>
           <div className='grid grid-cols-3 gap-2'>
             {TRANSPORT_MODE_OPTIONS.map(opt => (
               <button
@@ -116,12 +115,12 @@ export default function TravelConnectionModal({
                     : 'border-border text-muted-foreground hover:border-primary/50 hover:bg-accent'
                 }`}
               >
-                <span className='text-xl'>{opt.icon}</span>
+                <opt.icon size={20} aria-hidden />
                 <span className='text-xs font-medium'>{opt.label}</span>
               </button>
             ))}
           </div>
-        </div>
+        </FieldGroup>
 
         <DurationInput value={durationMinutes} onChange={setDurationMinutes} />
 
@@ -134,23 +133,20 @@ export default function TravelConnectionModal({
           previewMinHeight='min-h-24'
         />
 
-        <div>
-          <label className='mb-1.5 block text-sm font-medium text-foreground'>
-            備註
-          </label>
-          <textarea
-            value={form.notes ?? ''}
-            onChange={e => set('notes', e.target.value)}
-            placeholder='其他注意事項...'
-            rows={3}
-            className={`${INPUT_CLS} resize-none`}
-          />
-        </div>
+        <FormField label='備註'>
+          {id => (
+            <textarea
+              id={id}
+              value={form.notes ?? ''}
+              onChange={e => set('notes', e.target.value)}
+              placeholder='其他注意事項...'
+              rows={3}
+              className={TEXTAREA_CLS}
+            />
+          )}
+        </FormField>
 
-        <div>
-          <label className='mb-1.5 block text-sm font-medium text-foreground'>
-            圖片
-          </label>
+        <FieldGroup label='圖片'>
           {isEditing ? (
             <ImageUploadSection
               images={images}
@@ -160,7 +156,7 @@ export default function TravelConnectionModal({
           ) : (
             <StagedImageUploader onImagesChange={setStagedImages} />
           )}
-        </div>
+        </FieldGroup>
 
         <ModalFooterActions onCancel={onClose} submitting={submitting} />
       </form>

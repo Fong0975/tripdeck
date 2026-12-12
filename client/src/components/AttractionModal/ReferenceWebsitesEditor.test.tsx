@@ -54,6 +54,24 @@ describe('ReferenceWebsitesEditor', () => {
     expect(onChange).toHaveBeenCalledWith([websites[1]]);
   });
 
+  it('keeps the remove button in the tab order', () => {
+    const onChange = vi.fn();
+    render(
+      <ReferenceWebsitesEditor
+        websites={[{ url: 'https://a.example.com', title: 'Site A' }]}
+        onChange={onChange}
+      />,
+    );
+    const trash = screen.getByRole('button', {
+      name: '刪除參考網站「Site A」',
+    });
+
+    expect(trash).not.toHaveAttribute('tabindex', '-1');
+    fireEvent.click(trash);
+
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
   it('falls back to the URL when a website has no title', () => {
     const websites: ReferenceWebsite[] = [
       { url: 'https://a.example.com', title: '' },
@@ -298,4 +316,16 @@ describe('ReferenceWebsitesEditor', () => {
       expect(screen.getByPlaceholderText('標題 *')).toHaveValue(expected);
     },
   );
+
+  it.each([
+    { name: '參考網站網址', placeholder: 'https://...' },
+    { name: '參考網站標題', placeholder: '標題 *' },
+  ])('names the "$name" input', ({ name, placeholder }) => {
+    render(<ReferenceWebsitesEditor websites={[]} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('textbox', { name })).toHaveAttribute(
+      'placeholder',
+      placeholder,
+    );
+  });
 });

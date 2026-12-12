@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +6,12 @@ import HoverMenu, { type HoverMenuItem } from './HoverMenu';
 
 function mountMenu(items: HoverMenuItem[], align?: 'left' | 'right') {
   return render(
-    <HoverMenu ariaLabel='選單' trigger='開啟' items={items} align={align} />,
+    <HoverMenu
+      ariaLabel='選單'
+      trigger='開啟'
+      sections={[{ items }]}
+      align={align}
+    />,
   );
 }
 
@@ -30,6 +35,35 @@ describe('HoverMenu', () => {
     expect(
       screen.getAllByRole('menuitem').map(item => item.textContent),
     ).toEqual(['甲', '乙']);
+  });
+
+  it('groups the entries under their section headings, in order', () => {
+    render(
+      <HoverMenu
+        ariaLabel='選單'
+        trigger='開啟'
+        sections={[
+          { title: '系統', items: [{ label: '甲', onSelect: vi.fn() }] },
+          { title: '旅程', items: [{ label: '乙', onSelect: vi.fn() }] },
+        ]}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole('group')
+        .map(group => group.getAttribute('aria-labelledby') !== null),
+    ).toEqual([true, true]);
+    for (const [title, entry] of [
+      ['系統', '甲'],
+      ['旅程', '乙'],
+    ]) {
+      expect(
+        within(screen.getByRole('group', { name: title })).getByRole(
+          'menuitem',
+        ),
+      ).toHaveTextContent(entry);
+    }
   });
 
   it('calls only the chosen item and releases focus', async () => {

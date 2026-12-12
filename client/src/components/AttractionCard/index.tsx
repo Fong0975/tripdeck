@@ -8,6 +8,7 @@ import type { Attraction } from '@/types';
 import ClampedTextSection from '../ClampedTextSection';
 import ImageLightbox from '../ImageLightbox';
 import ImageStrip from '../ImageStrip';
+import IconButton from '../ui/IconButton';
 
 import AttractionCardHeader from './AttractionCardHeader';
 import AttractionReferenceLinks from './AttractionReferenceLinks';
@@ -89,14 +90,15 @@ function AttractionCard({
     >
       <div className='flex items-start gap-2'>
         {/* Drag handle */}
-        <button
+        <IconButton
           {...attributes}
           {...listeners}
-          className='mt-0.5 shrink-0 cursor-grab touch-none text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing'
-          aria-label='拖曳排序'
+          label='拖曳排序'
+          size='xs'
+          className='-mx-1 cursor-grab touch-none active:cursor-grabbing pointer-coarse:-m-2'
         >
           <GripVertical size={16} />
-        </button>
+        </IconButton>
 
         <div className='min-w-0 flex-1'>
           <AttractionCardHeader
@@ -162,15 +164,15 @@ function AttractionCard({
         </div>
 
         {collapsible && hasDetails && !compact && (
-          <button
-            type='button'
+          <IconButton
+            label={expanded ? '收合景點詳情' : '展開景點詳情'}
+            size='xs'
             onClick={() => setExpanded(open => !open)}
             aria-expanded={expanded}
-            aria-label={expanded ? '收合景點詳情' : '展開景點詳情'}
-            className='mt-0.5 shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground'
+            className='-mx-0.5 pointer-coarse:-m-2'
           >
             {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
+          </IconButton>
         )}
       </div>
 

@@ -55,6 +55,16 @@ describe('EditableItemRow', () => {
     expect(screen.getByDisplayValue('Item A')).toBeInTheDocument();
   });
 
+  it.each([
+    { role: 'textbox', name: '項目名稱', value: 'Item A' },
+    { role: 'spinbutton', name: '數量', value: 2 },
+    { role: 'textbox', name: '補充說明', value: 'Note A' },
+  ])('names the $name input', ({ role, name, value }) => {
+    renderRow(makeItem({ quantity: 2, notes: 'Note A' }));
+
+    expect(screen.getByRole(role, { name })).toHaveValue(value);
+  });
+
   it('calls onUpdateItem with the new name when the name input changes', async () => {
     const user = userEvent.setup();
     const { onUpdateItem } = renderRow(makeItem({ name: '' }));

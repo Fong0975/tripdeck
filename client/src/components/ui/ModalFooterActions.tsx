@@ -1,3 +1,5 @@
+import Button from './Button';
+
 interface Props {
   onCancel: () => void;
   cancelLabel?: string;
@@ -19,20 +21,16 @@ export default function ModalFooterActions({
 }: Props) {
   return (
     <div className='flex gap-3 pt-2'>
-      <button
-        type='button'
-        onClick={onCancel}
-        className='flex-1 rounded-xl border border-border px-4 py-2 text-foreground transition-colors hover:bg-accent'
-      >
+      <Button variant='secondary' onClick={onCancel} className='flex-1'>
         {cancelLabel}
-      </button>
-      <button
+      </Button>
+      <Button
         type='submit'
         disabled={disabled || submitting}
-        className='flex-1 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50'
+        className='flex-1'
       >
         {submitting ? submittingLabel : submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }

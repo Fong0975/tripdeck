@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ThemeContext, type Theme } from '@/context/themeContext';
 import { makeTrip } from '@/test-utils/fixtures';
 import { byAriaLabel } from '@/test-utils/queries';
 import { makeMounter } from '@/test-utils/render';
@@ -47,24 +48,59 @@ describe('TripHeader', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('lists the edit and export entries in that order in the menu', () => {
+  it.each([
+    { theme: 'light' as Theme, entry: '切換深色模式' },
+    { theme: 'dark' as Theme, entry: '切換淺色模式' },
+  ])(
+    'offers "$entry" in the menu under the $theme theme',
+    async ({ theme, entry }) => {
+      const toggle = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <ThemeContext.Provider value={{ theme, toggle }}>
+          <TripHeader
+            trip={makeTrip()}
+            onBack={vi.fn()}
+            onExport={vi.fn()}
+            onEdit={vi.fn()}
+          />
+        </ThemeContext.Provider>,
+      );
+
+      await user.click(screen.getByRole('menuitem', { name: entry }));
+
+      expect(toggle).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('lists the system settings before the trip settings in the menu', () => {
     renderHeader();
 
     expect(
       within(screen.getByRole('menu'))
         .getAllByRole('menuitem')
         .map(item => item.textContent),
-    ).toEqual(['編輯', '匯出']);
+    ).toEqual(['切換深色模式', '編輯', '匯出']);
+    for (const [title, entries] of [
+      ['系統設定', ['切換深色模式']],
+      ['旅程設定', ['編輯', '匯出']],
+    ] as const) {
+      expect(
+        within(screen.getByRole('group', { name: title }))
+          .getAllByRole('menuitem')
+          .map(item => item.textContent),
+      ).toEqual(entries);
+    }
   });
 
-  it('shows the export button on wide screens and the menu on narrow ones', () => {
+  it('shows the export button on roomy screens and the menu on compact ones', () => {
     renderHeader();
 
     expect(screen.getByRole('button', { name: '匯出' })).toHaveClass(
-      'max-sm:hidden',
+      'compact:hidden',
     );
     const menu = screen.getByTestId('trip-menu');
-    expect(menu).toHaveClass('sm:hidden');
+    expect(menu).toHaveClass('hidden', 'compact:block');
     expect(menu).toContainElement(screen.getByRole('menu'));
   });
 

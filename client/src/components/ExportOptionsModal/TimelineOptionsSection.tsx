@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import Checkbox from '@/components/ui/Checkbox';
 import { INPUT_CLS, LABEL_CLS } from '@/components/ui/formStyles';
 import {
   DAYS_PER_IMAGE_CHOICES,
@@ -34,12 +35,10 @@ export default function TimelineOptionsSection({ value, onChange }: Props) {
       title='時間軸'
       description='在行程資訊與第一天之間加入時間軸圖片。'
     >
-      <label className='flex cursor-pointer items-center gap-2'>
-        <input
-          type='checkbox'
+      <label className='flex cursor-pointer items-center gap-2 pointer-coarse:min-h-10'>
+        <Checkbox
           checked={value.enabled}
           onChange={e => onChange({ ...value, enabled: e.target.checked })}
-          className='size-3.5 cursor-pointer accent-primary'
         />
         <span className='text-sm text-foreground'>包含時間軸圖片</span>
       </label>

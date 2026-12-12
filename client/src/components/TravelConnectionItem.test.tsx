@@ -187,6 +187,32 @@ describe('TravelConnectionItem', () => {
     expect(onEdit).toHaveBeenCalledWith(connection);
   });
 
+  it.each([
+    { name: 'edit', button: '編輯交通方式', edits: 1, confirms: false },
+    { name: 'delete', button: '刪除', edits: 0, confirms: true },
+  ])(
+    'reaches the $name action from the keyboard',
+    async ({ button, edits, confirms }) => {
+      const onEdit = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <TravelConnectionItem
+          connection={makeConnection()}
+          onEdit={onEdit}
+          onDelete={vi.fn()}
+        />,
+      );
+
+      screen.getByRole('button', { name: button }).focus();
+      await user.keyboard('{Enter}');
+
+      expect(onEdit).toHaveBeenCalledTimes(edits);
+      expect(screen.queryAllByRole('alertdialog')).toHaveLength(
+        confirms ? 1 : 0,
+      );
+    },
+  );
+
   describe('delete button', () => {
     it('opens a confirmation dialog on click without calling onDelete or onEdit', async () => {
       const onEdit = vi.fn();

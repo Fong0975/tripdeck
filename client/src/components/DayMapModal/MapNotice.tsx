@@ -52,7 +52,7 @@ export default function MapNotice({
           type='button'
           aria-pressed={showOtherDays}
           onClick={onToggleOtherDays}
-          className='pointer-events-auto flex cursor-pointer items-center gap-1 rounded px-1 transition-colors hover:bg-accent hover:text-foreground'
+          className='pointer-events-auto flex cursor-pointer items-center gap-1 rounded px-1 transition-colors hover:bg-accent hover:text-foreground pointer-coarse:-my-1.5 pointer-coarse:min-h-10'
         >
           {showOtherDays && (
             <span

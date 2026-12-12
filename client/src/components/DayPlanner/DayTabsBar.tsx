@@ -24,7 +24,7 @@ function DayTab({ day, dayIndex, selected, onSelect }: TabProps) {
       type='button'
       aria-pressed={selected}
       onClick={() => onSelect(dayIndex)}
-      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-10 ${
         /* v8 ignore next 5 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
         isOver
           ? `${DROP_TARGET_ACTIVE_CLASS} text-primary`

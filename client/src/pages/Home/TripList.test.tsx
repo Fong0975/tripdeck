@@ -40,18 +40,16 @@ describe('TripList', () => {
     renderTripList({ loading: true });
 
     expect(screen.getByText('載入中…')).toBeInTheDocument();
-    expect(screen.queryByText('✈️')).not.toBeInTheDocument();
     expect(
-      screen.queryByText('還沒有旅程，點擊「新增旅程」開始規劃吧！'),
+      screen.queryByText('還沒有旅程，按「新增旅程」開始規劃'),
     ).not.toBeInTheDocument();
   });
 
   it('shows the empty state when not loading and there are no trips', () => {
     renderTripList();
 
-    expect(screen.getByText('✈️')).toBeInTheDocument();
     expect(
-      screen.getByText('還沒有旅程，點擊「新增旅程」開始規劃吧！'),
+      screen.getByText('還沒有旅程，按「新增旅程」開始規劃'),
     ).toBeInTheDocument();
     expect(screen.queryByText('載入中…')).not.toBeInTheDocument();
   });
@@ -76,7 +74,7 @@ describe('TripList', () => {
         screen.getByText('載入旅程列表失敗，請稍後再試'),
       ).toBeInTheDocument();
       expect(
-        screen.queryByText('還沒有旅程，點擊「新增旅程」開始規劃吧！'),
+        screen.queryByText('還沒有旅程，按「新增旅程」開始規劃'),
       ).not.toBeInTheDocument();
       await userEvent
         .setup()

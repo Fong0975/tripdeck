@@ -19,7 +19,7 @@ interface Props {
  */
 export default function TripTabs({ activeTab, onSelect }: Props) {
   return (
-    <div className='border-b border-border bg-background'>
+    <div className='border-b border-border bg-background short:shrink-0 short:border-b-0 short:bg-transparent short:pt-[calc(0.375rem+env(safe-area-inset-top,0px))]'>
       <div className='mx-auto flex max-w-7xl px-4'>
         {TABS.map(tab => (
           <button

@@ -8,6 +8,23 @@
  */
 @custom-variant can-hover (@media (hover: hover));
 
+/*
+ * `compact`: the collapsed page header, for narrow phones and for any screen
+ * below `lg` that is too short to spare a second row (phones held sideways).
+ * `short`: only the latter, where space is traded from height to width. It is
+ * declared last so that it wins over `compact`.
+ */
+@custom-variant compact {
+  @media (width < 40rem), (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @media (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -25,16 +42,17 @@
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
 
+  /*
+   * Text-only overrides: in dark mode a shade readable as text is too light to
+   * carry white button labels, so `text-*` and `bg-*` use different values.
+   */
+  --text-color-primary: hsl(var(--primary-text));
+  --text-color-destructive: hsl(var(--destructive-text));
+
   --animate-fade-in: fadeIn 0.3s ease-in-out;
   --animate-slide-up: slideUp 0.3s ease-out;
-  --animate-shimmer: shimmer 2s linear infinite;
 }
 
-/*
- * Keyframes live outside @theme on purpose: Tailwind only emits theme
- * keyframes referenced by a used `animate-*` utility, but `.shimmer-text`
- * references `shimmer` directly.
- */
 @keyframes fadeIn {
   0% {
     opacity: 0;
@@ -55,35 +73,30 @@
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 @layer base {
   :root {
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 213 60% 12%;
     --card: 213 30% 98%;
     --card-foreground: 213 60% 12%;
     --border: 213 30% 88%;
     --muted: 213 25% 94%;
-    --muted-foreground: 213 20% 48%;
+    --muted-foreground: 213 20% 42%;
     --primary: 213 95% 24%;
+    --primary-text: 213 95% 24%;
     --primary-foreground: 0 0% 100%;
     --accent: 213 40% 92%;
     --accent-foreground: 213 60% 12%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
+    --destructive-text: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
     --warning: 32 95% 40%;
     --warning-foreground: 0 0% 100%;
   }
 
   .dark {
+    color-scheme: dark;
     --background: 220 12% 7%;
     --foreground: 213 15% 92%;
     --card: 220 12% 11%;
@@ -91,11 +104,13 @@
     --border: 220 12% 18%;
     --muted: 220 12% 15%;
     --muted-foreground: 213 10% 58%;
-    --primary: 213 80% 52%;
+    --primary: 213 80% 48%;
+    --primary-text: 213 80% 64%;
     --primary-foreground: 0 0% 100%;
     --accent: 220 12% 15%;
     --accent-foreground: 213 15% 92%;
     --destructive: 0 63% 51%;
+    --destructive-text: 0 80% 68%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 220 12% 7%;
@@ -120,34 +135,20 @@
   }
 }
 
-@utility shimmer-text {
-  background: linear-gradient(
-    90deg,
-    hsl(var(--foreground)) 0%,
-    hsl(var(--primary)) 40%,
-    hsl(213 80% 60%) 60%,
-    hsl(var(--foreground)) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer 3s linear infinite;
-}
-
-@utility card-hover {
-  @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
-}
-
 @utility glass {
   backdrop-filter: blur(12px);
   background-color: hsl(var(--card) / 0.8);
 }
 
-/* Date/time input picker icon in dark mode */
-.dark input[type='date']::-webkit-calendar-picker-indicator,
-.dark input[type='time']::-webkit-calendar-picker-indicator {
-  filter: invert(1);
+/* The spinner stays, as it is the only sign that work is in progress. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom scrollbar */

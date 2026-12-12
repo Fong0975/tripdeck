@@ -28,6 +28,21 @@ describe('OccasionEditList', () => {
     expect(screen.getByDisplayValue('Occasion 2')).toBeInTheDocument();
   });
 
+  it('names every occasion input', () => {
+    render(
+      <OccasionEditList
+        occasions={makeOccasions(2)}
+        onUpdateName={vi.fn()}
+        onRemove={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole('textbox', { name: '時機名稱' })).toHaveLength(
+      2,
+    );
+  });
+
   it('calls onUpdateName with the occasion id when its name changes', () => {
     const onUpdateName = vi.fn();
     render(

@@ -126,6 +126,7 @@ describe('EditDayNoteModal', () => {
     expect(screen.getByAltText('Cover')).toBeInTheDocument();
 
     await user.click(screen.getByTitle('刪除圖片'));
+    await user.click(screen.getByRole('button', { name: '刪除' }));
 
     await waitFor(() => expect(deleteDayImage).toHaveBeenCalledWith(1, 10, 1));
     expect(screen.queryByAltText('Cover')).not.toBeInTheDocument();
@@ -189,5 +190,22 @@ describe('EditDayNoteModal', () => {
     await user.click(screen.getByText('取消'));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { role: 'group', name: '地區' },
+    { role: 'textbox', name: '備註' },
+    { role: 'group', name: '圖片' },
+  ])('exposes the $role named "$name"', ({ role, name }) => {
+    render(
+      <EditDayNoteModal
+        tripId={1}
+        day={day}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole(role, { name })).toBeInTheDocument();
   });
 });

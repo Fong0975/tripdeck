@@ -7,7 +7,6 @@ import ImportExportModal from '@/components/ImportExportModal';
 import Navbar from '@/components/Navbar';
 import type { Trip } from '@/types';
 
-import HeroSection from './HeroSection';
 import TripList from './TripList';
 import { useHomeData } from './useHomeData';
 
@@ -29,7 +28,6 @@ export default function Home() {
   return (
     <div className='min-h-screen bg-background'>
       <Navbar onImportExport={() => setShowImportExportModal(true)} />
-      <HeroSection />
       <TripList
         trips={trips}
         loading={loading}

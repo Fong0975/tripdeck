@@ -2,6 +2,8 @@ import { FIELD_LIMITS } from '@tripdeck/shared';
 import { Plus, Trash2 } from 'lucide-react';
 import type { RefObject } from 'react';
 
+import Button from '@/components/ui/Button';
+
 import EditableItemRow from '../../shared/EditableItemRow';
 import type { MoveTargetCategory } from '../../shared/MoveItemDialog';
 import SortableList from '../../shared/SortableList';
@@ -73,15 +75,15 @@ export default function CategoryEditPane({
           className='min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-base font-semibold text-foreground focus:border-primary focus:outline-hidden'
           placeholder='分類名稱'
         />
-        <button
-          type='button'
+        <Button
+          variant='destructive-outline'
           onClick={() => onRemove(category.id)}
-          className='flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive'
+          className='shrink-0'
           aria-label='刪除分類'
         >
           <Trash2 size={15} />
           刪除分類
-        </button>
+        </Button>
       </div>
 
       <div
@@ -121,14 +123,14 @@ export default function CategoryEditPane({
             ))}
           </SortableList>
 
-          <button
-            type='button'
+          <Button
+            variant='dashed'
             onClick={() => onAddItem(category.id)}
-            className='flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary'
+            className='w-full'
           >
             <Plus size={15} />
             新增項目
-          </button>
+          </Button>
         </div>
       </div>
       {moveDialog}

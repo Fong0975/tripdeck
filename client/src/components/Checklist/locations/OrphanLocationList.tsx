@@ -1,5 +1,7 @@
 import type { OrphanLocation } from '@tripdeck/shared';
 
+import Button from '@/components/ui/Button';
+
 interface Props {
   orphans: readonly OrphanLocation[];
   /** Re-creates the label with the same name; resolves to whether it succeeded. */
@@ -35,14 +37,15 @@ export default function OrphanLocationList({ orphans, onRestore }: Props) {
             <span className='shrink-0 text-xs text-muted-foreground'>
               {orphan.trip_count} 個旅程使用
             </span>
-            <button
-              type='button'
+            <Button
+              variant='secondary'
+              size='sm'
               aria-label={`加回 ${orphan.name}`}
               onClick={() => void onRestore(orphan.name)}
-              className='shrink-0 rounded-lg border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-accent'
+              className='shrink-0 pointer-coarse:-my-2'
             >
               加回
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

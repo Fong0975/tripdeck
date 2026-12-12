@@ -30,7 +30,7 @@ export default function ExportOptionsModal({ onClose, onConfirm }: Props) {
   };
 
   return (
-    <Modal title='匯出設定' onClose={onClose} scrollable>
+    <Modal title='匯出設定' onClose={onClose}>
       <form onSubmit={handleSubmit} className='space-y-4'>
         <TimelineOptionsSection
           value={options.timeline}

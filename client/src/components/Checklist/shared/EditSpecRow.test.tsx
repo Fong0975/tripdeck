@@ -24,6 +24,21 @@ describe('EditSpecRow', () => {
     expect(screen.getByDisplayValue('Spec A')).toBeInTheDocument();
   });
 
+  it('names the spec name input', () => {
+    render(
+      <EditSpecRow
+        spec={makeSpec()}
+        index={0}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: '規格名稱' })).toHaveValue(
+      'Spec A',
+    );
+  });
+
   it('calls onUpdate with the new name when the name input changes', async () => {
     const onUpdate = vi.fn();
     const user = userEvent.setup();

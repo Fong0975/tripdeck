@@ -5,6 +5,7 @@ import { type HTMLAttributes, useState } from 'react';
 
 import ImageLightbox from '@/components/ImageLightbox';
 import ImageStrip from '@/components/ImageStrip';
+import IconButton from '@/components/ui/IconButton';
 import type { Trip } from '@/types';
 import { getTripTotalDays } from '@/utils/date';
 
@@ -81,14 +82,13 @@ export default function TripHeaderSummary({
           </div>
         </div>
 
-        <button
+        <IconButton
+          label='編輯旅程資訊'
           onClick={onEdit}
-          className='flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-sm:hidden'
-          aria-label='編輯旅程資訊'
-          title='編輯旅程資訊'
+          className='pointer-coarse:-my-0.5 compact:hidden'
         >
           <Pencil size={18} />
-        </button>
+        </IconButton>
       </div>
 
       <div

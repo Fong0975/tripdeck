@@ -1,3 +1,4 @@
+import Button from './Button';
 import StatusMessage from './StatusMessage';
 
 interface Props {
@@ -23,12 +24,7 @@ export default function RetryableError({
       className={`flex flex-col items-center justify-center gap-4 ${className}`}
     >
       <StatusMessage variant='error'>{message}</StatusMessage>
-      <button
-        onClick={onRetry}
-        className='rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-95'
-      >
-        重試
-      </button>
+      <Button onClick={onRetry}>重試</Button>
     </div>
   );
 }

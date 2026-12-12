@@ -1,7 +1,7 @@
 import type { UpdateDayBody } from '@tripdeck/shared';
 import { useState } from 'react';
 
-import { LABEL_CLS, TEXTAREA_CLS } from '@/components/ui/formStyles';
+import { TEXTAREA_CLS } from '@/components/ui/formStyles';
 import { useEntityImages } from '@/hooks/useEntityImages';
 import { useSubmitting } from '@/hooks/useSubmitting';
 import type { DayPlan } from '@/types';
@@ -9,6 +9,8 @@ import { deleteDayImage, uploadDayImage } from '@/utils/storage';
 
 import ImageUploadSection from './ImageUploadSection';
 import LocationEditor from './LocationEditor';
+import FieldGroup from './ui/FieldGroup';
+import FormField from './ui/FormField';
 import Modal from './ui/Modal';
 import ModalFooterActions from './ui/ModalFooterActions';
 
@@ -52,32 +54,32 @@ export default function EditDayNoteModal({
   };
 
   return (
-    <Modal title={`第 ${day.day} 天設定`} onClose={onClose} scrollable>
+    <Modal title={`第 ${day.day} 天設定`} onClose={onClose}>
       <form onSubmit={handleSubmit} className='space-y-4'>
-        <div>
-          <span className={LABEL_CLS}>地區</span>
+        <FieldGroup label='地區'>
           <LocationEditor names={locations} onChange={setLocations} />
-        </div>
+        </FieldGroup>
 
-        <div>
-          <label className={LABEL_CLS}>備註</label>
-          <textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder='這天的備註...'
-            rows={4}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <FormField label='備註'>
+          {id => (
+            <textarea
+              id={id}
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder='這天的備註...'
+              rows={4}
+              className={TEXTAREA_CLS}
+            />
+          )}
+        </FormField>
 
-        <div>
-          <label className={LABEL_CLS}>圖片</label>
+        <FieldGroup label='圖片'>
           <ImageUploadSection
             images={images}
             onUpload={handleUploadImage}
             onDelete={handleDeleteImage}
           />
-        </div>
+        </FieldGroup>
 
         <ModalFooterActions onCancel={onClose} submitting={submitting} />
       </form>

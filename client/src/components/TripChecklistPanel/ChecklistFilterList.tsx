@@ -1,3 +1,5 @@
+import Checkbox from '@/components/ui/Checkbox';
+
 import {
   groupState,
   isHidden,
@@ -39,9 +41,8 @@ export default function ChecklistFilterList({
         const state = groupState(hidden, group);
         return (
           <div key={group.key} role='group' aria-label={group.label}>
-            <label className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-foreground hover:bg-accent'>
-              <input
-                type='checkbox'
+            <label className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-foreground hover:bg-accent pointer-coarse:min-h-10'>
+              <Checkbox
                 aria-label={`${group.label}（全部項目）`}
                 checked={state === 'all'}
                 ref={element => {
@@ -50,20 +51,17 @@ export default function ChecklistFilterList({
                   }
                 }}
                 onChange={() => onToggleGroup(group)}
-                className='size-4 accent-primary'
               />
               {group.label}
             </label>
             {group.items.map(item => (
               <label
                 key={item.id}
-                className='flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-7 text-sm text-foreground hover:bg-accent'
+                className='flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-7 text-sm text-foreground hover:bg-accent pointer-coarse:min-h-10'
               >
-                <input
-                  type='checkbox'
+                <Checkbox
                   checked={!isHidden(hidden, group.key, item.id)}
                   onChange={() => onToggleItem(group.key, item.id)}
-                  className='size-4 accent-primary'
                 />
                 {item.name}
               </label>

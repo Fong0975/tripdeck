@@ -86,6 +86,7 @@ describe('EditTripModal', () => {
     expect(screen.getByAltText('Cover')).toBeInTheDocument();
 
     await user.click(screen.getByTitle('刪除圖片'));
+    await user.click(screen.getByRole('button', { name: '刪除' }));
 
     await waitFor(() => expect(deleteTripImage).toHaveBeenCalledWith(5, 1));
     expect(screen.queryByAltText('Cover')).not.toBeInTheDocument();

@@ -1,11 +1,12 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { imageUrl } from '@/api/images';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/components/ui/toast';
 import type { UploadedImage } from '@/types';
 
 import ImageLightbox from './ImageLightbox';
+import ImageTile from './ImageTile';
 import PendingImageForm from './PendingImageForm';
 
 interface Props {
@@ -16,8 +17,8 @@ interface Props {
 
 /**
  * Image editor for an entity that already exists on the server: shows its
- * uploaded images (with a lightbox and per-image delete) and uploads new ones
- * immediately through `onUpload`.
+ * uploaded images (with a lightbox and a confirmed per-image delete) and
+ * uploads new ones immediately through `onUpload`.
  */
 export default function ImageUploadSection({
   images,
@@ -26,6 +27,9 @@ export default function ImageUploadSection({
 }: Props) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UploadedImage | null>(
+    null,
+  );
 
   const handleUpload = async (file: File, title: string) => {
     try {
@@ -55,35 +59,15 @@ export default function ImageUploadSection({
       {images.length > 0 && (
         <div className='grid grid-cols-2 gap-2'>
           {images.map((img, idx) => (
-            <div
+            <ImageTile
               key={img.id}
-              className='group relative overflow-hidden rounded-lg border border-border'
-            >
-              <img
-                src={imageUrl(img.filename)}
-                alt={img.title}
-                onClick={() => setLightboxIndex(idx)}
-                className='h-24 w-full cursor-zoom-in object-cover'
-              />
-              <div
-                onClick={() => setLightboxIndex(idx)}
-                className='absolute inset-0 flex cursor-zoom-in flex-col justify-end bg-linear-to-t from-black/60 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100'
-              >
-                <p className='truncate text-xs font-medium text-white'>
-                  {img.title}
-                </p>
-              </div>
-              <button
-                type='button'
-                tabIndex={-1}
-                onClick={() => handleDelete(img.id)}
-                disabled={deletingId === img.id}
-                className='absolute top-1 right-1 rounded-md bg-black/50 p-1 text-white transition-opacity group-hover:opacity-100 hover:bg-destructive disabled:opacity-50 can-hover:opacity-0'
-                title='刪除圖片'
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
+              src={imageUrl(img.filename)}
+              title={img.title}
+              removeLabel='刪除圖片'
+              removeDisabled={deletingId === img.id}
+              onRemove={() => setPendingDelete(img)}
+              onOpen={() => setLightboxIndex(idx)}
+            />
           ))}
         </div>
       )}
@@ -93,6 +77,19 @@ export default function ImageUploadSection({
         busyLabel='上傳中...'
         onConfirm={handleUpload}
       />
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`確定要刪除「${pendingDelete.title}」嗎？`}
+          message='刪除後將無法復原。'
+          confirmLabel='刪除'
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            setPendingDelete(null);
+            void handleDelete(pendingDelete.id);
+          }}
+        />
+      )}
 
       {lightboxIndex !== null && (
         <ImageLightbox

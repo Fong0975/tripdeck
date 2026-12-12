@@ -201,7 +201,7 @@ describe('TripHeaderSummary', () => {
   it('hides the edit button on small screens (it moves into the menu)', () => {
     renderSummary();
 
-    expect(screen.getByLabelText('編輯旅程資訊')).toHaveClass('max-sm:hidden');
+    expect(screen.getByLabelText('編輯旅程資訊')).toHaveClass('compact:hidden');
   });
 
   it('calls onEdit when the edit button is clicked', async () => {

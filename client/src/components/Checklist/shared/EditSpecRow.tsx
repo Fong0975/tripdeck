@@ -1,6 +1,8 @@
 import { FIELD_LIMITS } from '@tripdeck/shared';
 import { Trash2 } from 'lucide-react';
 
+import IconButton from '@/components/ui/IconButton';
+
 import LocationPicker from './LocationPicker';
 import type { EditSpec } from './types';
 
@@ -27,8 +29,9 @@ export default function EditSpecRow({
         maxLength={FIELD_LIMITS.name}
         onFocus={e => e.target.select()}
         onChange={e => onUpdate({ name: e.target.value })}
+        aria-label='規格名稱'
         placeholder='規格名稱'
-        className='min-w-0 flex-1 basis-40 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-hidden'
+        className='min-w-0 flex-1 basis-40 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-hidden pointer-coarse:min-h-10'
       />
       <div className='flex items-center gap-2'>
         <LocationPicker
@@ -36,13 +39,9 @@ export default function EditSpecRow({
           onChange={loc => onUpdate({ storage_location: loc })}
         />
       </div>
-      <button
-        onClick={onDelete}
-        className='shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-destructive'
-        aria-label='刪除規格'
-      >
+      <IconButton label='刪除規格' tone='danger' size='xs' onClick={onDelete}>
         <Trash2 size={15} />
-      </button>
+      </IconButton>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
+import Button from '@/components/ui/Button';
 import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
@@ -52,7 +53,7 @@ function connectionKey(fromId: number, toId: number): string {
  * selected day's header (date, notes, map, locations with their weather),
  * and the day's sortable attraction cards with the travel connections
  * between consecutive attractions filling the rest. The day header (title,
- * notes, locations) sticks to the top of the scroll area while the
+ * notes, locations; on one row on short screens) sticks to the top of the scroll area while the
  * day tabs scroll away and return once scrolled back to the top. While a
  * card is being dragged the cards shrink to their titles so the order is
  * easy to compare. Every callback handed to the cards is kept referentially
@@ -128,15 +129,15 @@ export default function DayPlanner({
   const showWeather = isWeatherEnabled && !isPastDate(day.date);
 
   return (
-    <div className='flex min-h-full flex-1 flex-col gap-3 pt-6 lg:pt-0'>
+    <div className='flex min-h-full flex-1 flex-col gap-3 pt-2 lg:pt-0'>
       <DayTabsBar
         days={days}
         selectedIndex={selectedIndex}
         onSelect={onSelectDay}
       />
 
-      <div className='sticky top-0 z-10 bg-background px-1 py-2'>
-        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground'>
+      <div className='sticky top-0 z-10 bg-background px-1 py-2 short:flex short:items-start short:gap-3 short:py-1'>
+        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground short:shrink-0 short:text-lg short:leading-10'>
           第 {day.day} 天
           <span className='text-base font-normal text-muted-foreground'>
             {formatDayDate(day.date, 'M/d (EEE)')}
@@ -200,7 +201,7 @@ export default function DayPlanner({
                   ) : (
                     <div className='my-1 flex items-center gap-2 px-3'>
                       <div className='flex w-6 shrink-0 flex-col items-center'>
-                        <div className='h-4 w-px bg-border' />
+                        <div className='h-4 border-l border-dashed border-muted-foreground/40' />
                       </div>
                       <button
                         onClick={() =>
@@ -210,7 +211,7 @@ export default function DayPlanner({
                             nextAttraction.id,
                           )
                         }
-                        className='py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary'
+                        className='py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary pointer-coarse:-my-1 pointer-coarse:min-h-10'
                       >
                         + 新增移動資訊
                       </button>
@@ -221,13 +222,14 @@ export default function DayPlanner({
           })}
         </SortableContext>
 
-        <button
+        <Button
+          variant='dashed'
           onClick={() => onAddAttraction(selectedIndex)}
-          className='mt-2 flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border py-2 text-sm text-muted-foreground transition-all hover:border-primary/50 hover:bg-primary/5 hover:text-primary'
+          className='mt-2'
         >
           <Plus size={15} />
           新增景點
-        </button>
+        </Button>
       </div>
     </div>
   );

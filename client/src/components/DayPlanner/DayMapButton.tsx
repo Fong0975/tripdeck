@@ -37,7 +37,7 @@ export default function DayMapButton({ availability, onClick }: Props) {
       aria-label={LABEL}
       aria-disabled={exhausted}
       title={exhausted ? exhaustedTooltip(availability.resetAt) : LABEL}
-      className={`flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors ${
+      className={`flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors pointer-coarse:size-10 ${
         exhausted
           ? 'cursor-not-allowed opacity-50'
           : 'hover:bg-accent hover:text-foreground'

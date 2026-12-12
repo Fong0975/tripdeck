@@ -9,6 +9,7 @@ import ClampedTextSection from './ClampedTextSection';
 import ImageLightbox from './ImageLightbox';
 import ImageStrip from './ImageStrip';
 import ConfirmDialog from './ui/ConfirmDialog';
+import IconButton from './ui/IconButton';
 
 /**
  * Outer spacing of the text sections: the gap above their top divider equals
@@ -36,14 +37,15 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
   const hasNotes = !!connection.notes?.trim();
   const hasImages = (connection.images ?? []).length > 0;
   const mode = getTransportModeMeta(connection.transportMode);
+  const ModeIcon = mode.icon;
 
   return (
     <div className='group my-1 flex items-center gap-2 px-3'>
       {/* Vertical line */}
       <div className='flex w-6 shrink-0 flex-col items-center'>
-        <div className='h-3 w-px bg-border' />
+        <div className='h-3 border-l border-dashed border-muted-foreground/40' />
         <div className='size-1.5 rounded-full bg-primary/50' />
-        <div className='h-3 w-px bg-border' />
+        <div className='h-3 border-l border-dashed border-muted-foreground/40' />
       </div>
 
       {/* Connection info */}
@@ -53,7 +55,11 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
       >
         <div className='flex items-center justify-between gap-2'>
           <span className='flex flex-wrap items-baseline gap-x-1'>
-            <span>{mode.icon}</span>
+            <ModeIcon
+              size={14}
+              aria-hidden
+              className='self-center text-muted-foreground'
+            />
             <span className='text-muted-foreground'>{mode.label}</span>
             {durationDisplay && (
               <span className="text-xs text-muted-foreground before:content-['('] after:content-[')']">
@@ -61,19 +67,30 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
               </span>
             )}
           </span>
-          <div className='flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
-            <Pencil size={12} className='text-muted-foreground' />
-            <button
-              type='button'
+          <div className='flex shrink-0 items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'>
+            <IconButton
+              label='編輯交通方式'
+              size='xs'
+              onClick={e => {
+                e.stopPropagation();
+                onEdit(connection);
+              }}
+              className='-my-0.5 pointer-coarse:-my-2.5'
+            >
+              <Pencil size={12} />
+            </IconButton>
+            <IconButton
+              label='刪除'
+              tone='danger'
+              size='xs'
               onClick={e => {
                 e.stopPropagation();
                 setShowDeleteConfirm(true);
               }}
-              className='rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-destructive'
-              title='刪除'
+              className='-my-0.5 pointer-coarse:-my-2.5'
             >
               <Trash2 size={12} />
-            </button>
+            </IconButton>
           </div>
         </div>
 

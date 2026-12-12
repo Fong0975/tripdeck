@@ -24,7 +24,7 @@ export default function ViewModeToggle({ value, onChange }: Props) {
           type='button'
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`rounded-md px-3 py-1 text-sm transition-colors ${
+          className={`rounded-md px-3 py-1 text-sm transition-colors pointer-coarse:min-h-10 ${
             value === option.value
               ? 'bg-background font-medium text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'

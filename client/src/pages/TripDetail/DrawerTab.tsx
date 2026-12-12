@@ -24,8 +24,9 @@ interface Props {
 }
 
 /**
- * The tab on the right edge of a {@link PlannerDrawer}. Its touch area is a
- * transparent strip that lets touches through around the visible button.
+ * A vertical tab of the large-screen planner, opening or resizing a side
+ * panel. Its touch area is a transparent strip that lets touches through
+ * around the visible button.
  */
 export default function DrawerTab({
   label,
@@ -49,9 +50,11 @@ export default function DrawerTab({
         aria-expanded={expanded}
         aria-controls={controlsId}
         aria-label={ariaLabel ?? (expanded ? `收合${label}` : `展開${label}`)}
-        className={`${DRAWER_TAB_BUTTON_CLASS} ${
-          selected ? DRAWER_TAB_TONE.selected : DRAWER_TAB_TONE.idle
-        }`}
+        // The expanded tab sits against the clipped right edge, so the wider
+        // touch size has to grow leftwards.
+        className={`${DRAWER_TAB_BUTTON_CLASS} pointer-coarse:min-w-10 ${
+          expanded ? 'pointer-coarse:-ml-1' : ''
+        } ${selected ? DRAWER_TAB_TONE.selected : DRAWER_TAB_TONE.idle}`}
       >
         {showChevrons && <Chevrons size={18} />}
         <VerticalLabel>{label}</VerticalLabel>

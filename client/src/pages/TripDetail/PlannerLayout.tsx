@@ -18,6 +18,7 @@ import type { Attraction, TripContent } from '@/types';
 import { tabFirstCollisionDetection } from './collisionDetection';
 import DesktopTimelinePanel from './DesktopTimelinePanel';
 import DrawerTab from './DrawerTab';
+import PlannerBottomBar from './PlannerBottomBar';
 import PlannerDrawer from './PlannerDrawer';
 import type { BoardCallbacks } from './useBoardHandlers';
 import { useDropHighlight } from './useDropHighlight';
@@ -65,7 +66,7 @@ interface Props extends BoardCallbacks {
  * between the lists.
  *
  * On large screens the unscheduled list is a bordered column flush with the
- * left edge, with its tab ("未排程景點") and the timeline's tab one under the
+ * left edge, with its tab ("景點") and the timeline's tab one under the
  * other on its right edge; the itinerary fills the rest. Clicking the
  * timeline tab swaps the timeline into the unscheduled column (same width,
  * scrolling both ways); clicking it again expands the timeline into a drawer
@@ -74,8 +75,8 @@ interface Props extends BoardCallbacks {
  * brings the list back.
  *
  * On small screens only the day itinerary is shown and both panels are
- * drawers hidden past the left edge, their tabs showing one under the other;
- * opening one closes the other. The unscheduled tab is also a drop target
+ * drawers hidden past the left edge, opened from a bar at the bottom;
+ * opening one closes the other. The unscheduled button is also a drop target
  * for sending a card back. Starting to drag a card closes the panels so the
  * target day is reachable. While collapsed the unscheduled drawer no longer
  * accepts drops: its droppables were measured while it was open and would
@@ -178,18 +179,6 @@ export default function PlannerLayout({
           }
           columnFromLg
           panelClassName={`flex flex-col overflow-y-auto ${timelineOpen ? 'lg:hidden' : ''} ${dropHighlighted ? 'max-lg:ring-1 max-lg:ring-primary max-lg:ring-inset' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:shadow-none ${dropHighlighted ? 'lg:border-primary lg:bg-primary/5' : 'lg:border-border lg:bg-card'}`}
-          tab={
-            !isDesktop && (
-              <UnscheduledTab
-                count={content.unscheduledAttractions.length}
-                controlsId={UNSCHEDULED_PANEL_ID}
-                expanded={unscheduledOpen}
-                onToggle={toggleUnscheduled}
-                dropDisabled={unscheduledOpen}
-                className='mt-10 h-44 self-start'
-              />
-            )
-          }
         >
           <UnscheduledPanel
             attractions={content.unscheduledAttractions}
@@ -227,22 +216,17 @@ export default function PlannerLayout({
             <UnscheduledTab
               count={content.unscheduledAttractions.length}
               controlsId={UNSCHEDULED_PANEL_ID}
-              expanded={false}
               onToggle={toggleUnscheduled}
-              dropDisabled={false}
               highlighted={dropHighlighted && !timelineOpen}
               alwaysOpen={!timelineOpen}
-              showChevrons={false}
               className='h-auto'
             />
             {!timelineOverlay && (
               <DrawerTab
-                label='行程時間軸'
+                label='時間軸'
                 controlsId={TIMELINE_PANEL_ID}
                 expanded={false}
-                ariaLabel={
-                  timelineInColumn ? '全螢幕展開行程時間軸' : undefined
-                }
+                ariaLabel={timelineInColumn ? '全螢幕展開時間軸' : undefined}
                 selected={timelineOpen}
                 showChevrons={timelineInColumn}
                 onToggle={toggleTimeline}
@@ -259,7 +243,7 @@ export default function PlannerLayout({
             full={timelineOverlay}
             tab={
               <DrawerTab
-                label='行程時間軸'
+                label='時間軸'
                 controlsId={TIMELINE_PANEL_ID}
                 expanded
                 selected
@@ -276,19 +260,22 @@ export default function PlannerLayout({
             open={timelineOpen}
             inert={!timelineOpen}
             panelClassName='flex flex-col overflow-hidden'
-            tab={
-              <DrawerTab
-                label='行程時間軸'
-                controlsId={TIMELINE_PANEL_ID}
-                expanded={timelineOpen}
-                selected={timelineOpen}
-                onToggle={toggleTimeline}
-                className='mt-56 h-auto self-start'
-              />
-            }
           >
             <TripTimeline days={content.days} />
           </PlannerDrawer>
+        )}
+
+        {!isDesktop && (
+          <PlannerBottomBar
+            unscheduledCount={content.unscheduledAttractions.length}
+            unscheduledPanelId={UNSCHEDULED_PANEL_ID}
+            timelinePanelId={TIMELINE_PANEL_ID}
+            unscheduledOpen={unscheduledOpen}
+            timelineOpen={timelineOpen}
+            highlighted={dropHighlighted}
+            onToggleUnscheduled={toggleUnscheduled}
+            onToggleTimeline={toggleTimeline}
+          />
         )}
       </div>
 

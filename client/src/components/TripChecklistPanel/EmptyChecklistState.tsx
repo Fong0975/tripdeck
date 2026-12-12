@@ -1,4 +1,6 @@
-import { Loader2, Plus, RefreshCw } from 'lucide-react';
+import { Loader2, Luggage, Plus, RefreshCw } from 'lucide-react';
+
+import Button from '@/components/ui/Button';
 
 interface Props {
   syncing: boolean;
@@ -19,31 +21,33 @@ export default function EmptyChecklistState({
   return (
     <div className='flex flex-1 items-center justify-center py-24 text-center'>
       <div>
-        <p className='mb-2 text-4xl'>🧳</p>
+        <Luggage
+          size={40}
+          strokeWidth={1.5}
+          aria-hidden
+          className='mx-auto mb-3 text-muted-foreground'
+        />
         <p className='mb-4 text-sm text-muted-foreground'>
           此行程尚無行李清單，可從範本同步，或自行建立。
         </p>
         <div className='flex items-center justify-center gap-2'>
-          <button
-            onClick={onSyncTemplate}
-            disabled={syncing}
-            className='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60'
-          >
+          <Button size='sm' onClick={onSyncTemplate} disabled={syncing}>
             {syncing ? (
               <Loader2 size={12} className='animate-spin' />
             ) : (
               <RefreshCw size={12} />
             )}
             {syncing ? '同步中…' : '從範本同步'}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant='dashed'
+            size='sm'
             onClick={onEdit}
             disabled={syncing}
-            className='inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-60'
           >
             <Plus size={12} />
             編輯清單
-          </button>
+          </Button>
         </div>
       </div>
     </div>

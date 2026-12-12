@@ -33,7 +33,7 @@ export default function ClampedTextSection({
     <div className={className}>
       <hr className='mb-3 border-border' />
       {label && (
-        <p className='mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>
+        <p className='mb-1 text-xs font-medium text-muted-foreground'>
           {label}
         </p>
       )}
@@ -53,7 +53,7 @@ export default function ClampedTextSection({
             e.stopPropagation();
             toggle();
           }}
-          className='mt-0.5 text-sm text-primary/60 transition-colors hover:text-primary'
+          className='mt-0.5 text-sm text-primary transition-colors hover:underline pointer-coarse:min-h-10'
         >
           {expanded ? '收起' : '展開'}
         </button>

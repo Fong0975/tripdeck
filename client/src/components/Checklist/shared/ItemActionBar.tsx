@@ -1,5 +1,7 @@
 import { ArrowRightLeft, Trash2 } from 'lucide-react';
 
+import IconButton from '@/components/ui/IconButton';
+
 interface Props {
   onMove?: () => void;
   /** Disables the move button, e.g. for unsaved items or a single category. */
@@ -16,26 +18,26 @@ export default function ItemActionBar({
   return (
     <div className='mt-3 flex items-center justify-end gap-1 border-t border-border pt-2'>
       {onMove && (
-        <button
-          type='button'
+        <IconButton
+          label='移動項目到其他分類'
+          title='移動到其他分類'
+          size='sm'
           onClick={onMove}
           disabled={moveDisabled}
-          className='rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground'
-          aria-label='移動項目到其他分類'
-          title='移動到其他分類'
+          className='pointer-coarse:-my-2'
         >
           <ArrowRightLeft size={16} />
-        </button>
+        </IconButton>
       )}
-      <button
-        type='button'
+      <IconButton
+        label='刪除項目'
+        tone='danger'
+        size='sm'
         onClick={onDelete}
-        className='rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive'
-        aria-label='刪除項目'
-        title='刪除項目'
+        className='pointer-coarse:-my-2'
       >
         <Trash2 size={16} />
-      </button>
+      </IconButton>
     </div>
   );
 }

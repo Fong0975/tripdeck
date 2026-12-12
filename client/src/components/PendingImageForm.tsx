@@ -2,7 +2,9 @@ import { FIELD_LIMITS } from '@tripdeck/shared';
 import { ImagePlus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import Button from '@/components/ui/Button';
 import { INPUT_CLS } from '@/components/ui/formStyles';
+import IconButton from '@/components/ui/IconButton';
 import { showToast } from '@/components/ui/toast';
 import { useObjectUrls } from '@/hooks/useObjectUrls';
 import { useSubmitting } from '@/hooks/useSubmitting';
@@ -115,14 +117,15 @@ export default function PendingImageForm({
                 alt='預覽'
                 className='h-32 w-full rounded-lg object-cover'
               />
-              <button
-                type='button'
-                tabIndex={-1}
+              <IconButton
+                label='取消選擇圖片'
+                tone='overlay'
+                size='xs'
                 onClick={handleCancel}
-                className='absolute top-1 right-1 rounded-md bg-black/50 p-1 text-white hover:bg-black/70'
+                className='absolute top-1 right-1'
               >
                 <X size={12} />
-              </button>
+              </IconButton>
             </div>
           )}
           <input
@@ -132,28 +135,28 @@ export default function PendingImageForm({
               setError('');
             }}
             placeholder='圖片標題（必填）'
+            aria-label='圖片標題'
             maxLength={FIELD_LIMITS.name}
             className={`${INPUT_CLS} text-sm`}
           />
           {error && <p className='text-xs text-destructive'>{error}</p>}
-          <button
-            type='button'
+          <Button
             onClick={handleConfirm}
             disabled={submitting}
-            className='w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50'
+            className='w-full'
           >
             {submitting && busyLabel ? busyLabel : confirmLabel}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
-          type='button'
+        <Button
+          variant='dashed'
           onClick={() => fileInputRef.current?.click()}
-          className='flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary'
+          className='w-full'
         >
           <ImagePlus size={16} />
           新增圖片
-        </button>
+        </Button>
       )}
       <input
         ref={fileInputRef}

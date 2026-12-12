@@ -36,7 +36,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
   };
 
   return (
-    <div className='mt-1.5'>
+    <div className='mt-1.5 short:mt-0 short:min-w-0 short:flex-1'>
       <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 overflow-x-clip'>
         {actions}
         {children && (
@@ -48,7 +48,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
         {hasSummary && (
           <div
             {...hoverHandlers}
-            className='relative flex items-center gap-1.5 text-xs text-muted-foreground'
+            className='relative flex items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:min-h-10'
           >
             <LeadingDivider />
             {hasNotes && <FileText size={12} aria-label='含備註文字' />}

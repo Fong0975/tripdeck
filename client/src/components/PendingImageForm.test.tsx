@@ -135,13 +135,19 @@ describe('PendingImageForm', () => {
     const user = setupUser();
     renderWithPendingFile({ onCancel });
 
-    // The preview's clear button has no accessible name; it is the first
-    // button, ahead of the text-identifiable confirm button.
-    await user.click(screen.getAllByRole('button')[0]);
+    await user.click(screen.getByRole('button', { name: '取消選擇圖片' }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(screen.getByText('新增圖片')).toBeInTheDocument();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+  });
+
+  it('names the title input', () => {
+    renderWithPendingFile();
+
+    expect(
+      screen.getByRole('textbox', { name: '圖片標題' }),
+    ).toBeInTheDocument();
   });
 
   it('revokes the pending preview URL on unmount', () => {

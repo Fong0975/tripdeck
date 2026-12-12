@@ -23,7 +23,7 @@ export default function AttractionReferenceLinks({
             target='_blank'
             rel='noopener noreferrer'
             onClick={e => e.stopPropagation()}
-            className='flex items-start gap-2 text-sm text-primary hover:underline'
+            className='flex items-start gap-2 text-sm text-primary hover:underline pointer-coarse:py-2.5'
           >
             <ExternalLink size={14} className='mt-[3px] shrink-0' />
             <span>{site.title || site.url}</span>

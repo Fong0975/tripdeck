@@ -3,6 +3,7 @@ import { ChevronDown, Package } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import AnchoredPopover from '@/components/ui/AnchoredPopover';
+import Checkbox from '@/components/ui/Checkbox';
 
 import { useLocationLabelSet } from '../locations/LocationLabelsContext';
 
@@ -41,7 +42,7 @@ export default function LocationPicker({ value, onChange }: Props) {
         aria-haspopup='true'
         aria-expanded={open}
         onClick={() => setOpen(current => !current)}
-        className='flex min-h-8 flex-wrap items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-sm transition-colors hover:border-primary'
+        className='flex min-h-8 flex-wrap items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-sm transition-colors hover:border-primary pointer-coarse:min-h-10'
       >
         {selected.length === 0 ? (
           <span className='text-muted-foreground'>選擇存放位置</span>
@@ -75,15 +76,13 @@ export default function LocationPicker({ value, onChange }: Props) {
             options.map(option => (
               <label
                 key={option}
-                className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent'
+                className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent pointer-coarse:min-h-10'
               >
-                <input
-                  type='checkbox'
+                <Checkbox
                   checked={selected.includes(option)}
                   onChange={() =>
                     onChange(toggleStorageOption(value, option, names))
                   }
-                  className='size-4 accent-primary'
                 />
                 {deleted.includes(option) ? `${option}（已刪除）` : option}
               </label>

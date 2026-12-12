@@ -1,8 +1,8 @@
-import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useObjectUrls } from '@/hooks/useObjectUrls';
 
+import ImageTile from './ImageTile';
 import PendingImageForm from './PendingImageForm';
 
 interface StagedImage {
@@ -56,30 +56,13 @@ export default function StagedImageUploader({ onImagesChange }: Props) {
       {stagedImages.length > 0 && (
         <div className='grid grid-cols-2 gap-2'>
           {stagedImages.map(img => (
-            <div
+            <ImageTile
               key={img.localId}
-              className='group relative overflow-hidden rounded-lg border border-border'
-            >
-              <img
-                src={img.previewUrl}
-                alt={img.title}
-                className='h-24 w-full object-cover'
-              />
-              <div className='absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/60 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100'>
-                <p className='truncate text-xs font-medium text-white'>
-                  {img.title}
-                </p>
-              </div>
-              <button
-                type='button'
-                tabIndex={-1}
-                onClick={() => removeStagedImage(img)}
-                className='absolute top-1 right-1 rounded-md bg-black/50 p-1 text-white transition-opacity group-hover:opacity-100 hover:bg-destructive can-hover:opacity-0'
-                title='移除圖片'
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
+              src={img.previewUrl}
+              title={img.title}
+              removeLabel='移除圖片'
+              onRemove={() => removeStagedImage(img)}
+            />
           ))}
         </div>
       )}

@@ -19,14 +19,24 @@ export function blockTimeLabel(block: TimelineBlock): string {
   return `${formatTimeMinutes(block.start)}–${formatTimeMinutes(block.end)}`;
 }
 
+type TravelBlock = Extract<TimelineBlock, { kind: 'travel' }>;
+
 /**
- * The text of a travel card: transport icon, mode label and duration.
+ * The text of a travel card without its icon: mode label and duration.
  *
  * @param block - A travel block.
  */
-export function travelLabel(
-  block: Extract<TimelineBlock, { kind: 'travel' }>,
-): string {
-  const meta = getTransportModeMeta(block.connection.transportMode);
-  return `${meta.icon} ${meta.label} ${formatDurationMinutes(block.end - block.start)}`;
+export function travelText(block: TravelBlock): string {
+  const { label } = getTransportModeMeta(block.connection.transportMode);
+  return `${label} ${formatDurationMinutes(block.end - block.start)}`;
+}
+
+/**
+ * {@link travelText} led by the transport emoji, for text-only drawing.
+ *
+ * @param block - A travel block.
+ */
+export function travelLabel(block: TravelBlock): string {
+  const { emoji } = getTransportModeMeta(block.connection.transportMode);
+  return `${emoji} ${travelText(block)}`;
 }

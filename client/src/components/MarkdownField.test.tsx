@@ -45,6 +45,24 @@ describe('MarkdownField', () => {
     expect(screen.getByText('尚無內容')).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'edit', tabs: 1, pressed: '編輯' },
+    { name: 'preview', tabs: 2, pressed: '預覽' },
+  ])('selects the $name view from the keyboard', async ({ tabs, pressed }) => {
+    const user = userEvent.setup();
+    render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);
+
+    for (let i = 0; i < tabs; i += 1) {
+      await user.tab();
+    }
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('button', { name: pressed })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('switches back to the edit tab', async () => {
     const user = userEvent.setup();
     render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);
@@ -53,5 +71,17 @@ describe('MarkdownField', () => {
     await user.click(screen.getByText('編輯'));
 
     expect(screen.getByRole('textbox')).toHaveValue('hello');
+  });
+
+  it.each([
+    { view: '編輯', role: 'textbox' },
+    { view: '預覽', role: 'group' },
+  ])('names the $view view with the field label', async ({ view, role }) => {
+    const user = userEvent.setup();
+    render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: view }));
+
+    expect(screen.getByRole(role, { name: 'Notes' })).toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import {
 describe('TRANSPORT_MODE_META', () => {
   it.each(TRANSPORT_MODES)('has an icon and label for "%s"', mode => {
     expect(TRANSPORT_MODE_META[mode].icon).toBeTruthy();
+    expect(TRANSPORT_MODE_META[mode].emoji).toBeTruthy();
     expect(TRANSPORT_MODE_META[mode].label).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
-import { blockTimeLabel, travelLabel } from '@/utils/timeline/blockLabel';
+import { getTransportModeMeta } from '@/constants/transportModes';
+import { blockTimeLabel, travelText } from '@/utils/timeline/blockLabel';
 import {
   LANE_BAR_WIDTH,
   LANE_WIDTH,
@@ -27,6 +28,9 @@ export default function TimelineBlockView({ item, trackWidth }: Props) {
   const cardStyle = { top: cardTop, height: cardHeight, left: trackWidth + 4 };
 
   if (block.kind === 'travel') {
+    const { icon: ModeIcon } = getTransportModeMeta(
+      block.connection.transportMode,
+    );
     return (
       <>
         <div
@@ -36,10 +40,13 @@ export default function TimelineBlockView({ item, trackWidth }: Props) {
         />
         <div
           style={cardStyle}
-          title={`${travelLabel(block)}\n${blockTimeLabel(block)}`}
+          title={`${travelText(block)}\n${blockTimeLabel(block)}`}
           className='absolute right-1 overflow-hidden rounded-md border-l-4 border-foreground/60 bg-foreground/15 px-2 py-1 text-xs text-foreground/80'
         >
-          <p className='truncate'>{travelLabel(block)}</p>
+          <p className='flex items-center gap-1'>
+            <ModeIcon size={12} aria-hidden className='shrink-0' />
+            <span className='truncate'>{travelText(block)}</span>
+          </p>
           <p className='truncate text-foreground/60'>{blockTimeLabel(block)}</p>
         </div>
       </>

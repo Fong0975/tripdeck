@@ -99,12 +99,7 @@ export default function LocationLabelsModal({ onClose }: Props) {
 
   return (
     <>
-      <Modal
-        title='存放位置'
-        onClose={handleClose}
-        maxWidth='max-w-lg'
-        scrollable
-      >
+      <Modal title='存放位置' onClose={handleClose} maxWidth='max-w-lg'>
         {renderBody()}
       </Modal>
       {deleting && (

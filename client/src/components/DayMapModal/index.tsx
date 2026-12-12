@@ -2,6 +2,8 @@ import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import IconButton from '@/components/ui/IconButton';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import { useTripGeo } from '@/hooks/useTripGeo';
 import type { Attraction, DayPlan } from '@/types';
@@ -61,6 +63,7 @@ export default function DayMapModal({
   );
 
   useEscapeToClose(onClose);
+  const panelRef = useDialogFocus<HTMLDivElement>();
 
   const activeDay = days[activeIndex];
   if (!activeDay) {
@@ -79,21 +82,18 @@ export default function DayMapModal({
       />
 
       <div
+        ref={panelRef}
         role='dialog'
         aria-modal='true'
         aria-label='行程地圖'
-        className='relative flex size-full animate-slide-up flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl'
+        tabIndex={-1}
+        className='relative flex size-full animate-slide-up flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl focus:outline-hidden'
       >
         <div className='flex items-center justify-between px-5 pt-4'>
           <h2 className='text-xl font-bold text-foreground'>行程地圖</h2>
-          <button
-            type='button'
-            onClick={onClose}
-            aria-label='關閉地圖'
-            className='rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-          >
+          <IconButton label='關閉地圖' onClick={onClose}>
             <X size={20} />
-          </button>
+          </IconButton>
         </div>
 
         <DayTabs

@@ -3,7 +3,9 @@ import { Plus, Trash2, Wand2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { fetchPageTitle } from '@/api/pageTitle';
-import { INPUT_CLS, LABEL_CLS } from '@/components/ui/formStyles';
+import FieldGroup from '@/components/ui/FieldGroup';
+import { INPUT_CLS } from '@/components/ui/formStyles';
+import IconButton from '@/components/ui/IconButton';
 import type { ReferenceWebsite } from '@/types';
 
 interface Props {
@@ -90,8 +92,7 @@ export default function ReferenceWebsitesEditor({
     onChange(websites.filter((_, i) => i !== idx));
 
   return (
-    <div>
-      <label className={LABEL_CLS}>參考網站</label>
+    <FieldGroup label='參考網站'>
       <div className='space-y-2'>
         {websites.map((site, idx) => (
           <div key={idx} className='flex items-center gap-2'>
@@ -99,18 +100,19 @@ export default function ReferenceWebsitesEditor({
               href={site.url}
               target='_blank'
               rel='noopener noreferrer'
-              className='flex-1 truncate text-sm text-primary hover:underline'
+              className='flex-1 truncate text-sm text-primary hover:underline pointer-coarse:-my-1 pointer-coarse:py-2.5'
             >
               {site.title || site.url}
             </a>
-            <button
-              type='button'
-              tabIndex={-1}
+            <IconButton
+              label={`刪除參考網站「${site.title || site.url}」`}
+              tone='danger'
+              size='xs'
               onClick={() => removeWebsite(idx)}
-              className='p-1 text-muted-foreground transition-colors hover:text-destructive'
+              className='pointer-coarse:-my-1'
             >
               <Trash2 size={14} />
-            </button>
+            </IconButton>
           </div>
         ))}
         <div className='space-y-1.5'>
@@ -120,6 +122,7 @@ export default function ReferenceWebsitesEditor({
               setNewWebsite(prev => ({ ...prev, url: e.target.value }))
             }
             placeholder='https://...'
+            aria-label='參考網站網址'
             className={`${INPUT_CLS} text-sm`}
           />
           <div className='flex gap-2'>
@@ -138,13 +141,14 @@ export default function ReferenceWebsitesEditor({
                 }
               }}
               placeholder='標題 *'
+              aria-label='參考網站標題'
               maxLength={FIELD_LIMITS.name}
               className={`${INPUT_CLS} flex-1 text-sm`}
             />
             {titleFetchStatus !== 'idle' && (
-              <button
-                type='button'
-                tabIndex={-1}
+              <IconButton
+                label='帶入網頁標題'
+                tone={titleFetchStatus === 'found' ? 'primary' : 'default'}
                 disabled={titleFetchStatus !== 'found'}
                 title={
                   titleFetchStatus === 'found'
@@ -159,25 +163,22 @@ export default function ReferenceWebsitesEditor({
                     title: suggestedTitle,
                   }))
                 }
-                className={`shrink-0 rounded-lg p-2 transition-colors ${
-                  titleFetchStatus === 'found'
-                    ? 'text-primary hover:bg-primary/10'
-                    : 'cursor-not-allowed text-muted-foreground'
-                }`}
+                className='self-center'
               >
                 <Wand2 size={16} />
-              </button>
+              </IconButton>
             )}
-            <button
-              type='button'
+            <IconButton
+              label='新增參考網站'
+              tone='primary'
               onClick={addWebsite}
-              className='shrink-0 rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
+              className='self-center'
             >
               <Plus size={18} />
-            </button>
+            </IconButton>
           </div>
         </div>
       </div>
-    </div>
+    </FieldGroup>
   );
 }

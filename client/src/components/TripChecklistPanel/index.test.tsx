@@ -372,12 +372,12 @@ describe('TripChecklistPanel', () => {
     );
     await user.keyboard('{Escape}');
 
-    expect(screen.getByText('所有項目都已完成 🎉')).toBeInTheDocument();
+    expect(screen.getByText('所有項目都已完成')).toBeInTheDocument();
     expect(screen.queryByText(/^checklist-table-/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '顯示全部項目' }));
 
-    expect(screen.queryByText('所有項目都已完成 🎉')).not.toBeInTheDocument();
+    expect(screen.queryByText('所有項目都已完成')).not.toBeInTheDocument();
     expect(
       screen.getByText(/^checklist-table-1-category-0/),
     ).toBeInTheDocument();
@@ -439,6 +439,6 @@ describe('TripChecklistPanel', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Out' }));
 
-    expect(screen.getByText('所有項目都已完成 🎉')).toBeInTheDocument();
+    expect(screen.getByText('所有項目都已完成')).toBeInTheDocument();
   });
 });

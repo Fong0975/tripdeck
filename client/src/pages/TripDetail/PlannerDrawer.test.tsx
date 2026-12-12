@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import PlannerDrawer from './PlannerDrawer';
@@ -12,7 +12,6 @@ function renderDrawer(
       open={false}
       inert={false}
       panelClassName='custom-panel'
-      tab={<button>the-tab</button>}
       {...overrides}
     >
       <p>drawer-content</p>
@@ -24,7 +23,7 @@ function getPanel(): HTMLElement {
   return document.getElementById('panel')!;
 }
 
-/** The element that slides the panel and its tab in and out. */
+/** The element that slides the panel in and out. */
 function getFrame(): HTMLElement {
   // The frame has no role or text of its own to query by.
 
@@ -32,12 +31,10 @@ function getFrame(): HTMLElement {
 }
 
 describe('PlannerDrawer', () => {
-  it('renders the content inside the panel and the tab beside it', () => {
+  it('renders the content inside the panel', () => {
     renderDrawer();
 
     expect(getPanel()).toHaveTextContent('drawer-content');
-    expect(getFrame()).toContainElement(screen.getByText('the-tab'));
-    expect(getPanel()).not.toContainElement(screen.getByText('the-tab'));
   });
 
   it('works without a panelClassName', () => {
@@ -51,14 +48,14 @@ describe('PlannerDrawer', () => {
     {
       name: 'a collapsed drawer',
       open: false,
-      has: ['absolute', 'left-0', 'translate-x-[calc(3.5rem-100%)]', 'z-40'],
+      has: ['absolute', 'left-(--planner-bar-w)', '-translate-x-full', 'z-40'],
       lacks: ['translate-x-0', 'z-50'],
     },
     {
       name: 'an open drawer',
       open: true,
-      has: ['absolute', 'left-0', 'translate-x-0', 'z-50'],
-      lacks: ['translate-x-[calc(3.5rem-100%)]', 'z-40'],
+      has: ['absolute', 'left-(--planner-bar-w)', 'translate-x-0', 'z-50'],
+      lacks: ['-translate-x-full', 'z-40'],
     },
   ] as const)('positions $name', ({ open, has, lacks }) => {
     renderDrawer({ open });

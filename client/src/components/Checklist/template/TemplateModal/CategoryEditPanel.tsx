@@ -1,7 +1,9 @@
 import { FIELD_LIMITS } from '@tripdeck/shared';
 import { Plus } from 'lucide-react';
-import { useEffect, useId } from 'react';
+import { useEffect } from 'react';
 
+import Button from '@/components/ui/Button';
+import FormField from '@/components/ui/FormField';
 import type { ChecklistCategory } from '@/types';
 
 import EditableItemRow from '../../shared/EditableItemRow';
@@ -40,7 +42,6 @@ export default function CategoryEditPanel({
   onCancel,
   onDirtyChange,
 }: Props) {
-  const nameId = useId();
   const {
     edit,
     isDirty,
@@ -76,23 +77,19 @@ export default function CategoryEditPanel({
 
   return (
     <>
-      <div className='border-b border-border px-5 py-4'>
-        <label
-          htmlFor={nameId}
-          className='mb-1 block text-sm text-muted-foreground'
-        >
-          分類名稱
-        </label>
-        <input
-          id={nameId}
-          value={edit.name}
-          maxLength={FIELD_LIMITS.name}
-          onFocus={e => e.target.select()}
-          onChange={e => updateCategoryName(e.target.value)}
-          className='w-full rounded-lg border border-border bg-background px-3 py-2 text-base font-semibold text-foreground focus:border-primary focus:outline-hidden'
-          placeholder='分類名稱'
-        />
-      </div>
+      <FormField label='分類名稱' className='border-b border-border px-5 py-4'>
+        {id => (
+          <input
+            id={id}
+            value={edit.name}
+            maxLength={FIELD_LIMITS.name}
+            onFocus={e => e.target.select()}
+            onChange={e => updateCategoryName(e.target.value)}
+            className='w-full rounded-lg border border-border bg-background px-3 py-2 text-base font-semibold text-foreground focus:border-primary focus:outline-hidden'
+            placeholder='分類名稱'
+          />
+        )}
+      </FormField>
 
       <div
         ref={scrollBodyRef}
@@ -123,33 +120,20 @@ export default function CategoryEditPanel({
             ))}
           </SortableList>
 
-          <button
-            type='button'
-            onClick={addItem}
-            className='flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary'
-          >
+          <Button variant='dashed' onClick={addItem} className='w-full'>
             <Plus size={15} />
             新增項目
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className='flex items-center justify-end gap-3 border-t border-border px-5 py-4'>
-        <button
-          type='button'
-          onClick={onCancel}
-          className='px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
-        >
+        <Button variant='ghost' onClick={onCancel}>
           取消
-        </button>
-        <button
-          type='button'
-          onClick={() => void handleSave()}
-          disabled={saving}
-          className='rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50'
-        >
+        </Button>
+        <Button onClick={() => void handleSave()} disabled={saving}>
           {saving ? '儲存中…' : '儲存'}
-        </button>
+        </Button>
       </div>
       {moveDialog}
     </>

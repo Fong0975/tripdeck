@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import Checkbox from '@/components/ui/Checkbox';
+
 import type { CheckState } from './checkProgress';
 
 interface Props {
@@ -35,17 +37,14 @@ export default function CheckCell({ state, label, onToggle }: Props) {
           readOnly ? '' : 'cursor-pointer'
         }`}
       >
-        <input
+        <Checkbox
           ref={inputRef}
-          type='checkbox'
+          size='lg'
           aria-label={label}
           checked={state === 'checked'}
           disabled={readOnly}
           onChange={() => onToggle?.()}
           onClick={e => e.stopPropagation()}
-          className={`size-5 rounded-sm border-border accent-primary ${
-            readOnly ? '' : 'cursor-pointer'
-          }`}
         />
       </label>
     </td>
