@@ -25,8 +25,8 @@ interface Props {
 /**
  * A panel that slides in from the left and covers the planner body next to the
  * bar holding its toggle: above the bottom bar, or right of the side rail on
- * short screens. An open drawer is raised above a collapsed one; a collapsed
- * one slides beneath the rail.
+ * short screens. The drawer slides beneath the rail, and both stay below
+ * dialogs.
  */
 export default function PlannerDrawer({
   id,
@@ -41,7 +41,7 @@ export default function PlannerDrawer({
     <div
       className={`pointer-events-none absolute top-0 bottom-(--planner-bar-h) left-(--planner-bar-w) flex w-[calc(100%-var(--planner-bar-w))] ${
         instant ? '' : 'transition-transform duration-200'
-      } ${columnFromLg ? 'lg:contents' : ''} ${open ? 'z-50 translate-x-0' : 'z-40 -translate-x-full'}`}
+      } ${columnFromLg ? 'lg:contents' : ''} ${open ? 'z-30 translate-x-0' : 'z-20 -translate-x-full'}`}
     >
       <aside
         id={id}

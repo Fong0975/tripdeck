@@ -58,14 +58,14 @@ describe('PlannerDrawer', () => {
     {
       name: 'a collapsed drawer',
       open: false,
-      has: ['absolute', 'left-(--planner-bar-w)', '-translate-x-full', 'z-40'],
-      lacks: ['translate-x-0', 'z-50'],
+      has: ['absolute', 'left-(--planner-bar-w)', '-translate-x-full', 'z-20'],
+      lacks: ['translate-x-0', 'z-30'],
     },
     {
       name: 'an open drawer',
       open: true,
-      has: ['absolute', 'left-(--planner-bar-w)', 'translate-x-0', 'z-50'],
-      lacks: ['-translate-x-full', 'z-40'],
+      has: ['absolute', 'left-(--planner-bar-w)', 'translate-x-0', 'z-30'],
+      lacks: ['-translate-x-full', 'z-20'],
     },
   ] as const)('positions $name', ({ open, has, lacks }) => {
     renderDrawer({ open });

@@ -51,6 +51,18 @@ describe('DayTabs', () => {
     expect(getSelectedTab()).toBe(screen.getAllByRole('tab')[activeIndex]);
   });
 
+  it('scrolls a day selected from outside into view', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const props = { days: makeDays(), onSelect: vi.fn(), panelId: 'panel' };
+    const { rerender } = render(<DayTabs {...props} activeIndex={0} />);
+
+    rerender(<DayTabs {...props} activeIndex={2} />);
+
+    const { contexts } = scrollIntoView.mock;
+    expect(contexts[contexts.length - 1]).toBe(screen.getAllByRole('tab')[2]);
+    scrollIntoView.mockRestore();
+  });
+
   it('only keeps the selected tab in the tab order', () => {
     renderTabs(1);
 

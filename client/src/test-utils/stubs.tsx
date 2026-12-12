@@ -22,7 +22,6 @@ import type {
 /** Callbacks shared by `PlannerLayout` and `DayPlanner`. */
 export interface DayCallbacks {
   onEditDayNote: (dayIndex: number) => void;
-  onOpenDayMap: (dayIndex: number) => void;
   onAddAttraction: (dayIndex: number | null) => void;
   onEditAttraction: (dayIndex: number | null, attraction: Attraction) => void;
   onDeleteAttraction: (dayIndex: number | null, attractionId: number) => void;
@@ -43,7 +42,6 @@ function DayStub({
   day,
   dayIndex,
   onEditDayNote,
-  onOpenDayMap,
   onAddAttraction,
   onEditAttraction,
   onDeleteAttraction,
@@ -57,9 +55,6 @@ function DayStub({
       <span>day-column-{dayIndex}</span>
       <button onClick={() => onEditDayNote(dayIndex)}>
         edit-day-note-{dayIndex}
-      </button>
-      <button onClick={() => onOpenDayMap(dayIndex)}>
-        open-day-map-{dayIndex}
       </button>
       <button onClick={() => onAddAttraction(dayIndex)}>
         add-attraction-{dayIndex}

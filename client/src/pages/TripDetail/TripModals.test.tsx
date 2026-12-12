@@ -108,32 +108,6 @@ vi.mock('@/components/EditDayNoteModal', () => ({
   ),
 }));
 
-vi.mock('@/components/DayMapModal', () => ({
-  default: ({
-    tripId,
-    days,
-    unscheduledAttractions,
-    initialDayIndex,
-    onClose,
-  }: {
-    tripId: number;
-    days: DayPlan[];
-    unscheduledAttractions: unknown[];
-    initialDayIndex: number;
-    onClose: () => void;
-  }) => (
-    <div>
-      <span>day-map-modal</span>
-      <span>map-trip-{tripId}</span>
-      <span>
-        map-opened-on-day-{days[initialDayIndex].id}-of-{days.length}
-      </span>
-      <span>map-unscheduled-{unscheduledAttractions.length}</span>
-      <button onClick={onClose}>modal-close</button>
-    </div>
-  ),
-}));
-
 vi.mock('@/components/ExportOptionsModal', () => ({
   default: ({
     onClose,
@@ -245,15 +219,6 @@ describe('TripModals', () => {
       texts: ['edit-day-note-modal', 'editing-day-2'],
     },
     {
-      modal: { type: 'dayMap', dayIndex: 1 },
-      texts: [
-        'day-map-modal',
-        'map-trip-1',
-        'map-opened-on-day-2-of-2',
-        'map-unscheduled-0',
-      ],
-    },
-    {
       modal: { type: 'export' },
       texts: ['export-options-modal'],
     },
@@ -265,20 +230,6 @@ describe('TripModals', () => {
     renderModals(modal);
 
     texts.forEach(text => expect(screen.getByText(text)).toBeInTheDocument());
-  });
-
-  it('hands the unscheduled attractions to the day map', () => {
-    renderModals(
-      { type: 'dayMap', dayIndex: 0 },
-      {
-        content: {
-          ...makeContent(makeBoardDays()),
-          unscheduledAttractions: [attraction, makeAttraction({ id: 11 })],
-        },
-      },
-    );
-
-    expect(screen.getByText('map-unscheduled-2')).toBeInTheDocument();
   });
 
   it('falls back to empty names when the connection references unknown attractions', () => {
@@ -357,7 +308,6 @@ describe('TripModals', () => {
       reloadsContent: false,
     },
     { modal: { type: 'editDayNote', dayIndex: 0 }, reloadsContent: true },
-    { modal: { type: 'dayMap', dayIndex: 0 }, reloadsContent: false },
     { modal: { type: 'export' }, reloadsContent: false },
     { modal: { type: 'editTrip' }, reloadsContent: false },
   ])(

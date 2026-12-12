@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTripGeo, type TripGeo } from '@/hooks/useTripGeo';
@@ -7,7 +8,7 @@ import { makeAttraction, makeDay } from '@/test-utils/fixtures';
 import type { Attraction, DayPlan } from '@/types';
 import type { MapPoint } from '@/utils/googleMaps/mapPoints';
 
-import DayMapModal from './index';
+import DayMapPanel from './DayMapPanel';
 
 vi.mock('@/hooks/useTripGeo', () => ({ useTripGeo: vi.fn() }));
 vi.mock('./DayMapCanvas', () => ({
@@ -56,55 +57,81 @@ beforeEach(() => {
   }));
 });
 
-function renderModal(
-  initialDayIndex = 0,
-  onClose = vi.fn(),
-  unscheduledAttractions: Attraction[] = [],
-) {
-  render(
-    <DayMapModal
+interface HarnessProps {
+  initialDayIndex: number;
+  onSelectDay: (dayIndex: number) => void;
+  unscheduledAttractions: Attraction[];
+}
+
+/** Holds the selected day, as the panel's owners do. */
+function Harness({
+  initialDayIndex,
+  onSelectDay,
+  unscheduledAttractions,
+}: HarnessProps) {
+  const [activeIndex, setActiveIndex] = useState(initialDayIndex);
+  return (
+    <DayMapPanel
       tripId={7}
       days={makeDays()}
       unscheduledAttractions={unscheduledAttractions}
+      activeIndex={activeIndex}
+      onSelectDay={dayIndex => {
+        onSelectDay(dayIndex);
+        setActiveIndex(dayIndex);
+      }}
+    />
+  );
+}
+
+function renderPanel(
+  initialDayIndex = 0,
+  unscheduledAttractions: Attraction[] = [],
+) {
+  const onSelectDay = vi.fn();
+  const view = render(
+    <Harness
       initialDayIndex={initialDayIndex}
-      onClose={onClose}
+      onSelectDay={onSelectDay}
+      unscheduledAttractions={unscheduledAttractions}
     />,
   );
-  return { onClose };
+  return { ...view, onSelectDay };
 }
 
 function getSelectedTab() {
   return screen.getByRole('tab', { selected: true });
 }
 
-describe('DayMapModal', () => {
-  it.each([0, 1, 2])('opens on the day at index %i', initialDayIndex => {
-    renderModal(initialDayIndex);
+describe('DayMapPanel', () => {
+  it.each([0, 1, 2])('shows the day at index %i', activeIndex => {
+    renderPanel(activeIndex);
 
-    expect(getSelectedTab()).toHaveTextContent(`第 ${initialDayIndex + 1} 天`);
+    expect(getSelectedTab()).toHaveTextContent(`第 ${activeIndex + 1} 天`);
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
       'aria-labelledby',
       getSelectedTab().id,
     );
     expect(
-      screen.getByText(`canvas-active-day-${initialDayIndex + 1}`),
+      screen.getByText(`canvas-active-day-${activeIndex + 1}`),
     ).toBeInTheDocument();
   });
 
-  it('switches the map to the clicked day without remounting it', async () => {
+  it('reports the clicked day and switches the map without remounting it', async () => {
     const user = userEvent.setup();
-    renderModal(0);
+    const { onSelectDay } = renderPanel(0);
     const canvas = screen.getByText('canvas-active-day-1');
 
     await user.click(screen.getByRole('tab', { name: /第 3 天/ }));
 
+    expect(onSelectDay).toHaveBeenCalledWith(2);
     expect(getSelectedTab()).toHaveTextContent('第 3 天');
     expect(canvas).toHaveTextContent('canvas-active-day-3');
   });
 
   it('keeps the geo lookup in sync with the trip, days and selected day', async () => {
     const user = userEvent.setup();
-    renderModal(0);
+    renderPanel(0);
     expect(useTripGeo).toHaveBeenLastCalledWith(7, expect.any(Array), 1);
 
     await user.click(screen.getByRole('tab', { name: /第 3 天/ }));
@@ -113,14 +140,14 @@ describe('DayMapModal', () => {
   });
 
   it('passes only located attractions of every day to the map', () => {
-    renderModal(0);
+    renderPanel(0);
 
     expect(screen.getByText('canvas-points-10,30')).toBeInTheDocument();
   });
 
   it('hides other days from the map while the other-days toggle is off, and restores them', async () => {
     const user = userEvent.setup();
-    renderModal(0);
+    renderPanel(0);
     const toggle = screen.getByRole('button', { name: '其他天' });
 
     await user.click(toggle);
@@ -146,7 +173,7 @@ describe('DayMapModal', () => {
     ])(
       'draws located unscheduled attractions with other days on $description',
       ({ day, others }) => {
-        renderModal(day, vi.fn(), unscheduled);
+        renderPanel(day, unscheduled);
 
         expect(screen.getByText(`canvas-points-${others}`)).toBeInTheDocument();
       },
@@ -154,7 +181,7 @@ describe('DayMapModal', () => {
 
     it('hides them while the other-days toggle is off', async () => {
       const user = userEvent.setup();
-      renderModal(0, vi.fn(), unscheduled);
+      renderPanel(0, unscheduled);
 
       await user.click(screen.getByRole('button', { name: '其他天' }));
 
@@ -162,7 +189,7 @@ describe('DayMapModal', () => {
     });
 
     it('does not add a tab for them and passes them to the geo lookup', () => {
-      renderModal(0, vi.fn(), unscheduled);
+      renderPanel(0, unscheduled);
 
       expect(screen.getAllByRole('tab')).toHaveLength(3);
       const lookedUpDays = vi.mocked(useTripGeo).mock.lastCall?.[1];
@@ -171,7 +198,7 @@ describe('DayMapModal', () => {
     });
 
     it('passes only the real days to the geo lookup when nothing is unscheduled', () => {
-      renderModal(0);
+      renderPanel(0);
 
       expect(vi.mocked(useTripGeo).mock.lastCall?.[1]).toHaveLength(3);
     });
@@ -193,7 +220,7 @@ describe('DayMapModal', () => {
   ])('shows the notice for $description', ({ day, state, message }) => {
     Object.assign(geoState, state);
 
-    renderModal(day);
+    renderPanel(day);
 
     expect(screen.getByRole('status')).toHaveTextContent(message);
   });
@@ -202,64 +229,14 @@ describe('DayMapModal', () => {
     { description: 'the day has no attractions', day: 1 },
     { description: 'every attraction of the day is located', day: 2 },
   ])('shows no status notice when $description', ({ day }) => {
-    renderModal(day);
+    renderPanel(day);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it.each([
-    {
-      description: 'Escape is pressed',
-      act: (user: ReturnType<typeof userEvent.setup>) =>
-        user.keyboard('{Escape}'),
-    },
-    {
-      description: 'the close button is clicked',
-      act: (user: ReturnType<typeof userEvent.setup>) =>
-        user.click(screen.getByLabelText('關閉地圖')),
-    },
-  ])('closes when $description', async ({ act }) => {
-    const user = userEvent.setup();
-    const { onClose } = renderModal();
+  it('renders nothing when the selected day does not exist', () => {
+    const { container } = renderPanel(9);
 
-    await act(user);
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('closes when the backdrop is clicked but not when the panel is', async () => {
-    const user = userEvent.setup();
-    const { onClose } = renderModal();
-
-    await user.click(screen.getByRole('dialog'));
-    expect(onClose).not.toHaveBeenCalled();
-
-    await user.click(screen.getByTestId('day-map-backdrop'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders nothing when the initial day does not exist', () => {
-    renderModal(9);
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('stops listening for Escape after unmount', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    const { unmount } = render(
-      <DayMapModal
-        tripId={7}
-        days={makeDays()}
-        unscheduledAttractions={[]}
-        initialDayIndex={0}
-        onClose={onClose}
-      />,
-    );
-
-    unmount();
-    await user.keyboard('{Escape}');
-
-    expect(onClose).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
   });
 });

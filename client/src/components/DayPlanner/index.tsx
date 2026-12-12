@@ -3,10 +3,11 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useCallback, useMemo } from 'react';
+import { Pencil } from 'lucide-react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 
 import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
-import { useMapsStatus } from '@/hooks/useMapsStatus';
+import IconButton from '@/components/ui/IconButton';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
 import type { Attraction, DayPlan, TravelConnection } from '@/types';
 import { isPastDate } from '@/utils/date';
@@ -16,7 +17,6 @@ import { dayListDroppableId } from '@/utils/dndIds';
 import AttractionCard from '../AttractionCard';
 import TravelConnectionItem from '../TravelConnectionItem';
 
-import DayActions from './DayActions';
 import DayNotesSection from './DayNotesSection';
 import DayTabsBar from './DayTabsBar';
 import LocationChips from './LocationChips';
@@ -30,8 +30,9 @@ interface Props {
   compactCards?: boolean;
   /** Frames the day's list as the target of the card being dragged. */
   dropHighlighted?: boolean;
+  /** Shown at the end of the day's title row. */
+  titleActions?: ReactNode;
   onEditDayNote: (dayIndex: number) => void;
-  onOpenDayMap: (dayIndex: number) => void;
   onEditAttraction: (dayIndex: number, attraction: Attraction) => void;
   onDeleteAttraction: (dayIndex: number, attractionId: number) => void;
   onDuplicateAttraction: (dayIndex: number, attraction: Attraction) => void;
@@ -47,7 +48,7 @@ function connectionKey(fromId: number, toId: number): string {
 
 /**
  * The right-hand side of the planner: day switch buttons on top, the
- * selected day's header (date, notes, map, locations with their weather),
+ * selected day's header (date, notes, locations with their weather),
  * and the day's sortable attraction cards with the travel connections
  * between consecutive attractions filling the rest. The day header (title,
  * notes, locations; on one row on short screens) sticks to the top of the scroll area while the
@@ -62,8 +63,8 @@ export default function DayPlanner({
   onSelectDay,
   compactCards = false,
   dropHighlighted = false,
+  titleActions,
   onEditDayNote,
-  onOpenDayMap,
   onEditAttraction,
   onDeleteAttraction,
   onDuplicateAttraction,
@@ -76,7 +77,6 @@ export default function DayPlanner({
     id: dayListDroppableId(selectedIndex),
   });
   const isWeatherEnabled = useWeatherEnabled();
-  const mapAvailability = useMapsStatus();
 
   const attractionIds = useMemo(
     () => day?.attractions.map(a => a.id) ?? [],
@@ -133,21 +133,30 @@ export default function DayPlanner({
       />
 
       <div className='sticky top-0 z-10 bg-background px-1 py-2 short:flex short:items-start short:gap-3 short:py-1'>
-        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground short:shrink-0 short:text-lg short:leading-10'>
-          第 {day.day} 天
-          <span className='text-base font-normal text-muted-foreground'>
-            {formatDayDate(day.date, 'M/d (EEE)')}
-          </span>
-        </h2>
+        <div className='flex items-center justify-between gap-2 short:contents'>
+          <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground short:shrink-0 short:text-lg short:leading-10'>
+            第 {day.day} 天
+            <span className='text-base font-normal text-muted-foreground'>
+              {formatDayDate(day.date, 'M/d (EEE)')}
+            </span>
+          </h2>
+          {titleActions && (
+            <div className='flex shrink-0 items-center gap-1'>
+              {titleActions}
+            </div>
+          )}
+        </div>
 
         <DayNotesSection
           day={day}
           actions={
-            <DayActions
-              onEdit={() => onEditDayNote(selectedIndex)}
-              onOpenMap={() => onOpenDayMap(selectedIndex)}
-              mapAvailability={mapAvailability}
-            />
+            <IconButton
+              label='編輯當日設定'
+              size='sm'
+              onClick={() => onEditDayNote(selectedIndex)}
+            >
+              <Pencil size={14} />
+            </IconButton>
           }
         >
           {day.locations.length > 0 && (

@@ -1,21 +1,20 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import DesktopTimelinePanel from './DesktopTimelinePanel';
+import DesktopSidePanel from './DesktopSidePanel';
 
 function renderPanel(
-  overrides: Partial<Parameters<typeof DesktopTimelinePanel>[0]> = {},
+  overrides: Partial<Parameters<typeof DesktopSidePanel>[0]> = {},
 ) {
   return render(
-    <DesktopTimelinePanel
+    <DesktopSidePanel
       id='panel'
-      open
       full={false}
       tab={<button>the-tab</button>}
       {...overrides}
     >
-      <p>timeline-content</p>
-    </DesktopTimelinePanel>,
+      <p>panel-content</p>
+    </DesktopSidePanel>,
   );
 }
 
@@ -24,13 +23,7 @@ function getFrame(): HTMLElement {
   return document.getElementById('panel')!.parentElement!;
 }
 
-describe('DesktopTimelinePanel', () => {
-  it('renders nothing while closed', () => {
-    const { container } = renderPanel({ open: false });
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
+describe('DesktopSidePanel', () => {
   it('renders the content inside an aside with the given id', () => {
     renderPanel();
 
@@ -38,7 +31,7 @@ describe('DesktopTimelinePanel', () => {
     // eslint-disable-next-line testing-library/no-node-access
     const panel = document.getElementById('panel')!;
     expect(panel.tagName).toBe('ASIDE');
-    expect(panel).toHaveTextContent('timeline-content');
+    expect(panel).toHaveTextContent('panel-content');
   });
 
   it.each([

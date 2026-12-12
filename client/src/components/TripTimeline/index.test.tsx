@@ -37,6 +37,15 @@ function mountTimeline(days = makeDays()) {
 }
 
 describe('TripTimeline', () => {
+  it('omits its title but keeps the labelled section without a heading', () => {
+    render(<TripTimeline days={[]} showHeading={false} />);
+
+    expect(
+      screen.getByRole('region', { name: '行程時間軸' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
   it('renders a labelled section with a title and one header per day', () => {
     mountTimeline();
 
