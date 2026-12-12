@@ -285,6 +285,19 @@ describe('DayPlanner', () => {
     expect(screen.queryByText(/^connection-/)).not.toBeInTheDocument();
   });
 
+  // The sticky day header can only stay put within this element, so it has to
+  // be as tall as its content; `flex-1` would cap it at the scroll area.
+  it('does not let the column shrink below its content', () => {
+    setupColumn(makeDay());
+
+    // The column has no role or text of its own to query by.
+    // eslint-disable-next-line testing-library/no-node-access
+    const column = screen.getByText(/^selected-/).parentElement!.parentElement;
+
+    expect(column).toHaveClass('shrink-0', 'grow');
+    expect(column).not.toHaveClass('flex-1');
+  });
+
   it('offers no way to add an attraction straight to the day', () => {
     setupColumn(makeDay());
 

@@ -151,6 +151,36 @@ describe('DayNotesSection', () => {
     expect(getDrawer()).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it.each<{
+    name: string;
+    taps: ('summary' | 'notes' | 'outside')[];
+    open: boolean;
+  }>([
+    { name: 'one tap on the summary', taps: ['summary'], open: true },
+    { name: 'a second tap', taps: ['summary', 'summary'], open: false },
+    { name: 'a tap outside', taps: ['summary', 'outside'], open: false },
+    { name: 'a tap on the notes', taps: ['summary', 'notes'], open: true },
+  ])('is open=$open after $name', async ({ taps, open }) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <DayNotesSection day={withNotes()} />
+        <p>outside</p>
+      </>,
+    );
+
+    for (const tap of taps) {
+      const target = {
+        summary: () => screen.getByLabelText('含備註文字'),
+        notes: () => screen.getByText('記得帶雨傘'),
+        outside: () => screen.getByText('outside'),
+      }[tap]();
+      await user.pointer({ keys: '[TouchA]', target });
+    }
+
+    expect(getDrawer()).toHaveAttribute('aria-hidden', String(!open));
+  });
+
   it('opens the lightbox when an image thumbnail is clicked', async () => {
     const user = userEvent.setup();
     render(

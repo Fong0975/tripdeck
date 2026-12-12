@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 
 import ImageLightbox from '@/components/ImageLightbox';
 import ImageStrip from '@/components/ImageStrip';
+import useHoverTapDisclosure from '@/hooks/useHoverTapDisclosure';
 import type { DayPlan } from '@/types';
 
 import LeadingDivider from './LeadingDivider';
@@ -20,23 +21,26 @@ interface Props {
  * locations), then a notes/images summary (icon counts + chevron, only when
  * the day has notes or images), each separated by a divider. The row clips
  * horizontal overflow, so a divider disappears when the item after it wraps
- * onto a new line. Hovering the summary opens a drawer-style panel below the
- * row with the full notes text and image thumbnails.
+ * onto a new line. Hovering the summary, or tapping it on touch devices, opens
+ * a drawer-style panel below the row with the full notes text and image
+ * thumbnails; tapping it again or outside closes the panel.
  */
 export default function DayNotesSection({ day, actions, children }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const { expanded, triggerProps, boundaryProps } = useHoverTapDisclosure();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const hasNotes = Boolean(day.notes?.trim());
   const images = day.images ?? [];
   const hasSummary = hasNotes || images.length > 0;
-  const hoverHandlers = {
-    onMouseEnter: () => hasSummary && setExpanded(true),
-    onMouseLeave: () => setExpanded(false),
-  };
+  // The panel only keeps the mouse hover alive: tapping inside it is for
+  // reading and opening images, not for closing it.
+  const { onPointerEnter, onPointerLeave } = triggerProps;
 
   return (
-    <div className='mt-1.5 short:mt-0 short:min-w-0 short:flex-1'>
+    <div
+      className='mt-1.5 short:mt-0 short:min-w-0 short:flex-1'
+      {...boundaryProps}
+    >
       <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 overflow-x-clip'>
         {actions}
         {children && (
@@ -47,7 +51,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
         )}
         {hasSummary && (
           <div
-            {...hoverHandlers}
+            {...triggerProps}
             className='relative flex items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:min-h-10'
           >
             <LeadingDivider />
@@ -69,7 +73,8 @@ export default function DayNotesSection({ day, actions, children }: Props) {
       {hasSummary && (
         <div
           role='group'
-          {...hoverHandlers}
+          onPointerEnter={onPointerEnter}
+          onPointerLeave={onPointerLeave}
           aria-label='該日備註與圖片'
           aria-hidden={!expanded}
           className={`grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out ${

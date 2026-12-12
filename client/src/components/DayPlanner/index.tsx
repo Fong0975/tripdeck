@@ -125,7 +125,7 @@ export default function DayPlanner({
   const showWeather = isWeatherEnabled && !isPastDate(day.date);
 
   return (
-    <div className='flex min-h-full flex-1 flex-col gap-3 pt-2 lg:pt-0'>
+    <div className='flex min-h-full shrink-0 grow flex-col gap-3 pt-2 lg:pt-0'>
       <DayTabsBar
         days={days}
         selectedIndex={selectedIndex}
@@ -162,7 +162,7 @@ export default function DayPlanner({
 
       <div
         ref={setNodeRef}
-        className={`flex min-h-50 flex-1 flex-col rounded-2xl border p-3 transition-colors ${
+        className={`flex min-h-50 shrink-0 grow flex-col rounded-2xl border p-3 transition-colors ${
           dropHighlighted ? DROP_TARGET_ACTIVE_CLASS : 'border-transparent'
         }`}
       >
