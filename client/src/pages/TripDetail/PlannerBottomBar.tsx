@@ -68,8 +68,8 @@ interface Props {
  * The bar of the planner on small screens, within thumb reach, opening and
  * closing the two drawers. It sits under the planner, or becomes a rail on its
  * left edge on short screens.  The unscheduled button is also a drop target:
- * releasing a dragged attraction on it moves the attraction to that list,
- * unless the drawer is already open.
+ * releasing a dragged attraction on it moves the attraction to that list, and
+ * resting on it opens or closes the drawer.
  */
 export default function PlannerBottomBar({
   unscheduledCount,
@@ -83,7 +83,6 @@ export default function PlannerBottomBar({
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: UNSCHEDULED_TAB_DROPPABLE_ID,
-    disabled: unscheduledOpen,
   });
 
   return (

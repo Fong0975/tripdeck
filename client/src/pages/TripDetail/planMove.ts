@@ -1,14 +1,13 @@
 import type { UniqueIdentifier } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/sortable';
 
-import type { Attraction, TravelConnection, TripContent } from '@/types';
+import type { TripContent } from '@/types';
 import { findConnectionsBrokenByMove } from '@/utils/connectionAdjacency';
 
 import {
-  crossListInsertIndex,
   isSameList,
-  resolveDropTarget,
-  type ListRef,
+  locateAttraction,
+  readList,
+  type ListContents,
 } from './dragTarget';
 
 /** What a finished drag asks the server to do. */
@@ -30,30 +29,6 @@ export type MovePlan =
       brokenConnections: number;
     };
 
-/** The attractions, connections and day id of one list of the content. */
-interface ListContents {
-  dayId: number | null;
-  attractions: Attraction[];
-  connections: TravelConnection[];
-}
-
-/** Reads the list a {@link ListRef} points at. */
-function readList(content: TripContent, ref: ListRef): ListContents {
-  if (ref.kind === 'unscheduled') {
-    return {
-      dayId: null,
-      attractions: content.unscheduledAttractions,
-      connections: [],
-    };
-  }
-  const day = content.days[ref.dayIndex];
-  return {
-    dayId: day.id,
-    attractions: day.attractions,
-    connections: day.connections,
-  };
-}
-
 /** Counts the connections of `list` that `newIds` would make non-adjacent. */
 function countBroken(list: ListContents, newIds: number[]): number {
   return findConnectionsBrokenByMove(
@@ -64,40 +39,40 @@ function countBroken(list: ListContents, newIds: number[]): number {
 }
 
 /**
- * Turns a finished drag into the server action it requires.
+ * Turns a finished drag into the server action it requires, by comparing where
+ * the attraction was with where it ended up.
  *
- * @param content - The trip content the drag happened on.
+ * @param before - The trip content the drag started on.
+ * @param after - The content with the dragged card at its final position.
  * @param activeId - Id of the dragged attraction.
- * @param overId - Id of the droppable it was released over.
- * @returns The action, or null when the drop changes nothing.
+ * @returns The action, or null when the card did not change position.
  */
 export function planMove(
-  content: TripContent,
+  before: TripContent,
+  after: TripContent,
   activeId: UniqueIdentifier,
-  overId: UniqueIdentifier,
 ): MovePlan | null {
-  const drop = resolveDropTarget(
-    content.days,
-    content.unscheduledAttractions,
+  const from = locateAttraction(
+    before.days,
+    before.unscheduledAttractions,
     activeId,
-    overId,
   );
-  if (!drop) {
+  const to = locateAttraction(
+    after.days,
+    after.unscheduledAttractions,
+    activeId,
+  );
+  if (!from || !to) {
     return null;
   }
-  const attractionId = activeId as number;
-  const source = readList(content, drop.source);
+  const source = readList(before, from.list);
+  const sourceIds = source.attractions.map(a => a.id);
 
-  if (isSameList(drop.source, drop.target)) {
-    const { sourceIndex, overIndex } = drop;
-    if (overIndex === null || overIndex === sourceIndex) {
+  if (isSameList(from.list, to.list)) {
+    if (from.index === to.index) {
       return null;
     }
-    const orderedIds = arrayMove(
-      source.attractions,
-      sourceIndex,
-      overIndex,
-    ).map(a => a.id);
+    const orderedIds = readList(after, to.list).attractions.map(a => a.id);
     return {
       type: 'reorder',
       dayId: source.dayId,
@@ -106,23 +81,23 @@ export function planMove(
     };
   }
 
-  const target = readList(content, drop.target);
-  const targetIndex = crossListInsertIndex(drop, target.attractions.length);
+  const attractionId = activeId as number;
+  const target = readList(before, to.list);
   const targetIds = target.attractions.map(a => a.id);
   return {
     type: 'move',
     attractionId,
     targetDayId: target.dayId,
-    targetIndex,
+    targetIndex: to.index,
     brokenConnections:
       countBroken(
         source,
-        source.attractions.map(a => a.id).filter(id => id !== attractionId),
+        sourceIds.filter(id => id !== attractionId),
       ) +
       countBroken(target, [
-        ...targetIds.slice(0, targetIndex),
+        ...targetIds.slice(0, to.index),
         attractionId,
-        ...targetIds.slice(targetIndex),
+        ...targetIds.slice(to.index),
       ]),
   };
 }

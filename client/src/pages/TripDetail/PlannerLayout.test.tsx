@@ -19,6 +19,7 @@ import {
 
 import { tabFirstCollisionDetection } from './collisionDetection';
 import PlannerLayout from './PlannerLayout';
+import { HOVER_OPEN_DELAY_MS } from './useDragHoverOpen';
 
 // `sensors: []` means no real drag can ever begin, which would otherwise
 // leave `@dnd-kit/core`'s real `DragOverlay` gated behind its own internal
@@ -79,7 +80,6 @@ vi.mock('@/components/DayPlanner', () => ({
   default: (props: {
     selectedIndex: number;
     onSelectDay: (i: number) => void;
-    onAddAttraction: (d: number | null) => void;
     onEditDayNote: (d: number) => void;
     compactCards?: boolean;
     dropHighlighted?: boolean;
@@ -89,9 +89,6 @@ vi.mock('@/components/DayPlanner', () => ({
       <span>day-drop-highlighted-{String(props.dropHighlighted)}</span>
       <span>compact-cards-{String(props.compactCards)}</span>
       <button onClick={() => props.onSelectDay(1)}>select-day</button>
-      <button onClick={() => props.onAddAttraction(props.selectedIndex)}>
-        add-day-attraction
-      </button>
       <button onClick={() => props.onEditDayNote(props.selectedIndex)}>
         edit-day-note
       </button>
@@ -261,7 +258,9 @@ function renderLayout(
     onSelectDay: vi.fn(),
     sensors: [],
     onDragStart: vi.fn(),
+    onDragOver: vi.fn(),
     onDragEnd: vi.fn(),
+    onDragCancel: vi.fn(),
     activeAttractionId: null,
     getActiveAttraction: vi.fn(() => undefined),
     onEditDayNote: vi.fn(),
@@ -328,11 +327,9 @@ describe('PlannerLayout', () => {
     const { props } = renderLayout();
 
     await user.click(screen.getByText('select-day'));
-    await user.click(screen.getByText('add-day-attraction'));
     await user.click(screen.getByText('edit-day-note'));
 
     expect(props.onSelectDay).toHaveBeenCalledWith(1);
-    expect(props.onAddAttraction).toHaveBeenCalledWith(1);
     expect(props.onEditDayNote).toHaveBeenCalledWith(1);
   });
 
@@ -364,6 +361,21 @@ describe('PlannerLayout', () => {
   });
 
   describe('on a small screen', () => {
+    it('keeps the bar and the drawers out of the scrolling day itinerary', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      const dayBlock = screen.getByRole('region', { name: '每日行程' });
+      expect(dayBlock).toHaveClass('overflow-y-auto');
+      for (const fixed of [
+        screen.getByRole('button', { name: '展開景點' }),
+        getPanel(),
+        getTimelinePanel(),
+      ]) {
+        expect(dayBlock).not.toContainElement(fixed);
+      }
+    });
+
     it('starts collapsed behind an expand button in the bottom bar', () => {
       mockDesktop(false);
       renderLayout();
@@ -796,6 +808,62 @@ describe('PlannerLayout', () => {
     },
   );
 
+  describe('resting on a tab while dragging', () => {
+    const over = (id: string) =>
+      ({ active: { id: 10 }, over: { id } }) as unknown as DragOverEvent;
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function dragOverAndWait(id: string) {
+      act(() => dndContext.onDragOver?.(over(id)));
+      act(() => vi.advanceTimersByTime(HOVER_OPEN_DELAY_MS));
+    }
+
+    it('switches to the day of a day tab', () => {
+      vi.useFakeTimers();
+      const { props } = renderLayout();
+
+      dragOverAndWait('day-tab-2');
+
+      expect(props.onSelectDay).toHaveBeenCalledWith(2);
+    });
+
+    it('opens and then closes the unscheduled drawer on a small screen', () => {
+      vi.useFakeTimers();
+      mockDesktop(false);
+      renderLayout();
+
+      dragOverAndWait('unscheduled-tab');
+      expect(getDrawer()).toHaveClass('translate-x-0');
+
+      act(() => dndContext.onDragOver?.(over('day-1')));
+      dragOverAndWait('unscheduled-tab');
+      expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
+    });
+
+    it.each([
+      {
+        name: 'the drag ends',
+        finish: () => dndContext.onDragEnd?.({} as DragEndEvent),
+      },
+      {
+        name: 'the drag is cancelled',
+        finish: () => dndContext.onDragCancel?.(),
+      },
+    ])('does nothing once $name', ({ finish }) => {
+      vi.useFakeTimers();
+      const { props } = renderLayout();
+      act(() => dndContext.onDragOver?.(over('day-tab-2')));
+
+      act(() => finish());
+      act(() => vi.advanceTimersByTime(HOVER_OPEN_DELAY_MS));
+
+      expect(props.onSelectDay).not.toHaveBeenCalled();
+    });
+  });
+
   describe('drop highlight', () => {
     const overEvent = (activeId: number, overId: string | number) =>
       ({
@@ -861,6 +929,18 @@ describe('PlannerLayout', () => {
       act(() => dndContext.onDragEnd?.(event));
 
       expect(props.onDragEnd).toHaveBeenCalledWith(event);
+    });
+
+    it('forwards drag over and cancel to the handlers it was given', () => {
+      mockDesktop(true);
+      const { props } = renderLayout();
+      const event = overEvent(10, 'unscheduled');
+
+      act(() => dndContext.onDragOver?.(event));
+      act(() => dndContext.onDragCancel?.());
+
+      expect(props.onDragOver).toHaveBeenCalledWith(event);
+      expect(props.onDragCancel).toHaveBeenCalled();
     });
 
     it('rings the drawer instead on a small screen', () => {

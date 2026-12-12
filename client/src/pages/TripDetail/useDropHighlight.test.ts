@@ -84,6 +84,32 @@ describe('useDropHighlight', () => {
     expect(result.current.highlight).toBe(expected);
   });
 
+  it.each([
+    { name: 'keeps framing', clears: false, expected: 'day' },
+    {
+      name: 'forgets the origin and stops framing',
+      clears: true,
+      expected: null,
+    },
+  ])(
+    '$name the list a dragged card joined, clearing=$clears',
+    ({ clears, expected }) => {
+      const { result, rerender } = renderHook(
+        lists => useDropHighlight(lists),
+        { initialProps: LISTS },
+      );
+      act(() => result.current.onDragOver(dragOver(7, 'day-1')));
+
+      rerender({ unscheduledIds: [8], dayIndex: 1, dayIds: [3, 4, 7] });
+      if (clears) {
+        act(() => result.current.clear());
+      }
+      act(() => result.current.onDragOver(dragOver(7, 7)));
+
+      expect(result.current.highlight).toBe(expected);
+    },
+  );
+
   it('clears the highlight', () => {
     const { result } = renderHook(() => useDropHighlight(LISTS));
     act(() => result.current.onDragOver(dragOver(3, 'unscheduled')));

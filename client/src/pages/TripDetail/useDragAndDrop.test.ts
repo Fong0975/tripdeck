@@ -1,4 +1,8 @@
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+  DragOverEvent,
+  DragStartEvent,
+} from '@dnd-kit/core';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -538,6 +542,95 @@ describe('useDragAndDrop', () => {
     });
 
     expect(result.current.activeAttractionId).toBe(100);
+  });
+
+  describe('while dragging', () => {
+    /** Card ids of every day followed by those of the unscheduled list. */
+    const boardIds = (board: TripContent | null) =>
+      board &&
+      [
+        ...board.days.map(day => day.attractions),
+        board.unscheduledAttractions,
+      ].map(cards => cards.map(card => card.id));
+
+    const untouched = [[100, 101], [200], [300, 301]];
+
+    /** Picks up card 300 and drags it over `overId`. */
+    function dragCard(overId: number | string, onReload = vi.fn()) {
+      const content = makeContentWithUnscheduled();
+      const { result } = renderHook(() => useDragAndDrop(1, content, onReload));
+      act(() => {
+        result.current.handleDragStart({
+          active: { id: 300 },
+        } as unknown as DragStartEvent);
+      });
+      act(() => {
+        result.current.handleDragOver({
+          active: { id: 300 },
+          over: { id: overId },
+        } as unknown as DragOverEvent);
+      });
+      return result;
+    }
+
+    it.each([
+      {
+        name: 'a card of another list',
+        overId: 101 as number | string,
+        expected: [[100, 300, 101], [200], [301]],
+      },
+      {
+        name: 'another list',
+        overId: 'day-0',
+        expected: [[100, 101, 300], [200], [301]],
+      },
+      { name: 'a day tab', overId: 'day-tab-0', expected: untouched },
+      { name: 'its own list', overId: 301, expected: untouched },
+    ])('previews the card over $name', ({ overId, expected }) => {
+      const result = dragCard(overId);
+
+      expect(boardIds(result.current.boardContent)).toEqual(expected);
+    });
+
+    it('moves to the position chosen after joining the day', async () => {
+      const onReload = vi.fn();
+      const result = dragCard('day-0', onReload);
+
+      act(() => {
+        result.current.handleDragEnd(makeDragEndEvent(300, 100));
+      });
+
+      expect(boardIds(result.current.boardContent)).toEqual([
+        [300, 100, 101],
+        [200],
+        [301],
+      ]);
+      await vi.waitFor(() => {
+        expect(boardIds(result.current.boardContent)).toEqual(untouched);
+      });
+      expect(moveAttraction).toHaveBeenCalledWith(1, 300, 10, 0);
+      expect(onReload).toHaveBeenCalled();
+    });
+
+    it.each([
+      {
+        name: 'the drag is cancelled',
+        finish: (dnd: ReturnType<typeof useDragAndDrop>) =>
+          dnd.handleDragCancel(),
+      },
+      {
+        name: 'the card is dropped outside every list',
+        finish: (dnd: ReturnType<typeof useDragAndDrop>) =>
+          dnd.handleDragEnd(makeDragEndEvent(300, null)),
+      },
+    ])('restores the board when $name', ({ finish }) => {
+      const result = dragCard('day-0');
+
+      act(() => finish(result.current));
+
+      expect(boardIds(result.current.boardContent)).toEqual(untouched);
+      expect(result.current.activeAttractionId).toBeNull();
+    });
   });
 
   describe('getActiveAttraction', () => {

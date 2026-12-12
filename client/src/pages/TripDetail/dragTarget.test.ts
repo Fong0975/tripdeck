@@ -1,9 +1,12 @@
 import type { UniqueIdentifier } from '@dnd-kit/core';
 import { describe, expect, it } from 'vitest';
 
+import { makeContent, makeDay } from '@/test-utils/fixtures';
+
 import {
   crossListInsertIndex,
   isSameList,
+  readList,
   resolveDropTarget,
   type DropTarget,
   type ListRef,
@@ -167,6 +170,17 @@ describe('resolveDropTarget', () => {
   });
 });
 
+describe('readList', () => {
+  const content = makeContent([makeDay({ id: 10 })]);
+
+  it.each([
+    { name: 'a day', ref: day(0), expected: 10 },
+    { name: 'the unscheduled list', ref: pool, expected: null },
+  ])('reports the day id of $name', ({ ref, expected }) => {
+    expect(readList(content, ref).dayId).toBe(expected);
+  });
+});
+
 describe('isSameList', () => {
   it.each([
     { name: 'the same day', a: day(1), b: day(1), expected: true },
@@ -213,7 +227,19 @@ describe('crossListInsertIndex', () => {
       target: base,
       expected: 5,
     },
-  ])('$name', ({ target, expected }) => {
-    expect(crossListInsertIndex(target, 5)).toBe(expected);
+    {
+      name: 'inserts after the attraction dropped over when asked to',
+      target: { ...base, overIndex: 2 },
+      insertAfter: true,
+      expected: 3,
+    },
+    {
+      name: 'still appends to the list when asked to insert after',
+      target: base,
+      insertAfter: true,
+      expected: 5,
+    },
+  ])('$name', ({ target, insertAfter, expected }) => {
+    expect(crossListInsertIndex(target, 5, insertAfter)).toBe(expected);
   });
 });

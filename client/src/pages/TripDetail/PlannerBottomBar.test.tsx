@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import PlannerBottomBar from './PlannerBottomBar';
 
 // Records the arguments the bar passes to `useDroppable` so its id and
-// `disabled` flag can be asserted without simulating a drag.
+// options can be asserted without simulating a drag.
 const dnd = vi.hoisted(() => ({ useDroppable: vi.fn() }));
 
 vi.mock('@dnd-kit/core', async importOriginal => {
@@ -101,16 +101,13 @@ describe('PlannerBottomBar', () => {
   );
 
   it.each([{ unscheduledOpen: false }, { unscheduledOpen: true }])(
-    'accepts drops unless the drawer is open ($unscheduledOpen)',
+    'stays a drop target whether the drawer is open or not ($unscheduledOpen)',
     ({ unscheduledOpen }) => {
       dnd.useDroppable.mockClear();
 
       renderBar({ unscheduledOpen });
 
-      expect(dnd.useDroppable).toHaveBeenCalledWith({
-        id: 'unscheduled-tab',
-        disabled: unscheduledOpen,
-      });
+      expect(dnd.useDroppable).toHaveBeenCalledWith({ id: 'unscheduled-tab' });
     },
   );
 });

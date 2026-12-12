@@ -6,7 +6,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
 
-import Button from '@/components/ui/Button';
+import IconButton from '@/components/ui/IconButton';
 import type { Attraction } from '@/types';
 import { UNSCHEDULED_DROPPABLE_ID } from '@/utils/dndIds';
 
@@ -60,6 +60,14 @@ export default function UnscheduledPanel({
             {attractions.length}
           </span>
         </h2>
+        <IconButton
+          label='新增景點'
+          size='sm'
+          onClick={onAdd}
+          className='-my-1 pointer-coarse:-my-2'
+        >
+          <Plus size={18} />
+        </IconButton>
       </div>
 
       <div className='flex min-h-50 flex-1 flex-col'>
@@ -88,11 +96,6 @@ export default function UnscheduledPanel({
             尚無未排程景點，可新增景點，或把卡片拖曳到這裡
           </p>
         )}
-
-        <Button variant='dashed' onClick={onAdd} className='mt-2'>
-          <Plus size={15} />
-          新增景點
-        </Button>
       </div>
     </section>
   );

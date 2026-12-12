@@ -17,6 +17,12 @@ export function dayTabDroppableId(dayIndex: number): string {
   return `day-tab-${dayIndex}`;
 }
 
+/** Index of the day whose tab has this droppable id, or null for other ids. */
+export function dayTabIndex(id: string | number): number | null {
+  const match = typeof id === 'string' ? /^day-tab-(\d+)$/.exec(id) : null;
+  return match ? Number(match[1]) : null;
+}
+
 /** Whether a droppable id belongs to a tab button (a day tab or the unscheduled tab). */
 export function isTabDroppableId(id: string | number): boolean {
   return (

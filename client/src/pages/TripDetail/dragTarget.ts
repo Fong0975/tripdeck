@@ -1,5 +1,6 @@
 import type { UniqueIdentifier } from '@dnd-kit/core';
 
+import type { Attraction, TravelConnection, TripContent } from '@/types';
 import {
   UNSCHEDULED_DROPPABLE_ID,
   UNSCHEDULED_TAB_DROPPABLE_ID,
@@ -13,6 +14,31 @@ interface AttractionList {
 /** An ordered list attractions can sit in: one day, or the unscheduled list. */
 export type ListRef =
   { kind: 'day'; dayIndex: number } | { kind: 'unscheduled' };
+
+/** The attractions, connections and day id of one list of the content. */
+export interface ListContents {
+  /** Id of the day, or null for the unscheduled list. */
+  dayId: number | null;
+  attractions: Attraction[];
+  connections: TravelConnection[];
+}
+
+/** Reads the list a {@link ListRef} points at. */
+export function readList(content: TripContent, ref: ListRef): ListContents {
+  if (ref.kind === 'unscheduled') {
+    return {
+      dayId: null,
+      attractions: content.unscheduledAttractions,
+      connections: [],
+    };
+  }
+  const day = content.days[ref.dayIndex];
+  return {
+    dayId: day.id,
+    attractions: day.attractions,
+    connections: day.connections,
+  };
+}
 
 /** Where a dragged attraction came from and where it was dropped. */
 export interface DropTarget {
@@ -39,7 +65,7 @@ export function isSameList(a: ListRef, b: ListRef): boolean {
 }
 
 /** Finds the list and in-list position of an attraction id. */
-function locateAttraction(
+export function locateAttraction(
   days: readonly AttractionList[],
   unscheduled: readonly { id: number }[],
   attractionId: UniqueIdentifier,
@@ -107,12 +133,16 @@ export function resolveDropTarget(
 
 /**
  * Index at which a cross-list drop inserts the attraction into the target
- * list: before the card it was dropped over, or at the end when dropped on
- * the list itself or a day tab.
+ * list: next to the card it was dropped over (before it, unless `insertAfter`),
+ * or at the end when dropped on the list itself or a day tab.
  */
 export function crossListInsertIndex(
   target: DropTarget,
   targetListLength: number,
+  insertAfter = false,
 ): number {
-  return target.overIndex ?? targetListLength;
+  if (target.overIndex === null) {
+    return targetListLength;
+  }
+  return target.overIndex + (insertAfter ? 1 : 0);
 }

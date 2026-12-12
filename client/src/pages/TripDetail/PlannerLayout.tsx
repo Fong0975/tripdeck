@@ -3,6 +3,7 @@ import {
   DragOverlay,
   MeasuringStrategy,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { useCallback, useMemo } from 'react';
@@ -14,6 +15,7 @@ import UnscheduledPanel from '@/components/UnscheduledPanel';
 import UnscheduledTab from '@/components/UnscheduledPanel/UnscheduledTab';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Attraction, TripContent } from '@/types';
+import { dayTabIndex, UNSCHEDULED_TAB_DROPPABLE_ID } from '@/utils/dndIds';
 
 import { tabFirstCollisionDetection } from './collisionDetection';
 import DesktopTimelinePanel from './DesktopTimelinePanel';
@@ -21,6 +23,7 @@ import DrawerTab from './DrawerTab';
 import PlannerBottomBar from './PlannerBottomBar';
 import PlannerDrawer from './PlannerDrawer';
 import type { BoardCallbacks } from './useBoardHandlers';
+import { useDragHoverOpen } from './useDragHoverOpen';
 import { useDropHighlight } from './useDropHighlight';
 import { usePlannerDrawers } from './usePlannerDrawers';
 
@@ -44,7 +47,16 @@ const TIMELINE_PANEL_ID = 'timeline-panel';
  * about a third of the width, kept between 20rem and 30rem.
  */
 const GRID_CLASSES =
-  'lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[clamp(20rem,32%,30rem)_3.5rem_minmax(0,1fr)] lg:grid-rows-1';
+  'h-full lg:grid lg:min-h-0 lg:grid-cols-[clamp(20rem,32%,30rem)_3.5rem_minmax(0,1fr)] lg:grid-rows-1';
+
+/**
+ * The day itinerary scrolls on its own rather than through a wrapper of the
+ * whole planner. dnd-kit shifts a droppable's measured position by the scroll
+ * of every DOM ancestor, so the bar and drawers, which stay put on screen,
+ * must not sit inside a scrolling element or they become hard to hit.
+ */
+const DAY_SECTION_CLASSES =
+  'flex h-full min-w-0 flex-col overflow-y-auto overscroll-contain px-(--planner-pr) pb-6 [overflow-anchor:none] lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:pr-(--planner-pr) lg:pb-0 lg:pl-4';
 
 /** Grid cells of the three large-screen columns. */
 const TAB_STRIP_CELL = 'lg:col-start-2 lg:row-start-1';
@@ -55,6 +67,8 @@ interface Props extends BoardCallbacks {
   onSelectDay: (dayIndex: number) => void;
   sensors: Parameters<typeof DndContext>[0]['sensors'];
   onDragStart: (event: DragStartEvent) => void;
+  onDragOver: (event: DragOverEvent) => void;
+  onDragCancel: () => void;
   onDragEnd: (event: DragEndEvent) => void;
   activeAttractionId: number | null;
   getActiveAttraction: () => Attraction | undefined;
@@ -74,6 +88,10 @@ interface Props extends BoardCallbacks {
  * tab on the right edge, and once more shrinks it back. The unscheduled tab
  * brings the list back.
  *
+ * While dragging, resting on a day tab switches to that day, and on small
+ * screens resting on the unscheduled button opens (or closes) its drawer, so a
+ * card's position there can be chosen in the same drag.
+ *
  * On small screens only the day itinerary is shown and both panels are
  * drawers hidden past the left edge, opened from a bar at the bottom;
  * opening one closes the other. The unscheduled button is also a drop target
@@ -88,7 +106,9 @@ export default function PlannerLayout({
   onSelectDay,
   sensors,
   onDragStart,
+  onDragOver,
   onDragEnd,
+  onDragCancel,
   activeAttractionId,
   getActiveAttraction,
   onAddAttraction,
@@ -119,7 +139,7 @@ export default function PlannerLayout({
   );
   const {
     highlight,
-    onDragOver: handleDragOver,
+    onDragOver: highlightDropTarget,
     clear: clearDropHighlight,
   } = useDropHighlight({
     unscheduledIds,
@@ -128,13 +148,33 @@ export default function PlannerLayout({
   });
   const dropHighlighted = highlight === 'unscheduled';
 
+  const tabHover = useDragHoverOpen(tabId => {
+    const dayIndex = dayTabIndex(tabId);
+    if (dayIndex !== null) {
+      onSelectDay(dayIndex);
+    } else if (tabId === UNSCHEDULED_TAB_DROPPABLE_ID && !isDesktop) {
+      toggleUnscheduled();
+    }
+  });
+
   const handleDragStart = (event: DragStartEvent) => {
     closeAll();
     onDragStart(event);
   };
+  const handleDragOver = (event: DragOverEvent) => {
+    highlightDropTarget(event);
+    tabHover.hover(event.over?.id);
+    onDragOver(event);
+  };
   const handleDragEnd = (event: DragEndEvent) => {
+    tabHover.cancel();
     clearDropHighlight();
     onDragEnd(event);
+  };
+  const handleDragCancel = () => {
+    tabHover.cancel();
+    clearDropHighlight();
+    onDragCancel();
   };
 
   const activeAttraction = useMemo(
@@ -167,7 +207,7 @@ export default function PlannerLayout({
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
-      onDragCancel={clearDropHighlight}
+      onDragCancel={handleDragCancel}
     >
       <div className={GRID_CLASSES}>
         <PlannerDrawer
@@ -178,6 +218,7 @@ export default function PlannerLayout({
             (isDesktop && timelineOpen)
           }
           columnFromLg
+          instant={activeAttractionId !== null}
           panelClassName={`flex flex-col overflow-y-auto ${timelineOpen ? 'lg:hidden' : ''} ${dropHighlighted ? 'max-lg:ring-1 max-lg:ring-primary max-lg:ring-inset' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:shadow-none ${dropHighlighted ? 'lg:border-primary lg:bg-primary/5' : 'lg:border-border lg:bg-card'}`}
         >
           <UnscheduledPanel
@@ -191,17 +232,13 @@ export default function PlannerLayout({
           />
         </PlannerDrawer>
 
-        <section
-          aria-label='每日行程'
-          className='flex min-w-0 flex-col lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:pr-(--planner-pr) lg:pl-4'
-        >
+        <section aria-label='每日行程' className={DAY_SECTION_CLASSES}>
           <DayPlanner
             days={content.days}
             selectedIndex={selectedDayIndex}
             onSelectDay={onSelectDay}
             compactCards={activeAttractionId !== null}
             dropHighlighted={highlight === 'day'}
-            onAddAttraction={onAddAttraction}
             onEditAttraction={onEditAttraction}
             onDeleteAttraction={onDeleteAttraction}
             onDuplicateAttraction={onDuplicateAttraction}

@@ -9,6 +9,7 @@ import {
 } from '@/test-utils/fixtures';
 import type { TripContent } from '@/types';
 
+import { placeDraggedCard } from './placeDraggedCard';
 import { planMove, type MovePlan } from './planMove';
 
 /**
@@ -220,8 +221,9 @@ describe('planMove', () => {
   ];
 
   it.each(tests)('$name', ({ activeId, overId, expected }) => {
-    expect(planMove(makeContentWithUnscheduled(), activeId, overId)).toEqual(
-      expected,
-    );
+    const content = makeContentWithUnscheduled();
+    const dropped = placeDraggedCard(content, activeId, overId);
+
+    expect(planMove(content, dropped, activeId)).toEqual(expected);
   });
 });
