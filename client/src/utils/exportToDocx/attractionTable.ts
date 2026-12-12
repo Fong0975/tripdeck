@@ -1,5 +1,7 @@
 import {
+  Bookmark,
   ExternalHyperlink,
+  HeadingLevel,
   Paragraph,
   Table,
   TableRow,
@@ -9,6 +11,7 @@ import {
 
 import type { Attraction } from '@/types';
 
+import { attractionBookmarkId } from './bookmarks';
 import {
   CELL_BORDER,
   COL_2L,
@@ -20,6 +23,7 @@ import {
 import { borderedCell, textRun, uniformTableBorders } from './docxPrimitives';
 import { makeImageParagraphs } from './imageHelpers';
 import { parseMarkdownContent } from './markdownToDocx';
+import { formatTimeRange } from './timeRange';
 
 // ---------------------------------------------------------------------------
 // Attraction table  ─  4 equal columns (25% × 4), all borders
@@ -86,7 +90,13 @@ export async function makeAttractionTable(
           paddingY: 120,
           children: [
             new Paragraph({
-              children: [textRun(attraction.name, { bold: true, size: 26 })],
+              heading: HeadingLevel.HEADING_2,
+              children: [
+                new Bookmark({
+                  id: attractionBookmarkId(attraction.id),
+                  children: [textRun(attraction.name)],
+                }),
+              ],
             }),
           ],
         }),
@@ -95,13 +105,11 @@ export async function makeAttractionTable(
   );
 
   // ── Row 2: Time (cols 1+2) | Maps (cols 3+4) ───────────────────────────
-  const hasTime = Boolean(attraction.startTime || attraction.endTime);
+  const timeRange = formatTimeRange(attraction);
   const hasMap = Boolean(attraction.googleMapUrl);
 
-  if (hasTime || hasMap) {
-    const timeText = hasTime
-      ? `🕐 ${attraction.startTime ?? '–'} – ${attraction.endTime ?? '–'}`
-      : '';
+  if (timeRange || hasMap) {
+    const timeText = timeRange && `🕐 ${timeRange}`;
 
     rows.push(
       new TableRow({

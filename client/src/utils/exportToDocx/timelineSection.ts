@@ -1,8 +1,8 @@
-import { ImageRun, Paragraph, TextRun } from 'docx';
+import { HeadingLevel, ImageRun, Paragraph } from 'docx';
 
 import type { DayPlan } from '@/types';
 
-import { FONT } from './constants';
+import { textRun } from './docxPrimitives';
 import type { TimelineExportOptions } from './exportOptions';
 import { renderTimelineImages } from './timelineImage/renderTimelineImages';
 
@@ -35,9 +35,9 @@ export async function makeTimelineSection(
 
   return [
     new Paragraph({
-      children: [
-        new TextRun({ text: '行程時間軸', bold: true, size: 28, font: FONT }),
-      ],
+      heading: HeadingLevel.HEADING_1,
+      keepNext: true,
+      children: [textRun('行程時間軸')],
       spacing: { before: 0, after: 120 },
     }),
     ...images.map(

@@ -14,6 +14,16 @@ export const HALF_WIDTH_PX = Math.ceil(CONTENT_WIDTH_PX / 2) + 1;
 export const FONT = 'Microsoft JhengHei';
 export const MONO_FONT = 'Consolas';
 
+// Overview table: narrow time column, the name takes the rest
+export const OVERVIEW_TIME_WIDTH = 2000;
+
+export const COLORS = {
+  ink: '111827',
+  muted: '6B7280',
+  primary: '1D4ED8',
+  onPrimary: 'FFFFFF',
+} as const;
+
 // Markdown heading depth (1-6) -> docx half-point size
 export const HEADING_SIZES = [28, 26, 24, 24, 22, 22] as const;
 
@@ -46,6 +56,32 @@ export const TRANSPORT_BORDER = {
   size: 18,
   color: '60A5FA',
   space: 0,
+} as const;
+
+export const LIGHT_BORDER = {
+  style: BorderStyle.SINGLE,
+  size: 4,
+  color: 'D1D5DB',
+  space: 0,
+} as const;
+
+// CLEAR shows `fill`; SOLID would paint the pattern colour over it instead.
+export const DAY_HEADING_SHADING = {
+  type: ShadingType.CLEAR,
+  fill: COLORS.primary,
+  color: 'auto',
+} as const;
+
+export const OVERVIEW_DAY_SHADING = {
+  type: ShadingType.CLEAR,
+  fill: 'DBEAFE',
+  color: 'auto',
+} as const;
+
+export const TABLE_HEADER_FILL = {
+  type: ShadingType.CLEAR,
+  fill: 'F3F4F6',
+  color: 'auto',
 } as const;
 
 export const ALL_BORDERS = {

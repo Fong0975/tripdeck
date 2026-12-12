@@ -17,12 +17,14 @@ import { withResolvedGeo } from '@/utils/mapsApi/geoCache';
 import { fetchDailyWeather, getWeatherEnabled } from '@/utils/weatherApi';
 
 import { makeAttractionTable } from './attractionTable';
+import { makeDayHeading } from './dayHeading';
 import { makeDayMapSection } from './dayMapSection';
 import { makeDayNotesSection } from './dayNotesSection';
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from './exportOptions';
 import { makeHeaderSection } from './headerSection';
+import { makeOverviewSection } from './overviewSection';
 import { makeTimelineSection } from './timelineSection';
-import { makeDayHeaderTable, makeTransportTable } from './transportTable';
+import { makeTransportTable } from './transportTable';
 
 import { exportToDocx as exportWithOptions } from './index';
 
@@ -59,12 +61,17 @@ vi.mock('./dayMapSection', () => ({ makeDayMapSection: vi.fn() }));
 // Likewise, a day's own notes/images content is unit-tested in
 // dayNotesSection.test.ts; here it's stubbed to a single sentinel paragraph.
 vi.mock('./dayNotesSection', () => ({ makeDayNotesSection: vi.fn() }));
-vi.mock('./transportTable', () => ({
-  makeDayHeaderTable: vi.fn(),
-  makeTransportTable: vi.fn(),
-}));
+vi.mock('./transportTable', () => ({ makeTransportTable: vi.fn() }));
+// Both are unit-tested in their own files; here they are stubbed so only their
+// position in the document is checked.
+vi.mock('./dayHeading', () => ({ makeDayHeading: vi.fn() }));
+vi.mock('./overviewSection', () => ({ makeOverviewSection: vi.fn() }));
 
 const headerSentinel = { type: 'Paragraph', options: { sentinel: 'header' } };
+const overviewSentinel = {
+  type: 'Paragraph',
+  options: { sentinel: 'overview' },
+};
 const timelineSentinel = {
   type: 'Paragraph',
   options: { sentinel: 'timeline' },
@@ -84,6 +91,9 @@ beforeEach(() => {
   vi.mocked(makeHeaderSection).mockResolvedValue([
     headerSentinel as unknown as Paragraph,
   ]);
+  vi.mocked(makeOverviewSection).mockReturnValue([
+    overviewSentinel as unknown as Paragraph,
+  ]);
   vi.mocked(makeTimelineSection).mockResolvedValue([
     timelineSentinel as unknown as Paragraph,
   ]);
@@ -97,10 +107,10 @@ beforeEach(() => {
     type: 'Table',
     options: {},
   } as unknown as Table);
-  vi.mocked(makeDayHeaderTable).mockReturnValue({
-    type: 'Table',
+  vi.mocked(makeDayHeading).mockReturnValue({
+    type: 'Paragraph',
     options: {},
-  } as unknown as Table);
+  } as unknown as Paragraph);
   vi.mocked(makeTransportTable).mockResolvedValue({
     type: 'Table',
     options: {},
@@ -187,9 +197,9 @@ describe('exportToDocx', () => {
   });
 
   it("places a day's map picture between its header and its notes", async () => {
-    const dayHeader = { type: 'Table', options: { day: 1 } };
-    vi.mocked(makeDayHeaderTable).mockReturnValueOnce(
-      dayHeader as unknown as Table,
+    const dayHeader = { type: 'Paragraph', options: { day: 1 } };
+    vi.mocked(makeDayHeading).mockReturnValueOnce(
+      dayHeader as unknown as Paragraph,
     );
 
     await exportToDocx(makeTrip(), makeContent([makeDay()]));
@@ -206,10 +216,10 @@ describe('exportToDocx', () => {
     );
   });
 
-  it('places the timeline between the header section and the first day', async () => {
-    const dayHeader = { type: 'Table', options: { day: 1 } };
-    vi.mocked(makeDayHeaderTable).mockReturnValueOnce(
-      dayHeader as unknown as Table,
+  it('orders the cover, overview, timeline and first day', async () => {
+    const dayHeader = { type: 'Paragraph', options: { day: 1 } };
+    vi.mocked(makeDayHeading).mockReturnValueOnce(
+      dayHeader as unknown as Paragraph,
     );
 
     await exportToDocx(makeTrip(), makeContent([makeDay()]));
@@ -219,6 +229,9 @@ describe('exportToDocx', () => {
     };
     const children = documentOptions.sections[0].children;
     expect(children.indexOf(headerSentinel)).toBeLessThan(
+      children.indexOf(overviewSentinel),
+    );
+    expect(children.indexOf(overviewSentinel)).toBeLessThan(
       children.indexOf(timelineSentinel),
     );
     expect(children.indexOf(timelineSentinel)).toBeLessThan(
@@ -226,7 +239,7 @@ describe('exportToDocx', () => {
     );
   });
 
-  it('calls makeDayHeaderTable once per day with isFirstDay true only for the first day', async () => {
+  it('builds one heading per day', async () => {
     const days = [
       makeDay({ id: 1, day: 1, date: '2026-08-20' }),
       makeDay({ id: 2, day: 2, date: '2026-08-21' }),
@@ -234,9 +247,10 @@ describe('exportToDocx', () => {
 
     await exportToDocx(makeTrip(), makeContent(days));
 
-    expect(makeDayHeaderTable).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(makeDayHeaderTable).mock.calls[0][1]).toBe(true);
-    expect(vi.mocked(makeDayHeaderTable).mock.calls[1][1]).toBe(false);
+    expect(vi.mocked(makeDayHeading).mock.calls).toEqual([
+      [days[0]],
+      [days[1]],
+    ]);
   });
 
   it('calls makeAttractionTable once per attraction, in order', async () => {
@@ -414,10 +428,10 @@ describe('exportToDocx', () => {
   });
 
   it("places the day notes section's paragraphs after the day's header and before its first attraction", async () => {
-    const dayHeader = { type: 'Table', options: { day: 1 } };
+    const dayHeader = { type: 'Paragraph', options: { day: 1 } };
     const attractionTable = { type: 'Table', options: { attraction: 1 } };
-    vi.mocked(makeDayHeaderTable).mockReturnValueOnce(
-      dayHeader as unknown as Table,
+    vi.mocked(makeDayHeading).mockReturnValueOnce(
+      dayHeader as unknown as Paragraph,
     );
     vi.mocked(makeAttractionTable).mockResolvedValueOnce(
       attractionTable as unknown as Table,

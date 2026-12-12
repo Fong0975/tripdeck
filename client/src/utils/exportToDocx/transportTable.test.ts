@@ -6,7 +6,7 @@ import { makeConnection, makeImage } from '@/test-utils/fixtures';
 import { CONTENT_WIDTH_DXA, NO_BORDER, TRANSPORT_BORDER } from './constants';
 import { makeImageParagraphs } from './imageHelpers';
 import { parseMarkdownContent } from './markdownToDocx';
-import { makeDayHeaderTable, makeTransportTable } from './transportTable';
+import { makeTransportTable } from './transportTable';
 
 vi.mock('docx');
 
@@ -29,85 +29,6 @@ function paragraph(children: unknown[], extra: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.mocked(makeImageParagraphs).mockReset().mockResolvedValue([]);
   vi.mocked(parseMarkdownContent).mockReset().mockReturnValue([]);
-});
-
-describe('makeDayHeaderTable', () => {
-  it.each([
-    {
-      description: 'the first day',
-      isFirstDay: true,
-      expectedPageBreakBefore: false,
-    },
-    {
-      description: 'a later day',
-      isFirstDay: false,
-      expectedPageBreakBefore: true,
-    },
-  ])(
-    'builds the header table for $description',
-    ({ isFirstDay, expectedPageBreakBefore }) => {
-      const text = '第 1 天 · 8月20日 (星期四)';
-
-      const table = makeDayHeaderTable(text, isFirstDay);
-
-      expect(table).toEqual({
-        type: 'Table',
-        options: {
-          width: { size: CONTENT_WIDTH_DXA, type: 'dxa' },
-          borders: {
-            top: NO_BORDER,
-            bottom: NO_BORDER,
-            left: NO_BORDER,
-            right: NO_BORDER,
-            insideHorizontal: NO_BORDER,
-            insideVertical: NO_BORDER,
-          },
-          rows: [
-            {
-              type: 'TableRow',
-              options: {
-                children: [
-                  {
-                    type: 'TableCell',
-                    options: {
-                      width: { size: CONTENT_WIDTH_DXA, type: 'dxa' },
-                      shading: {
-                        type: 'solid',
-                        fill: '1D4ED8',
-                        color: 'auto',
-                      },
-                      margins: { top: 160, bottom: 160, left: 200, right: 200 },
-                      borders: {
-                        top: NO_BORDER,
-                        bottom: NO_BORDER,
-                        left: NO_BORDER,
-                        right: NO_BORDER,
-                      },
-                      children: [
-                        paragraph(
-                          [
-                            textRun(text, {
-                              bold: true,
-                              color: 'FFFFFF',
-                              size: 28,
-                            }),
-                          ],
-                          {
-                            pageBreakBefore: expectedPageBreakBefore,
-                            spacing: { before: 0, after: 0 },
-                          },
-                        ),
-                      ],
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      });
-    },
-  );
 });
 
 describe('makeTransportTable', () => {

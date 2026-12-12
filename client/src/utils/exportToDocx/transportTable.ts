@@ -1,11 +1,4 @@
-import {
-  Paragraph,
-  ShadingType,
-  Table,
-  TableCell,
-  TableRow,
-  WidthType,
-} from 'docx';
+import { Paragraph, Table, TableCell, TableRow, WidthType } from 'docx';
 
 import { getTransportModeMeta } from '@/constants/transportModes';
 import type { TravelConnection } from '@/types';
@@ -15,50 +8,6 @@ import { CONTENT_WIDTH_DXA, NO_BORDER, TRANSPORT_BORDER } from './constants';
 import { textRun } from './docxPrimitives';
 import { makeImageParagraphs } from './imageHelpers';
 import { parseMarkdownContent } from './markdownToDocx';
-
-// ---------------------------------------------------------------------------
-// Day header table  ─  1×1, dark blue background, white text
-// ---------------------------------------------------------------------------
-
-export function makeDayHeaderTable(text: string, isFirstDay: boolean): Table {
-  return new Table({
-    width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
-    borders: {
-      top: NO_BORDER,
-      bottom: NO_BORDER,
-      left: NO_BORDER,
-      right: NO_BORDER,
-      insideHorizontal: NO_BORDER,
-      insideVertical: NO_BORDER,
-    },
-    rows: [
-      new TableRow({
-        children: [
-          new TableCell({
-            width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
-            shading: { type: ShadingType.SOLID, fill: '1D4ED8', color: 'auto' },
-            margins: { top: 160, bottom: 160, left: 200, right: 200 },
-            borders: {
-              top: NO_BORDER,
-              bottom: NO_BORDER,
-              left: NO_BORDER,
-              right: NO_BORDER,
-            },
-            children: [
-              new Paragraph({
-                pageBreakBefore: !isFirstDay,
-                spacing: { before: 0, after: 0 },
-                children: [
-                  textRun(text, { bold: true, color: 'FFFFFF', size: 28 }),
-                ],
-              }),
-            ],
-          }),
-        ],
-      }),
-    ],
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Transport table  ─  1×1, top + bottom light-blue thick borders only

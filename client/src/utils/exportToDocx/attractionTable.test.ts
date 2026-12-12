@@ -103,7 +103,9 @@ beforeEach(() => {
 
 describe('makeAttractionTable', () => {
   it('renders row 1 (name) and the table wrapper when nothing else is set', async () => {
-    const table = await makeAttractionTable(makeAttraction({ name: '晴空塔' }));
+    const table = await makeAttractionTable(
+      makeAttraction({ id: 7, name: '晴空塔' }),
+    );
 
     expect(table).toEqual({
       type: 'Table',
@@ -128,7 +130,21 @@ describe('makeAttractionTable', () => {
                 borders: ALL_BORDERS,
                 margins: { top: 120, bottom: 120, left: 160, right: 160 },
                 children: [
-                  paragraph([textRun('晴空塔', { bold: true, size: 26 })]),
+                  {
+                    type: 'Paragraph',
+                    options: {
+                      heading: 'Heading2',
+                      children: [
+                        {
+                          type: 'Bookmark',
+                          options: {
+                            id: 'spot_7',
+                            children: [textRun('晴空塔')],
+                          },
+                        },
+                      ],
+                    },
+                  },
                 ],
               },
             },

@@ -23,11 +23,14 @@ export function textRun(text: string, extra: Record<string, unknown> = {}) {
   return { type: 'TextRun', options: { text, font: FONT, ...extra } };
 }
 
-/** Returns the `text` option of every `TextRun` constructed so far. */
+/**
+ * Returns the `text` option of every `TextRun` constructed so far, empty for
+ * runs built from `children`.
+ */
 export function textRuns(): string[] {
   return vi
     .mocked(TextRun)
-    .mock.calls.map(([options]) => (options as { text: string }).text);
+    .mock.calls.map(([options]) => (options as { text?: string }).text ?? '');
 }
 
 /** Returns the rows of a mocked `Table`. */

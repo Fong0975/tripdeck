@@ -1,5 +1,3 @@
-import { format, parseISO } from 'date-fns';
-import { zhTW } from 'date-fns/locale/zh-TW';
 import { Paragraph, TextRun, type Table } from 'docx';
 
 import type { DayPlan } from '@/types';
@@ -9,10 +7,11 @@ import { fetchDailyWeather, type WeatherResult } from '@/utils/weatherApi';
 
 import { makeAttractionTable } from './attractionTable';
 import { FONT } from './constants';
+import { makeDayHeading } from './dayHeading';
 import { makeDayMapSection } from './dayMapSection';
 import { makeDayNotesSection } from './dayNotesSection';
 import type { DayMapExportOptions } from './exportOptions';
-import { makeDayHeaderTable, makeTransportTable } from './transportTable';
+import { makeTransportTable } from './transportTable';
 
 /** A top-level block in the exported document body. */
 export type DocChild = Paragraph | Table;
@@ -97,33 +96,22 @@ function makeAttractionTasks(day: DayPlan): DocTask[] {
 }
 
 /**
- * Builds the ordered content tasks for one day: its header, the day map
+ * Builds the ordered content tasks for one day: its heading, the day map
  * picture, notes, weather lines, then each attraction with its outgoing
  * connection.
  *
  * @param day - The day to export.
- * @param isFirstDay - Whether this is the trip's first day (affects the
- *   header's page-break behaviour).
  * @param isWeatherEnabled - Whether the backend has a weather provider.
  * @param dayMapOptions - The user's day map picture settings.
  * @returns Tasks whose outputs, concatenated in order, form the day section.
  */
 export function makeDaySectionTasks(
   day: DayPlan,
-  isFirstDay: boolean,
   isWeatherEnabled: boolean,
   dayMapOptions: DayMapExportOptions,
 ): DocTask[] {
-  const dayLabel = format(parseISO(day.date), 'M月d日 (EEEE)', {
-    locale: zhTW,
-  });
-  const header = makeDayHeaderTable(
-    `第 ${day.day} 天 · ${dayLabel}`,
-    isFirstDay,
-  );
-
   return [
-    () => Promise.resolve([header]),
+    () => Promise.resolve([makeDayHeading(day)]),
     () => makeDayMapSection(day, dayMapOptions),
     () => makeDayNotesSection(day),
     ...makeWeatherTasks(day, isWeatherEnabled),
