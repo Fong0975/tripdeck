@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Tripdeck API",
-    "version": "1.14.0",
+    "version": "1.16.0",
     "description": "REST API for the Tripdeck travel planning application."
   },
   "servers": [
@@ -447,7 +447,7 @@
     "/api/trips/{tripId}/content": {
       "get": {
         "tags": ["Trips"],
-        "summary": "Get full trip content (days, attractions, connections)",
+        "summary": "Get full trip content (days, attractions, connections, unscheduled attractions)",
         "description": "",
         "parameters": [
           {
@@ -596,6 +596,37 @@
                                 }
                               }
                             }
+                          }
+                        }
+                      }
+                    },
+                    "unscheduledAttractions": {
+                      "type": "array",
+                      "description": "Attractions not scheduled on any day, ordered by sortOrder",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "example": 7
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "嵐山竹林"
+                          },
+                          "googleMapUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": null
+                          },
+                          "notes": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": null
+                          },
+                          "sortOrder": {
+                            "type": "integer",
+                            "example": 0
                           }
                         }
                       }
@@ -815,19 +846,61 @@
           "404": {
             "description": "Not Found"
           }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "example": "any"
-                  }
-                }
-              }
+        }
+      }
+    },
+    "/api/trips/{tripId}/attractions": {
+      "post": {
+        "tags": ["Attractions"],
+        "summary": "Add an attraction that is not scheduled on any day",
+        "description": "The attraction is appended to the trip\\'s unscheduled list.",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Attraction created"
+          },
+          "400": {
+            "description": "Missing name, malformed referenceWebsites, or a field exceeding its maximum length"
+          },
+          "404": {
+            "description": "Trip not found"
+          }
+        }
+      }
+    },
+    "/api/trips/{tripId}/attractions/unscheduled/order": {
+      "patch": {
+        "tags": ["Attractions"],
+        "summary": "Reorder the trip\\'s unscheduled attractions",
+        "description": "orderedIds must list every unscheduled attraction of the trip exactly once.",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Attractions reordered"
+          },
+          "400": {
+            "description": "orderedIds is not an array of positive integers, or does not list every unscheduled attraction exactly once"
+          },
+          "404": {
+            "description": "Trip not found"
           }
         }
       }
@@ -955,7 +1028,7 @@
     "/api/trips/{tripId}/attractions/{attractionId}/duplicate": {
       "post": {
         "tags": ["Attractions"],
-        "summary": "Duplicate an attraction to the end of its day",
+        "summary": "Duplicate an attraction to the end of its day (or of the unscheduled list)",
         "description": "",
         "parameters": [
           {
@@ -1018,27 +1091,13 @@
           "404": {
             "description": "Day not found"
           }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "orderedIds": {
-                    "example": "any"
-                  }
-                }
-              }
-            }
-          }
         }
       }
     },
     "/api/trips/{tripId}/attractions/{attractionId}/move": {
       "patch": {
         "tags": ["Attractions"],
-        "summary": "Move an attraction to a position in another (or the same) day",
+        "summary": "Move an attraction to a position in another (or the same) day, or to the unscheduled list",
         "description": "Keeps the attraction id, so images, websites, times and geo stay attached. Connections whose endpoints are no longer adjacent in the source or target day are deleted. A same-day target behaves as a reorder. index is 0-based and clamped to the end of the day.",
         "parameters": [
           {
@@ -1079,7 +1138,9 @@
                 "properties": {
                   "dayId": {
                     "type": "integer",
-                    "example": 2
+                    "nullable": true,
+                    "example": 2,
+                    "description": "Target day, or null to make the attraction unscheduled"
                   },
                   "index": {
                     "type": "integer",
