@@ -1,35 +1,39 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { usePlannerDrawers } from './usePlannerDrawers';
+import { usePlannerDrawers, type PlannerDrawers } from './usePlannerDrawers';
 
-type Action = 'toggleUnscheduled' | 'toggleTimeline' | 'closeAll';
+type Action = 'toggleUnscheduled' | 'timeline' | 'map' | 'closeAll';
 
-interface View {
-  unscheduledOpen: boolean;
-  timelineOpen: boolean;
-  timelineInColumn: boolean;
-  timelineOverlay: boolean;
-}
+type View = Pick<
+  PlannerDrawers,
+  'unscheduledOpen' | 'sideView' | 'sideViewFull'
+>;
 
 const NOTHING: View = {
   unscheduledOpen: false,
-  timelineOpen: false,
-  timelineInColumn: false,
-  timelineOverlay: false,
+  sideView: null,
+  sideViewFull: false,
 };
 const UNSCHEDULED: View = { ...NOTHING, unscheduledOpen: true };
-const COLUMN: View = { ...NOTHING, timelineOpen: true, timelineInColumn: true };
-const OVERLAY: View = { ...NOTHING, timelineOpen: true, timelineOverlay: true };
+const COLUMN: View = { ...NOTHING, sideView: 'timeline' };
+const OVERLAY: View = { ...COLUMN, sideViewFull: true };
+const MAP_COLUMN: View = { ...NOTHING, sideView: 'map' };
+const MAP_OVERLAY: View = { ...MAP_COLUMN, sideViewFull: true };
 
 function run(isDesktop: boolean, actions: Action[]): View {
   const { result } = renderHook(() => usePlannerDrawers(isDesktop));
   for (const action of actions) {
-    act(() => result.current[action]());
+    act(() => {
+      if (action === 'timeline' || action === 'map') {
+        result.current.toggleSideView(action);
+      } else {
+        result.current[action]();
+      }
+    });
   }
-  const { unscheduledOpen, timelineOpen, timelineInColumn, timelineOverlay } =
-    result.current;
-  return { unscheduledOpen, timelineOpen, timelineInColumn, timelineOverlay };
+  const { unscheduledOpen, sideView, sideViewFull } = result.current;
+  return { unscheduledOpen, sideView, sideViewFull };
 }
 
 describe('usePlannerDrawers', () => {
@@ -47,27 +51,37 @@ describe('usePlannerDrawers', () => {
     },
     {
       name: 'opens the timeline as an overlay drawer',
-      actions: ['toggleTimeline'],
+      actions: ['timeline'],
       expected: OVERLAY,
     },
     {
       name: 'closes the timeline when toggled again',
-      actions: ['toggleTimeline', 'toggleTimeline'],
+      actions: ['timeline', 'timeline'],
       expected: NOTHING,
     },
     {
       name: 'closes the unscheduled drawer when the timeline opens',
-      actions: ['toggleUnscheduled', 'toggleTimeline'],
+      actions: ['toggleUnscheduled', 'timeline'],
       expected: OVERLAY,
     },
     {
       name: 'closes the timeline when the unscheduled drawer opens',
-      actions: ['toggleTimeline', 'toggleUnscheduled'],
+      actions: ['timeline', 'toggleUnscheduled'],
       expected: UNSCHEDULED,
     },
     {
       name: 'closes everything',
-      actions: ['toggleTimeline', 'closeAll'],
+      actions: ['timeline', 'closeAll'],
+      expected: NOTHING,
+    },
+    {
+      name: 'switches from the timeline to the map',
+      actions: ['timeline', 'map'],
+      expected: MAP_OVERLAY,
+    },
+    {
+      name: 'closes the map when toggled again',
+      actions: ['map', 'map'],
       expected: NOTHING,
     },
   ])('on a small screen $name', ({ actions, expected }) => {
@@ -78,27 +92,27 @@ describe('usePlannerDrawers', () => {
     { name: 'starts with nothing open', actions: [], expected: NOTHING },
     {
       name: 'swaps the timeline into the column on the first toggle',
-      actions: ['toggleTimeline'],
+      actions: ['timeline'],
       expected: COLUMN,
     },
     {
       name: 'expands the timeline over the planner on the second toggle',
-      actions: ['toggleTimeline', 'toggleTimeline'],
+      actions: ['timeline', 'timeline'],
       expected: OVERLAY,
     },
     {
       name: 'shrinks the timeline back to the column on the third toggle',
-      actions: ['toggleTimeline', 'toggleTimeline', 'toggleTimeline'],
+      actions: ['timeline', 'timeline', 'timeline'],
       expected: COLUMN,
     },
     {
       name: 'goes back to the unscheduled list from the column',
-      actions: ['toggleTimeline', 'toggleUnscheduled'],
+      actions: ['timeline', 'toggleUnscheduled'],
       expected: NOTHING,
     },
     {
       name: 'goes back to the unscheduled list from the overlay',
-      actions: ['toggleTimeline', 'toggleTimeline', 'toggleUnscheduled'],
+      actions: ['timeline', 'timeline', 'toggleUnscheduled'],
       expected: NOTHING,
     },
     {
@@ -108,33 +122,43 @@ describe('usePlannerDrawers', () => {
     },
     {
       name: 'closes the column',
-      actions: ['toggleTimeline', 'closeAll'],
+      actions: ['timeline', 'closeAll'],
       expected: NOTHING,
     },
     {
       name: 'closes the overlay',
-      actions: ['toggleTimeline', 'toggleTimeline', 'closeAll'],
+      actions: ['timeline', 'timeline', 'closeAll'],
       expected: NOTHING,
     },
     {
       name: 'reopens as a column after being closed from the overlay',
-      actions: [
-        'toggleTimeline',
-        'toggleTimeline',
-        'closeAll',
-        'toggleTimeline',
-      ],
+      actions: ['timeline', 'timeline', 'closeAll', 'timeline'],
       expected: COLUMN,
     },
     {
       name: 'reopens as a column after returning to the unscheduled list',
-      actions: [
-        'toggleTimeline',
-        'toggleTimeline',
-        'toggleUnscheduled',
-        'toggleTimeline',
-      ],
+      actions: ['timeline', 'timeline', 'toggleUnscheduled', 'timeline'],
       expected: COLUMN,
+    },
+    {
+      name: 'swaps the map into the column',
+      actions: ['map'],
+      expected: MAP_COLUMN,
+    },
+    {
+      name: 'expands the map on its second toggle',
+      actions: ['map', 'map'],
+      expected: MAP_OVERLAY,
+    },
+    {
+      name: 'switches from the timeline column to the map column',
+      actions: ['timeline', 'map'],
+      expected: MAP_COLUMN,
+    },
+    {
+      name: 'starts over as a column when switching from the overlay',
+      actions: ['timeline', 'timeline', 'map'],
+      expected: MAP_COLUMN,
     },
   ])('on a large screen $name', ({ actions, expected }) => {
     expect(run(true, actions)).toEqual(expected);

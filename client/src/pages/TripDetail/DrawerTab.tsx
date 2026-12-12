@@ -19,6 +19,11 @@ interface Props {
   selected?: boolean;
   /** Whether the chevrons are shown; hide them when the tab does not expand or collapse anything. */
   showChevrons?: boolean;
+  /**
+   * Makes the tab inert and explains why in its tooltip. `aria-disabled` is
+   * used so the tooltip still shows and the tab stays focusable.
+   */
+  disabledReason?: string;
   /** Size and placement classes of the tab's touch area. */
   className: string;
 }
@@ -36,9 +41,12 @@ export default function DrawerTab({
   ariaLabel,
   selected = false,
   showChevrons = true,
+  disabledReason,
   className,
 }: Props) {
   const Chevrons = expanded ? ChevronsLeft : ChevronsRight;
+  const disabled = disabledReason !== undefined;
+  const tone = disabled ? 'disabled' : selected ? 'selected' : 'idle';
 
   return (
     <div
@@ -46,7 +54,9 @@ export default function DrawerTab({
     >
       <button
         type='button'
-        onClick={onToggle}
+        onClick={disabled ? undefined : onToggle}
+        aria-disabled={disabled || undefined}
+        title={disabledReason}
         aria-expanded={expanded}
         aria-controls={controlsId}
         aria-label={ariaLabel ?? (expanded ? `收合${label}` : `展開${label}`)}
@@ -54,7 +64,7 @@ export default function DrawerTab({
         // touch size has to grow leftwards.
         className={`${DRAWER_TAB_BUTTON_CLASS} pointer-coarse:min-w-10 ${
           expanded ? 'pointer-coarse:-ml-1' : ''
-        } ${selected ? DRAWER_TAB_TONE.selected : DRAWER_TAB_TONE.idle}`}
+        } ${DRAWER_TAB_TONE[tone]}`}
       >
         {showChevrons && <Chevrons size={18} />}
         <VerticalLabel>{label}</VerticalLabel>

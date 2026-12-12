@@ -1,7 +1,7 @@
-import { format, isValid, parseISO } from 'date-fns';
 import { Map as MapIcon } from 'lucide-react';
 
 import type { MapsAvailability } from '@/utils/mapsApi';
+import { exhaustedMapTooltip } from '@/utils/mapsApi/exhaustedMapTooltip';
 
 interface Props {
   availability: MapsAvailability;
@@ -9,14 +9,6 @@ interface Props {
 }
 
 const LABEL = '檢視當日地圖';
-const EXHAUSTED_BASE = '今日地圖額度已用完';
-
-function exhaustedTooltip(resetAt: string | null): string {
-  const resetDate = resetAt ? parseISO(resetAt) : null;
-  return resetDate && isValid(resetDate)
-    ? `${EXHAUSTED_BASE}，將於 ${format(resetDate, 'M/d HH:mm')} 重置`
-    : `${EXHAUSTED_BASE}，請明天再試`;
-}
 
 /**
  * Map icon button shown next to a day's notes-edit button. Hidden while the
@@ -36,7 +28,7 @@ export default function DayMapButton({ availability, onClick }: Props) {
       onClick={exhausted ? undefined : onClick}
       aria-label={LABEL}
       aria-disabled={exhausted}
-      title={exhausted ? exhaustedTooltip(availability.resetAt) : LABEL}
+      title={exhausted ? exhaustedMapTooltip(availability.resetAt) : LABEL}
       className={`flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors pointer-coarse:size-10 ${
         exhausted
           ? 'cursor-not-allowed opacity-50'

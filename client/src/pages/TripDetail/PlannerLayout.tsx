@@ -9,19 +9,23 @@ import {
 import { useCallback, useMemo } from 'react';
 
 import AttractionCard from '@/components/AttractionCard';
+import DayMapSection from '@/components/DayMap/DayMapSection';
 import DayPlanner from '@/components/DayPlanner';
 import TripTimeline from '@/components/TripTimeline';
 import UnscheduledPanel from '@/components/UnscheduledPanel';
 import UnscheduledTab from '@/components/UnscheduledPanel/UnscheduledTab';
+import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Attraction, TripContent } from '@/types';
 import { dayTabIndex, UNSCHEDULED_TAB_DROPPABLE_ID } from '@/utils/dndIds';
 
 import { tabFirstCollisionDetection } from './collisionDetection';
-import DesktopTimelinePanel from './DesktopTimelinePanel';
+import DesktopSidePanel from './DesktopSidePanel';
 import DrawerTab from './DrawerTab';
 import PlannerBottomBar from './PlannerBottomBar';
 import PlannerDrawer from './PlannerDrawer';
+import { SIDE_VIEWS } from './sideViews';
+import SideViewTabs from './SideViewTabs';
 import type { BoardCallbacks } from './useBoardHandlers';
 import { useDragHoverOpen } from './useDragHoverOpen';
 import { useDropHighlight } from './useDropHighlight';
@@ -39,7 +43,6 @@ const DROPPABLE_MEASURING = {
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const UNSCHEDULED_PANEL_ID = 'unscheduled-panel';
-const TIMELINE_PANEL_ID = 'timeline-panel';
 
 /**
  * Large screens place the unscheduled list, a narrow strip holding the
@@ -62,6 +65,7 @@ const DAY_SECTION_CLASSES =
 const TAB_STRIP_CELL = 'lg:col-start-2 lg:row-start-1';
 
 interface Props extends BoardCallbacks {
+  tripId: number;
   content: TripContent;
   selectedDayIndex: number;
   onSelectDay: (dayIndex: number) => void;
@@ -76,17 +80,17 @@ interface Props extends BoardCallbacks {
 
 /**
  * The planner screen: the unscheduled attractions, the selected day's
- * itinerary and the trip timeline inside one drag context, so cards can move
- * between the lists.
+ * itinerary, the trip timeline and the trip map inside one drag context, so
+ * cards can move between the lists.
  *
  * On large screens the unscheduled list is a bordered column flush with the
- * left edge, with its tab ("景點") and the timeline's tab one under the
- * other on its right edge; the itinerary fills the rest. Clicking the
- * timeline tab swaps the timeline into the unscheduled column (same width,
- * scrolling both ways); clicking it again expands the timeline into a drawer
- * over the whole planner body (it never covers what is above it) with its
- * tab on the right edge, and once more shrinks it back. The unscheduled tab
- * brings the list back.
+ * left edge, with its tab ("景點") and the timeline's and map's tabs one under
+ * the other on its right edge; the itinerary fills the rest. Clicking the
+ * timeline or map tab swaps that view into the unscheduled column (same
+ * width); clicking it again expands it into a drawer over the whole planner
+ * body (it never covers what is above it) with its tab on the right edge, and
+ * once more shrinks it back. The unscheduled tab brings the list back. The
+ * map and the itinerary always show the same day.
  *
  * While dragging, resting on a day tab switches to that day, and on small
  * screens resting on the unscheduled button opens (or closes) its drawer, so a
@@ -101,6 +105,7 @@ interface Props extends BoardCallbacks {
  * otherwise swallow drops meant for the day.
  */
 export default function PlannerLayout({
+  tripId,
   content,
   selectedDayIndex,
   onSelectDay,
@@ -120,13 +125,14 @@ export default function PlannerLayout({
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const {
     unscheduledOpen,
-    timelineOpen,
-    timelineInColumn,
-    timelineOverlay,
+    sideView,
+    sideViewFull,
     toggleUnscheduled,
-    toggleTimeline,
+    toggleSideView,
     closeAll,
   } = usePlannerDrawers(isDesktop);
+  const mapAvailability = useMapsStatus();
+  const timelineOpen = sideView === 'timeline';
   const panelCollapsed = !isDesktop && !unscheduledOpen;
 
   const unscheduledIds = useMemo(
@@ -215,11 +221,11 @@ export default function PlannerLayout({
           open={unscheduledOpen}
           inert={
             (panelCollapsed && activeAttractionId === null) ||
-            (isDesktop && timelineOpen)
+            (isDesktop && sideView !== null)
           }
           columnFromLg
           instant={activeAttractionId !== null}
-          panelClassName={`flex flex-col overflow-y-auto ${timelineOpen ? 'lg:hidden' : ''} ${dropHighlighted ? 'max-lg:ring-1 max-lg:ring-primary max-lg:ring-inset' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:shadow-none ${dropHighlighted ? 'lg:border-primary lg:bg-primary/5' : 'lg:border-border lg:bg-card'}`}
+          panelClassName={`flex flex-col overflow-y-auto ${sideView ? 'lg:hidden' : ''} ${dropHighlighted ? 'max-lg:ring-1 max-lg:ring-primary max-lg:ring-inset' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:shadow-none ${dropHighlighted ? 'lg:border-primary lg:bg-primary/5' : 'lg:border-border lg:bg-card'}`}
         >
           <UnscheduledPanel
             attractions={content.unscheduledAttractions}
@@ -255,46 +261,52 @@ export default function PlannerLayout({
               count={content.unscheduledAttractions.length}
               controlsId={UNSCHEDULED_PANEL_ID}
               onToggle={toggleUnscheduled}
-              highlighted={dropHighlighted && !timelineOpen}
-              alwaysOpen={!timelineOpen}
+              highlighted={dropHighlighted && !sideView}
+              alwaysOpen={!sideView}
               className='h-auto'
             />
-            {!timelineOverlay && (
-              <DrawerTab
-                label='時間軸'
-                controlsId={TIMELINE_PANEL_ID}
-                expanded={false}
-                ariaLabel={timelineInColumn ? '全螢幕展開時間軸' : undefined}
-                selected={timelineOpen}
-                showChevrons={timelineInColumn}
-                onToggle={toggleTimeline}
-                className='h-auto'
+            {!sideViewFull && (
+              <SideViewTabs
+                sideView={sideView}
+                mapAvailability={mapAvailability}
+                onToggle={toggleSideView}
               />
             )}
           </div>
         )}
 
         {isDesktop ? (
-          <DesktopTimelinePanel
-            id={TIMELINE_PANEL_ID}
-            open={timelineOpen}
-            full={timelineOverlay}
-            tab={
-              <DrawerTab
-                label='時間軸'
-                controlsId={TIMELINE_PANEL_ID}
-                expanded
-                selected
-                onToggle={toggleTimeline}
-                className='-mr-5 h-auto self-center'
-              />
-            }
-          >
-            <TripTimeline days={content.days} />
-          </DesktopTimelinePanel>
+          sideView && (
+            <DesktopSidePanel
+              id={SIDE_VIEWS[sideView].panelId}
+              full={sideViewFull}
+              tab={
+                <DrawerTab
+                  label={SIDE_VIEWS[sideView].label}
+                  controlsId={SIDE_VIEWS[sideView].panelId}
+                  expanded
+                  selected
+                  onToggle={() => toggleSideView(sideView)}
+                  className='-mr-5 h-auto self-center'
+                />
+              }
+            >
+              {sideView === 'timeline' ? (
+                <TripTimeline days={content.days} />
+              ) : (
+                <DayMapSection
+                  tripId={tripId}
+                  days={content.days}
+                  unscheduledAttractions={content.unscheduledAttractions}
+                  activeIndex={selectedDayIndex}
+                  onSelectDay={onSelectDay}
+                />
+              )}
+            </DesktopSidePanel>
+          )
         ) : (
           <PlannerDrawer
-            id={TIMELINE_PANEL_ID}
+            id={SIDE_VIEWS.timeline.panelId}
             open={timelineOpen}
             inert={!timelineOpen}
             panelClassName='flex flex-col overflow-hidden'
@@ -307,12 +319,12 @@ export default function PlannerLayout({
           <PlannerBottomBar
             unscheduledCount={content.unscheduledAttractions.length}
             unscheduledPanelId={UNSCHEDULED_PANEL_ID}
-            timelinePanelId={TIMELINE_PANEL_ID}
+            timelinePanelId={SIDE_VIEWS.timeline.panelId}
             unscheduledOpen={unscheduledOpen}
             timelineOpen={timelineOpen}
             highlighted={dropHighlighted}
             onToggleUnscheduled={toggleUnscheduled}
-            onToggleTimeline={toggleTimeline}
+            onToggleTimeline={() => toggleSideView('timeline')}
           />
         )}
       </div>

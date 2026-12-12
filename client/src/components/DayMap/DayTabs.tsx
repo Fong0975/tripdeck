@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import type { DayPlan } from '@/types';
 import { formatDayDate } from '@/utils/dayLabel';
@@ -30,6 +30,14 @@ export default function DayTabs({
   panelId,
 }: Props) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // The day can be selected from outside, leaving its tab scrolled away.
+  useEffect(() => {
+    tabRefs.current[activeIndex]?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [activeIndex]);
 
   const selectTab = (index: number) => {
     onSelect(index);

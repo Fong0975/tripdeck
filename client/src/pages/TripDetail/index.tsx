@@ -147,6 +147,7 @@ export default function TripDetail() {
           <div className='h-[calc(100%-var(--planner-bar-h))] lg:h-full short:pl-(--planner-bar-w)'>
             <div className='h-full lg:py-6'>
               <PlannerLayout
+                tripId={trip.id}
                 content={dnd.boardContent ?? content}
                 selectedDayIndex={selectedDayIndex}
                 onSelectDay={setSelectedDayIndex}

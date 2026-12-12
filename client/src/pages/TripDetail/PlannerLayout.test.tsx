@@ -8,8 +8,10 @@ import {
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { DayMapPanelProps } from '@/components/DayMap/DayMapPanel';
+import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { createMatchMedia } from '@/test-utils/dom';
 import {
   makeAttraction,
@@ -69,6 +71,20 @@ vi.mock('@dnd-kit/core', async importOriginal => {
     DragOverlay: ({ children }: { children: ReactNode }) => children,
   };
 });
+
+vi.mock('@/hooks/useMapsStatus', () => ({ useMapsStatus: vi.fn() }));
+
+vi.mock('@/components/DayMap/DayMapSection', () => ({
+  default: (props: DayMapPanelProps) => (
+    <div>
+      <span>
+        map-trip-{props.tripId}-day-{props.activeIndex}-unscheduled-
+        {props.unscheduledAttractions.length}
+      </span>
+      <button onClick={() => props.onSelectDay(2)}>select-map-day</button>
+    </div>
+  ),
+}));
 
 vi.mock('@/components/AttractionCard', () => ({
   default: (props: { compact?: boolean }) => (
@@ -171,7 +187,7 @@ function getTimelinePanel(): HTMLElement {
 
 /**
  * The element around the timeline panel: the sliding frame of the drawer on
- * a small screen, or the resizing `DesktopTimelinePanel` frame on a large one.
+ * a small screen, or the resizing `DesktopSidePanel` frame on a large one.
  */
 function getTimelineDrawer(): HTMLElement {
   return getTimelinePanel().parentElement!;
@@ -242,6 +258,10 @@ function expectDesktopView(view: 'default' | 'column' | 'overlay') {
   }
 }
 
+beforeEach(() => {
+  vi.mocked(useMapsStatus).mockReturnValue({ state: 'ready' });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -250,6 +270,7 @@ function renderLayout(
   overrides: Partial<Parameters<typeof PlannerLayout>[0]> = {},
 ) {
   const props: Parameters<typeof PlannerLayout>[0] = {
+    tripId: 7,
     content: {
       ...makeContent(makeBoardDays()),
       unscheduledAttractions: unscheduled,
@@ -758,6 +779,56 @@ describe('PlannerLayout', () => {
         expectDesktopView('column');
       },
     );
+
+    it('shows the map of the selected day in the column, then expanded', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      const { props } = renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開地圖' }));
+
+      expect(screen.getByText(/^map-trip-7-day-1-/)).toHaveTextContent(
+        'map-trip-7-day-1-unscheduled-1',
+      );
+      expect(getPanel()).toHaveAttribute('inert');
+      expect(getPanel()).toHaveClass('lg:hidden');
+      await user.click(screen.getByText('select-map-day'));
+      expect(props.onSelectDay).toHaveBeenCalledWith(2);
+
+      await user.click(screen.getByRole('button', { name: '全螢幕展開地圖' }));
+
+      expect(screen.getByRole('button', { name: '收合地圖' })).toHaveAttribute(
+        'aria-controls',
+        'map-panel',
+      );
+    });
+
+    it('swaps between the timeline and the map in the column', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
+      await user.click(screen.getByRole('button', { name: '展開地圖' }));
+
+      expect(screen.getByText(/^map-trip-/)).toBeInTheDocument();
+      expect(screen.queryByText(/^timeline-days-/)).not.toBeInTheDocument();
+    });
+
+    it('closes the map when a drag starts', async () => {
+      const user = userEvent.setup();
+      mockDesktop(true);
+      renderLayout();
+      await user.click(screen.getByRole('button', { name: '展開地圖' }));
+
+      act(() =>
+        dndContext.onDragStart?.({
+          active: { id: 90 },
+        } as unknown as DragStartEvent),
+      );
+
+      expect(screen.queryByText(/^map-trip-/)).not.toBeInTheDocument();
+    });
 
     it('renders the side tabs only on a desktop screen', () => {
       mockDesktop(false);

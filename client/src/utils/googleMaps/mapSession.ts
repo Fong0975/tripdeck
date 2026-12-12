@@ -48,7 +48,7 @@ async function createSession(host: HTMLElement): Promise<MapSession> {
 /**
  * Puts the map inside `host`, creating it on first use. Every map
  * initialisation is billed, so the map and its container are created once per
- * page session and simply re-parented each time the modal opens.
+ * page session and simply re-parented each time a map view opens.
  */
 export async function attachMapSession(host: HTMLElement): Promise<MapSession> {
   sessionPromise ??= createSession(host).catch((err: unknown) => {

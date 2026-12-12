@@ -104,6 +104,34 @@ describe('DrawerTab', () => {
     },
   );
 
+  it.each([
+    {
+      name: 'works without a disabled reason',
+      disabledReason: undefined,
+      disabled: false,
+      calls: 1,
+      tone: 'hover:text-primary',
+    },
+    {
+      name: 'is inert and explains why with a disabled reason',
+      disabledReason: '額度已用完',
+      disabled: true,
+      calls: 0,
+      tone: 'cursor-not-allowed',
+    },
+  ])('$name', async ({ disabledReason, disabled, calls, tone }) => {
+    const user = userEvent.setup();
+    const { onToggle } = renderTab({ disabledReason });
+    const tab = screen.getByRole('button');
+
+    await user.click(tab);
+
+    expect(onToggle).toHaveBeenCalledTimes(calls);
+    expect(tab.matches('[aria-disabled="true"]')).toBe(disabled);
+    expect(tab.title).toBe(disabledReason ?? '');
+    expect(tab).toHaveClass(tone);
+  });
+
   it('shows its label as visible text', () => {
     renderTab();
 
