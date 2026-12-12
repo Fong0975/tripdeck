@@ -53,6 +53,7 @@ export async function buildTripBackupData(
       endDate: trip.endDate,
       description: trip.description,
       images: trip.images,
+      cover: trip.cover,
     },
     content: content ?? { tripId, days: [], unscheduledAttractions: [] },
     checklist,

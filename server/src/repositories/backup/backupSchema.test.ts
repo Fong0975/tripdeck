@@ -162,6 +162,9 @@ describe('assertTripBackupData', () => {
     { path: 'trip.description', value: 5 },
     { path: 'trip.images', value: 'none' },
     { path: 'trip.images[0].filename', value: REMOVE },
+    { path: 'trip.cover', value: 'first' },
+    { path: 'trip.cover', value: 0 },
+    { path: 'trip.cover', value: null },
     { path: 'content', value: null },
     { path: 'content.days', value: REMOVE },
     { path: 'content.days[0].id', value: 1.5 },
@@ -201,6 +204,11 @@ describe('assertTripBackupData', () => {
     expectedError: string | null;
   }> = [
     { name: 'a fully populated backup', data: valid, expectedError: null },
+    ...['auto', 'random', 1].map(cover => ({
+      name: `a backup whose cover is ${cover}`,
+      data: withValueAt(valid, 'trip.cover', cover),
+      expectedError: null,
+    })),
     {
       name: 'a backup without a checklist',
       data: withValueAt(valid, 'checklist', null),

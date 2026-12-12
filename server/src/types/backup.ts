@@ -2,6 +2,7 @@ import type {
   Attraction,
   TripChecklist,
   TripContent,
+  TripCoverChoice,
   UploadedImage,
 } from '@tripdeck/shared';
 
@@ -52,6 +53,11 @@ export interface TripBackupData {
     endDate: string;
     description: string | null;
     images: UploadedImage[];
+    /**
+     * An image id refers to one of `images`. Backups made before covers
+     * could be chosen have none, which means `'auto'`.
+     */
+    cover?: TripCoverChoice;
   };
   content: TripBackupContent;
   /** Null when the trip has no checklist (no occasions) yet. */

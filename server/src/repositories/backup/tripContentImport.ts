@@ -16,7 +16,8 @@ const logger = createLogger('backup');
 type IdMap = Map<number, number>;
 
 /**
- * Inserts the trip row itself.
+ * Inserts the trip row itself. A chosen cover image is not set here, as the
+ * images get their new IDs later (see `toPendingTripImages`).
  *
  * @param conn - Connection with an open transaction.
  * @param trip - The trip from the backup.
@@ -29,8 +30,8 @@ export async function insertTrip(
   title: string,
 ): Promise<number> {
   const [tripResult] = await conn.execute<ResultSetHeader>(
-    `INSERT INTO trips (title, destination, start_date, end_date, description, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO trips (title, destination, start_date, end_date, description, created_at, cover_random)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       title,
       trip.destination,
@@ -38,6 +39,7 @@ export async function insertTrip(
       trip.endDate,
       trip.description,
       new Date(),
+      trip.cover === 'random' ? 1 : 0,
     ],
   );
   return tripResult.insertId;

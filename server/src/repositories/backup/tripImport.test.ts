@@ -231,6 +231,7 @@ describe('importSingleTrip', () => {
         '2024-05-11',
         null,
         expect.any(Date),
+        0,
       ],
     );
 
@@ -1002,6 +1003,32 @@ describe('importSingleTrip', () => {
       expect(tableCalls[0][1]).toEqual([expectedRows]);
     },
   );
+
+  it.each([
+    { name: 'an older backup without one', cover: undefined, random: 0 },
+    { name: 'an automatic cover', cover: 'auto' as const, random: 0 },
+    { name: 'a random cover', cover: 'random' as const, random: 1 },
+    { name: 'a chosen image', cover: 1, random: 0, coverImageId: 90 },
+    { name: 'an image the backup does not hold', cover: 77, random: 0 },
+  ])('restores $name', async ({ cover, random, coverImageId }) => {
+    mockNoTitleConflicts();
+    mockSequentialInserts();
+    mockAddTripImage.mockResolvedValue({ id: 90 });
+    const data = { ...sampleData, trip: { ...sampleData.trip, cover } };
+
+    await importSingleTrip(data, sampleImageBuffers());
+
+    const tripInsert = mockConnExecute.mock.calls.find(([sql]) =>
+      (sql as string).startsWith('INSERT INTO trips'),
+    );
+    expect((tripInsert?.[1] as unknown[]).at(-1)).toBe(random);
+    const coverUpdates = mockPoolExecute.mock.calls.filter(([sql]) =>
+      (sql as string).startsWith('UPDATE trips SET cover_image_id'),
+    );
+    expect(coverUpdates.map(([, params]) => params)).toEqual(
+      coverImageId ? [[coverImageId, 1000]] : [],
+    );
+  });
 
   it('deletes already-written files and the new trip when an image fails partway through', async () => {
     mockNoTitleConflicts();

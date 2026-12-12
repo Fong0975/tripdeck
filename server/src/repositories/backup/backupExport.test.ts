@@ -129,6 +129,7 @@ describe('buildTripBackupData', () => {
         endDate: '2024-05-12',
         description: null,
         images: sampleTrip.images,
+        cover: sampleTrip.cover,
       },
       content: sampleContent,
       checklist: sampleChecklist,
