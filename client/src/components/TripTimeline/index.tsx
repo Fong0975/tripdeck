@@ -33,7 +33,7 @@ export default function TripTimeline({ days }: Props) {
       aria-label='行程時間軸'
       className='flex min-h-0 w-full flex-1 flex-col'
     >
-      <h2 className='px-5 pt-4 pb-3 text-sm font-semibold text-foreground'>
+      <h2 className='px-5 pt-4 pb-5 text-base font-semibold text-foreground'>
         行程時間軸
       </h2>
 

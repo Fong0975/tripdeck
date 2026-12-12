@@ -35,10 +35,10 @@ export default function AttractionCardHeader({
             target='_blank'
             rel='noopener noreferrer'
             onClick={e => e.stopPropagation()}
-            className='ml-1.5 inline-flex align-middle text-primary/60 transition-colors hover:text-primary'
+            className='ml-1.5 inline-flex h-6 items-center align-top text-primary/60 transition-colors hover:text-primary'
             title='Google Maps'
           >
-            <MapPin size={14} />
+            <MapPin size={16} />
           </a>
         )}
       </h4>

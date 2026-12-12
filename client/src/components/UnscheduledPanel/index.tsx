@@ -52,8 +52,8 @@ export default function UnscheduledPanel({
       aria-label='未排程景點'
       className='flex min-h-full flex-1 flex-col gap-3 p-4'
     >
-      <div className='flex items-center justify-between px-1'>
-        <h2 className='text-sm font-semibold text-foreground'>
+      <div className='flex items-center justify-between px-1 pb-2'>
+        <h2 className='text-base font-semibold text-foreground'>
           未排程景點
           <span className='ml-1.5 text-xs font-normal text-muted-foreground'>
             {attractions.length}
