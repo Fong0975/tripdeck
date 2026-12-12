@@ -1,8 +1,7 @@
 import type { LocationLabel } from '@tripdeck/shared';
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
 import Checkbox from '@/components/ui/Checkbox';
-import IconButton from '@/components/ui/IconButton';
+import ReorderDeleteButtons from '@/components/ui/ReorderDeleteButtons';
 
 interface Props {
   label: LocationLabel;
@@ -35,33 +34,13 @@ export default function LocationLabelRow({
         />
         獨立分組
       </label>
-      <IconButton
-        label={`上移 ${label.name}`}
-        size='sm'
-        disabled={isFirst}
-        onClick={() => onMove(-1)}
-        className='pointer-coarse:-my-2'
-      >
-        <ArrowUp size={14} />
-      </IconButton>
-      <IconButton
-        label={`下移 ${label.name}`}
-        size='sm'
-        disabled={isLast}
-        onClick={() => onMove(1)}
-        className='pointer-coarse:-my-2'
-      >
-        <ArrowDown size={14} />
-      </IconButton>
-      <IconButton
-        label={`刪除 ${label.name}`}
-        tone='danger'
-        size='sm'
-        onClick={onDelete}
-        className='pointer-coarse:-my-2'
-      >
-        <Trash2 size={14} />
-      </IconButton>
+      <ReorderDeleteButtons
+        name={label.name}
+        isFirst={isFirst}
+        isLast={isLast}
+        onMove={onMove}
+        onDelete={onDelete}
+      />
     </li>
   );
 }

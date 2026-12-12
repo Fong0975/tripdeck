@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
 import AddTripModal from '@/components/AddTripModal';
+import { useAttractionCategoryList } from '@/components/AttractionCategories/AttractionCategoriesContext';
+import AttractionCategoriesModal from '@/components/AttractionCategories/AttractionCategoriesModal';
 import TemplateModal from '@/components/Checklist/template/TemplateModal';
 import EditTripModal from '@/components/EditTripModal';
 import ImportExportModal from '@/components/ImportExportModal';
@@ -20,14 +22,22 @@ export default function Home() {
     handleTripUpdated,
     reloadTrips,
   } = useHomeData();
+  const { reload: reloadCategories } = useAttractionCategoryList();
   const [showModal, setShowModal] = useState(false);
   const [editingTrip, setEditingTrip] = useState<Trip | null>(null);
   const [showImportExportModal, setShowImportExportModal] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [showCategoriesModal, setShowCategoriesModal] = useState(false);
 
   return (
     <div className='min-h-screen bg-background'>
-      <Navbar onImportExport={() => setShowImportExportModal(true)} />
+      <Navbar
+        settings={{
+          onManageCategories: () => setShowCategoriesModal(true),
+          onOpenTemplate: () => setShowTemplateModal(true),
+          onImportExport: () => setShowImportExportModal(true),
+        }}
+      />
       <TripList
         trips={trips}
         loading={loading}
@@ -36,7 +46,6 @@ export default function Home() {
         onAdd={() => setShowModal(true)}
         onDelete={id => void handleDeleteTrip(id)}
         onEdit={setEditingTrip}
-        onOpenTemplate={() => setShowTemplateModal(true)}
       />
 
       {showModal && (
@@ -61,6 +70,12 @@ export default function Home() {
         />
       )}
 
+      {showCategoriesModal && (
+        <AttractionCategoriesModal
+          onClose={() => setShowCategoriesModal(false)}
+        />
+      )}
+
       {showTemplateModal && (
         <TemplateModal onClose={() => setShowTemplateModal(false)} />
       )}
@@ -69,7 +84,10 @@ export default function Home() {
         <ImportExportModal
           trips={trips}
           onClose={() => setShowImportExportModal(false)}
-          onImported={() => void reloadTrips()}
+          onImported={() => {
+            void reloadTrips();
+            void reloadCategories();
+          }}
         />
       )}
     </div>

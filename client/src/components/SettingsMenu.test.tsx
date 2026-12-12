@@ -1,19 +1,24 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import SettingsMenu from './SettingsMenu';
 
-function renderMenu(onImportExport = vi.fn()) {
-  render(<SettingsMenu onImportExport={onImportExport} />);
-  return { onImportExport };
+function setupMenu() {
+  const actions = {
+    onManageCategories: vi.fn(),
+    onOpenTemplate: vi.fn(),
+    onImportExport: vi.fn(),
+  };
+  render(<SettingsMenu {...actions} />);
+  return actions;
 }
 
 // The dropdown is shown by CSS (group-hover / group-focus-within), which
 // jsdom does not evaluate, so these tests cover structure and behavior only.
 describe('SettingsMenu', () => {
   it('renders a settings button that announces a menu', () => {
-    renderMenu();
+    setupMenu();
 
     expect(screen.getByRole('button', { name: '設定' })).toHaveAttribute(
       'aria-haspopup',
@@ -21,26 +26,34 @@ describe('SettingsMenu', () => {
     );
   });
 
-  it('lists the import/export entry in the menu', () => {
-    renderMenu();
+  it.each([
+    { group: '清單管理', entries: ['景點分類', '行李清單模板'] },
+    { group: '資料備份', entries: ['匯入 / 匯出'] },
+  ])('lists $entries under $group', ({ group, entries }) => {
+    setupMenu();
 
-    expect(
-      screen.getByRole('menuitem', { name: '匯入 / 匯出' }),
-    ).toBeInTheDocument();
+    const items = within(screen.getByRole('group', { name: group }))
+      .getAllByRole('menuitem')
+      .map(item => item.textContent);
+    expect(items).toEqual(entries);
   });
 
-  it('calls onImportExport once when the entry is chosen', async () => {
+  it.each([
+    { entry: '景點分類', action: 'onManageCategories' as const },
+    { entry: '行李清單模板', action: 'onOpenTemplate' as const },
+    { entry: '匯入 / 匯出', action: 'onImportExport' as const },
+  ])('calls $action once when $entry is chosen', async ({ entry, action }) => {
     const user = userEvent.setup();
-    const { onImportExport } = renderMenu();
+    const actions = setupMenu();
 
-    await user.click(screen.getByRole('menuitem', { name: '匯入 / 匯出' }));
+    await user.click(screen.getByRole('menuitem', { name: entry }));
 
-    expect(onImportExport).toHaveBeenCalledTimes(1);
+    expect(actions[action]).toHaveBeenCalledTimes(1);
   });
 
   it('releases focus after a choice so the dropdown closes', async () => {
     const user = userEvent.setup();
-    renderMenu();
+    setupMenu();
     const entry = screen.getByRole('menuitem', { name: '匯入 / 匯出' });
 
     await user.click(entry);

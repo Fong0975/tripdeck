@@ -53,7 +53,7 @@ export default function AutoBackupsTab() {
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
         <p className='text-xs text-muted-foreground'>
-          系統每隔一段時間自動建立的完整備份（所有旅程、打包清單範本與圖片），只保留最新幾份。下載後可至「匯入旅程」分頁上傳還原。
+          系統每隔一段時間自動建立的完整備份（所有旅程、打包清單範本、景點分類與圖片），只保留最新幾份。下載後可至「匯入旅程」分頁上傳還原。
         </p>
         <Button
           variant='ghost'

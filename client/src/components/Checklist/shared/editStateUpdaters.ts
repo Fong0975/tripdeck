@@ -102,6 +102,23 @@ export function reorderById<T extends { id: number }>(
 }
 
 /**
+ * Moves the entry `id` one position up (`-1`) or down (`1`). Returns null
+ * when the entry is missing or already at that end of the list.
+ */
+export function moveByStep<T extends { id: number }>(
+  list: T[],
+  id: number,
+  direction: -1 | 1,
+): T[] | null {
+  const index = list.findIndex(entry => entry.id === id);
+  const neighbour = list[index + direction];
+  if (index < 0 || !neighbour) {
+    return null;
+  }
+  return reorderById(list, id, neighbour.id);
+}
+
+/**
  * Moves the item `itemId` from one category of a categories → items tree to
  * the end of another. Returns the same tree when the categories are equal
  * or the item is not in the source category.

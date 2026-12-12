@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  addAttractionCategory,
+  deleteAttractionCategory,
+  getAttractionCategories,
+  reorderAttractionCategories,
+  updateAttractionCategory,
+} from './attractionCategories';
+import {
   addAttraction,
   deleteAttraction,
   duplicateAttraction,
@@ -177,6 +184,42 @@ describe('attractions API', () => {
       call: () => moveAttraction(1, 5, 20, 2),
       url: '/api/trips/1/attractions/5/move',
       init: { method: 'PATCH', ...json({ dayId: 20, index: 2 }) },
+    },
+  ]);
+});
+
+describe('attraction category API', () => {
+  const body = { name: '咖啡', emoji: '☕' };
+
+  itCallsApi([
+    {
+      name: 'getAttractionCategories GETs the categories endpoint',
+      call: () => getAttractionCategories(),
+      url: '/api/attraction-categories/',
+    },
+    {
+      name: 'addAttractionCategory POSTs to the categories endpoint',
+      call: () => addAttractionCategory(body),
+      url: '/api/attraction-categories/',
+      init: { method: 'POST', ...json(body) },
+    },
+    {
+      name: 'updateAttractionCategory PUTs to the category endpoint',
+      call: () => updateAttractionCategory(3, body),
+      url: '/api/attraction-categories/3',
+      init: { method: 'PUT', ...json(body) },
+    },
+    {
+      name: 'deleteAttractionCategory DELETEs the category endpoint',
+      call: () => deleteAttractionCategory(3),
+      url: '/api/attraction-categories/3',
+      init: { method: 'DELETE' },
+    },
+    {
+      name: 'reorderAttractionCategories PATCHes the order endpoint',
+      call: () => reorderAttractionCategories([2, 1]),
+      url: '/api/attraction-categories/order',
+      init: { method: 'PATCH', ...json({ orderedIds: [2, 1] }) },
     },
   ]);
 });
