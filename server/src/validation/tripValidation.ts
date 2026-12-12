@@ -1,3 +1,5 @@
+import type { TripCoverChoice } from '@tripdeck/shared';
+
 /** Maximum number of calendar days (inclusive) a single trip may span. */
 export const MAX_TRIP_DAYS = 365;
 
@@ -62,6 +64,21 @@ export function validateTripDates(
     return `A trip cannot span more than ${MAX_TRIP_DAYS} days`;
   }
   return null;
+}
+
+/**
+ * Checks the shape of a raw cover choice. Whether an image id belongs to the
+ * trip is for the caller to check.
+ *
+ * @param value - Raw input value.
+ * @returns True for `'auto'`, `'random'` or a positive integer.
+ */
+export function isTripCoverChoice(value: unknown): value is TripCoverChoice {
+  return (
+    value === 'auto' ||
+    value === 'random' ||
+    (Number.isInteger(value) && (value as number) > 0)
+  );
 }
 
 /**

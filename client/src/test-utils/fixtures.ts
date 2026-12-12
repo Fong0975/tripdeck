@@ -30,6 +30,7 @@ export function makeTrip(overrides: Partial<Trip> = {}): Trip {
     description: null,
     createdAt: '2026-01-01',
     images: [],
+    cover: 'auto',
     ...overrides,
   };
 }

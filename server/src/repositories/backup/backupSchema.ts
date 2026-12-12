@@ -5,6 +5,7 @@ import type {
   BackupManifestTripEntry,
   TripBackupData,
 } from '../../types/backup';
+import { isTripCoverChoice } from '../../validation/tripValidation';
 
 import { BackupValidationError } from './errors';
 
@@ -178,6 +179,7 @@ const tripBackupDataValidator = shape({
     endDate: stringField,
     description: nullableString,
     images: imagesField,
+    cover: optional(primitive(isTripCoverChoice)),
   }),
   content: shape({
     days: arrayOf(dayValidator),

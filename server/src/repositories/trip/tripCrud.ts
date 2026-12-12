@@ -8,7 +8,12 @@ import { withTransaction } from '../../utils/withTransaction';
 import { seedTripChecklist } from '../checklist/trip/tripChecklistSeed';
 import * as imageRepo from '../image';
 
-import { getDatesInRange, toDateString, toTripResponse } from './helpers';
+import {
+  getDatesInRange,
+  toCoverColumns,
+  toDateString,
+  toTripResponse,
+} from './helpers';
 import { planTripDayChanges, reconcileTripDays } from './tripDayReconcile';
 import type { TripDayRow, TripRow } from './types';
 
@@ -152,6 +157,7 @@ export async function update(
     [id],
   );
   const plan = planTripDayChanges(dayRows, newStart, newEnd);
+  const cover = data.cover === undefined ? cur : toCoverColumns(data.cover);
 
   let removedImageFilenames: string[];
   try {
@@ -159,13 +165,15 @@ export async function update(
       const filenames = await reconcileTripDays(conn, id, plan);
 
       await conn.execute(
-        `UPDATE trips SET title = ?, destination = ?, start_date = ?, end_date = ?, description = ? WHERE id = ?`,
+        `UPDATE trips SET title = ?, destination = ?, start_date = ?, end_date = ?, description = ?, cover_image_id = ?, cover_random = ? WHERE id = ?`,
         [
           data.title?.trim() ?? cur.title,
           'destination' in data ? (data.destination ?? null) : cur.destination,
           newStart,
           newEnd,
           'description' in data ? (data.description ?? null) : cur.description,
+          cover.cover_image_id,
+          cover.cover_random,
           id,
         ],
       );

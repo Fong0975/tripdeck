@@ -41,6 +41,31 @@ describe('ImageTile', () => {
     },
   );
 
+  it.each([
+    { name: 'marks the chosen cover', isCover: true, pinned: true },
+    { name: 'marks the automatic cover', isCover: true, pinned: false },
+    { name: 'leaves other images unmarked', isCover: false, pinned: false },
+  ])('$name and toggles it', async ({ isCover, pinned }) => {
+    const onToggle = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ImageTile
+        src='a.jpg'
+        title='Photo'
+        removeLabel='刪除圖片'
+        onRemove={vi.fn()}
+        cover={{ isCover, pinned, onToggle }}
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: '設為首頁圖片' });
+    expect(toggle).toHaveAttribute('aria-pressed', String(pinned));
+    expect(screen.queryAllByText('首頁圖片')).toHaveLength(isCover ? 1 : 0);
+
+    await user.click(toggle);
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
   it('offers no open button without onOpen', () => {
     render(
       <ImageTile

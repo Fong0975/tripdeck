@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { showToast } from '@/components/ui/toast';
 import { makeImage, makeTrip } from '@/test-utils/fixtures';
 import { fillDateField, selectFile, submitForm } from '@/test-utils/queries';
-import { createTrip, uploadTripImage } from '@/utils/storage';
+import { createTrip, updateTrip, uploadTripImage } from '@/utils/storage';
 
 import AddTripModal from './AddTripModal';
 
@@ -165,6 +165,86 @@ describe('AddTripModal', () => {
       '已儲存，但部分圖片上傳失敗',
     );
   });
+
+  const chooseSecondImage = (user: UserEvent) =>
+    user.click(screen.getAllByRole('button', { name: '設為首頁圖片' })[1]);
+  const chooseRandom = (user: UserEvent) =>
+    user.click(screen.getByRole('checkbox', { name: '首頁使用隨機圖片' }));
+
+  it.each([
+    {
+      name: 'the chosen image by its new id',
+      choose: chooseSecondImage,
+      failedUpload: null,
+      updateFails: false,
+      saved: 12,
+      toasts: [['success', '已建立旅程。']],
+    },
+    {
+      name: 'a random cover',
+      choose: chooseRandom,
+      failedUpload: null,
+      updateFails: false,
+      saved: 'random',
+      toasts: [['success', '已建立旅程。']],
+    },
+    {
+      name: 'nothing when the chosen image fails to upload',
+      choose: chooseSecondImage,
+      failedUpload: 'b.jpg',
+      updateFails: false,
+      saved: null,
+      toasts: [['warning', '已儲存，但部分圖片上傳失敗']],
+    },
+    {
+      name: 'the cover, warning when that fails',
+      choose: chooseRandom,
+      failedUpload: null,
+      updateFails: true,
+      saved: 'random',
+      toasts: [['warning', '已建立旅程，但首頁圖片設定失敗']],
+    },
+  ])(
+    'saves $name',
+    async ({ choose, failedUpload, updateFails, saved, toasts }) => {
+      const trip = makeTrip({ title: 'My Trip', endDate: '2026-01-04' });
+      vi.mocked(createTrip).mockResolvedValue(trip);
+      vi.mocked(uploadTripImage).mockImplementation(async (_id, file) => {
+        if (file.name === failedUpload) {
+          throw new Error('too big');
+        }
+        return makeImage({ id: file.name === 'a.jpg' ? 11 : 12 });
+      });
+      if (updateFails) {
+        vi.mocked(updateTrip).mockRejectedValue(new Error('network error'));
+      } else {
+        vi.mocked(updateTrip).mockResolvedValue(trip);
+      }
+      const onAdded = vi.fn();
+      const user = userEvent.setup();
+      const { container } = render(
+        <AddTripModal onClose={vi.fn()} onAdded={onAdded} />,
+      );
+      fireEvent.change(screen.getByPlaceholderText('例：東京五日遊'), {
+        target: { value: 'My Trip' },
+      });
+      fillDateField(container, 'startDate', '2026-01-01');
+      for (const name of ['a.jpg', 'b.jpg']) {
+        selectFile(container, new File([name], name, { type: 'image/jpeg' }));
+        await user.type(screen.getByPlaceholderText('圖片標題（必填）'), name);
+        await user.click(screen.getByText('加入圖片'));
+      }
+      await choose(user);
+
+      submitForm(container);
+
+      await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(updateTrip).mock.calls).toEqual(
+        saved === null ? [] : [[trip.id, { cover: saved }]],
+      );
+      expect(vi.mocked(showToast).mock.calls).toEqual(toasts);
+    },
+  );
 
   it('ignores repeated submits while the trip is being created', async () => {
     let resolveCreate!: (trip: ReturnType<typeof makeTrip>) => void;

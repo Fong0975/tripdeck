@@ -1,4 +1,4 @@
-import type { Trip, UploadedImage } from '@tripdeck/shared';
+import type { Trip, TripCoverChoice, UploadedImage } from '@tripdeck/shared';
 
 import { TripRow } from './types';
 
@@ -19,6 +19,41 @@ export function toISOString(d: Date | string): string {
   return d.toISOString();
 }
 
+/** The values of a trip row's `cover_image_id` and `cover_random` columns. */
+export type CoverColumns = Pick<TripRow, 'cover_image_id' | 'cover_random'>;
+
+/**
+ * Maps a cover choice to the columns that store it.
+ *
+ * @param cover - The chosen cover.
+ * @returns The column values.
+ */
+export function toCoverColumns(cover: TripCoverChoice): CoverColumns {
+  return {
+    cover_image_id: typeof cover === 'number' ? cover : null,
+    cover_random: cover === 'random' ? 1 : 0,
+  };
+}
+
+/**
+ * Reads the cover choice stored in a trip row. A chosen image that has since
+ * been deleted counts as `'auto'`.
+ *
+ * @param row - The cover columns of the trip.
+ * @param images - The trip's current images.
+ * @returns The effective cover choice.
+ */
+function toCoverChoice(
+  row: CoverColumns,
+  images: UploadedImage[],
+): TripCoverChoice {
+  if (row.cover_random) {
+    return 'random';
+  }
+  const image = images.find(({ id }) => id === row.cover_image_id);
+  return image ? image.id : 'auto';
+}
+
 export function toTripResponse(
   row: TripRow,
   images: UploadedImage[] = [],
@@ -32,6 +67,7 @@ export function toTripResponse(
     description: row.description,
     createdAt: toISOString(row.created_at),
     images,
+    cover: toCoverChoice(row, images),
   };
 }
 

@@ -124,6 +124,7 @@ describe('tripCrud', () => {
             description: 'desc',
             createdAt: expected.createdAt,
             images: [],
+            cover: 'auto',
           },
         ]);
         expect(mockPoolExecute).toHaveBeenCalledWith(
@@ -178,6 +179,7 @@ describe('tripCrud', () => {
         description: null,
         createdAt: expected.createdAt,
         images: [],
+        cover: 'auto',
       });
       expect(mockPoolExecute).toHaveBeenCalledWith(
         'SELECT * FROM trips WHERE id = ?',
@@ -313,6 +315,7 @@ describe('tripCrud', () => {
         description: null,
         createdAt: '2026-07-01T00:00:00.000Z',
         images: [],
+        cover: 'auto',
       });
       expect(mockConnRelease).toHaveBeenCalled();
       expect(mockLogger.info).not.toHaveBeenCalled();
@@ -430,6 +433,8 @@ describe('tripCrud', () => {
         end_date: '2026-08-03',
         description: 'old desc',
         created_at: '2026-01-01T00:00:00.000Z',
+        cover_image_id: null,
+        cover_random: 0,
         ...overrides,
       };
     }
@@ -543,6 +548,8 @@ describe('tripCrud', () => {
         '2026-08-01',
         '2026-08-03',
         'old desc',
+        null,
+        0,
         10,
       ]);
 
@@ -727,6 +734,47 @@ describe('tripCrud', () => {
       expect(dayInserts).toHaveLength(2);
       expect(dayInserts[0][1]).toEqual([10, -1, '2026-12-06']);
       expect(dayInserts[1][1]).toEqual([10, -2, '2026-12-07']);
+    });
+
+    it.each([
+      {
+        name: 'keeps the stored cover when none is given',
+        stored: { cover_image_id: 9, cover_random: 0 },
+        cover: undefined,
+        columns: [9, 0],
+      },
+      {
+        name: 'stores a chosen image',
+        stored: { cover_image_id: null, cover_random: 1 },
+        cover: 9,
+        columns: [9, 0],
+      },
+      {
+        name: 'stores a random cover',
+        stored: { cover_image_id: 9, cover_random: 0 },
+        cover: 'random' as const,
+        columns: [null, 1],
+      },
+      {
+        name: 'clears the stored choice for an automatic cover',
+        stored: { cover_image_id: 9, cover_random: 0 },
+        cover: 'auto' as const,
+        columns: [null, 0],
+      },
+    ])('$name', async ({ stored, cover, columns }) => {
+      mockPoolExecute
+        .mockResolvedValueOnce([[tripRow(stored)]])
+        .mockResolvedValueOnce([[]])
+        .mockResolvedValueOnce([[tripRow()]]);
+      mockConnQuery.mockResolvedValueOnce([[]]);
+
+      await update(10, { cover });
+
+      const tripUpdate = mockConnExecute.mock.calls.find(([sql]) =>
+        (sql as string).includes('UPDATE trips SET'),
+      );
+      const params = tripUpdate?.[1] as unknown[];
+      expect(params.slice(5, 7)).toEqual(columns);
     });
 
     const rollbackCases = [

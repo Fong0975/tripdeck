@@ -4,15 +4,19 @@ import { imageUrl } from '@/api/images';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { showToast } from '@/components/ui/toast';
 import type { UploadedImage } from '@/types';
+import { type CoverControl, coverTileState, imageId } from '@/utils/tripCover';
 
 import ImageLightbox from './ImageLightbox';
 import ImageTile from './ImageTile';
 import PendingImageForm from './PendingImageForm';
+import RandomCoverCheckbox from './RandomCoverCheckbox';
 
 interface Props {
   images: UploadedImage[];
   onUpload: (file: File, title: string) => Promise<void>;
   onDelete: (imageId: number) => Promise<void>;
+  /** Only for trip images, one of which can be the home page cover. */
+  cover?: CoverControl<number>;
 }
 
 /**
@@ -24,6 +28,7 @@ export default function ImageUploadSection({
   images,
   onUpload,
   onDelete,
+  cover,
 }: Props) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -44,10 +49,10 @@ export default function ImageUploadSection({
     showToast('success', '已上傳圖片。');
   };
 
-  const handleDelete = async (imageId: number) => {
-    setDeletingId(imageId);
+  const handleDelete = async (id: number) => {
+    setDeletingId(id);
     try {
-      await onDelete(imageId);
+      await onDelete(id);
     } finally {
       setDeletingId(null);
     }
@@ -55,6 +60,8 @@ export default function ImageUploadSection({
 
   return (
     <div className='space-y-3'>
+      {cover && images.length > 0 && <RandomCoverCheckbox cover={cover} />}
+
       {/* Existing images */}
       {images.length > 0 && (
         <div className='grid grid-cols-2 gap-2'>
@@ -67,6 +74,7 @@ export default function ImageUploadSection({
               removeDisabled={deletingId === img.id}
               onRemove={() => setPendingDelete(img)}
               onOpen={() => setLightboxIndex(idx)}
+              cover={cover && coverTileState(images, img, cover, imageId)}
             />
           ))}
         </div>

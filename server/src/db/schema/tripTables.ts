@@ -13,6 +13,9 @@ export const tripTables: TableDef[] = [
       { name: 'end_date', type: 'DATE', notNull: true },
       { name: 'description', type: 'TEXT' },
       { name: 'created_at', type: 'DATETIME', notNull: true },
+      // Not a foreign key: `trip_images` already references this table.
+      { name: 'cover_image_id', type: 'INT' },
+      { name: 'cover_random', type: 'TINYINT(1)', notNull: true, default: 0 },
     ],
   },
 

@@ -1,6 +1,46 @@
 import { describe, expect, it } from 'vitest';
 
-import { getDatesInRange } from './helpers';
+import { getDatesInRange, toCoverColumns, toTripResponse } from './helpers';
+import type { TripRow } from './types';
+
+describe('toCoverColumns', () => {
+  it.each([
+    { cover: 'auto' as const, imageId: null, random: 0 },
+    { cover: 'random' as const, imageId: null, random: 1 },
+    { cover: 7, imageId: 7, random: 0 },
+  ])('stores $cover', ({ cover, imageId, random }) => {
+    expect(toCoverColumns(cover)).toEqual({
+      cover_image_id: imageId,
+      cover_random: random,
+    });
+  });
+});
+
+describe('toTripResponse cover', () => {
+  const images = [{ id: 7, filename: 'a.jpg', title: 'A' }];
+
+  it.each([
+    { name: 'nothing is stored', imageId: null, random: 0, expected: 'auto' },
+    { name: 'random is stored', imageId: null, random: 1, expected: 'random' },
+    { name: 'an image is stored', imageId: 7, random: 0, expected: 7 },
+    {
+      name: 'the stored image no longer exists',
+      imageId: 8,
+      random: 0,
+      expected: 'auto',
+    },
+  ])('is $expected when $name', ({ imageId, random, expected }) => {
+    const row = {
+      start_date: '2026-05-10',
+      end_date: '2026-05-10',
+      created_at: '2026-01-01T00:00:00.000Z',
+      cover_image_id: imageId,
+      cover_random: random,
+    } as TripRow;
+
+    expect(toTripResponse(row, images).cover).toBe(expected);
+  });
+});
 
 describe('getDatesInRange', () => {
   const tests = [

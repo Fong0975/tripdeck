@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { showToast } from '@/components/ui/toast';
@@ -102,6 +102,61 @@ describe('EditTripModal', () => {
     );
     expect(await screen.findByAltText('New')).toBeInTheDocument();
     expect(onImagesChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    {
+      name: 'the chosen image',
+      cover: 'auto' as const,
+      act: (user: UserEvent) =>
+        user.click(screen.getAllByRole('button', { name: '設為首頁圖片' })[1]),
+      expected: 2,
+    },
+    {
+      name: 'a random cover',
+      cover: 2,
+      act: (user: UserEvent) =>
+        user.click(screen.getByRole('checkbox', { name: '首頁使用隨機圖片' })),
+      expected: 'random',
+    },
+    {
+      name: 'an automatic cover once the chosen image is deleted',
+      cover: 2,
+      act: async (user: UserEvent) => {
+        await user.click(screen.getAllByTitle('刪除圖片')[1]);
+        await user.click(screen.getByRole('button', { name: '刪除' }));
+        await waitFor(() =>
+          expect(screen.queryByAltText('B')).not.toBeInTheDocument(),
+        );
+      },
+      expected: 'auto',
+    },
+  ])('saves $name', async ({ cover, act, expected }) => {
+    vi.mocked(updateTrip).mockResolvedValue(trip);
+    vi.mocked(deleteTripImage).mockResolvedValue(undefined);
+    const images = [
+      makeImage({ id: 1, filename: 'a.jpg', title: 'A' }),
+      makeImage({ id: 2, filename: 'b.jpg', title: 'B' }),
+    ];
+    const user = userEvent.setup();
+    const { container } = render(
+      <EditTripModal
+        trip={{ ...trip, images, cover }}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    await act(user);
+    expect(updateTrip).not.toHaveBeenCalled();
+    submitForm(container);
+
+    await waitFor(() =>
+      expect(updateTrip).toHaveBeenCalledWith(
+        trip.id,
+        expect.objectContaining({ cover: expected }),
+      ),
+    );
   });
 
   it('pre-fills the form with the trip current values', () => {
@@ -287,6 +342,7 @@ describe('EditTripModal', () => {
         startDate: '2026-01-01',
         endDate: '2026-01-03',
         description: 'notes',
+        cover: 'auto',
       });
     });
     expect(onUpdated).toHaveBeenCalled();

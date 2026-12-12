@@ -2,6 +2,13 @@ import type { Attraction } from './attraction';
 import type { TravelConnection } from './connection';
 import type { UploadedImage } from './image';
 
+/**
+ * What a trip shows as its cover on the home page: `'auto'` takes the first
+ * trip image (a random photo when there is none), `'random'` always takes a
+ * random photo, and a number is the id of one of the trip's images.
+ */
+export type TripCoverChoice = 'auto' | 'random' | number;
+
 /** A trip's summary record, as returned by the trip CRUD endpoints. */
 export interface Trip {
   id: number;
@@ -16,6 +23,7 @@ export interface Trip {
   createdAt: string;
   /** Trip-level images; empty when there are none. */
   images: UploadedImage[];
+  cover: TripCoverChoice;
 }
 
 /** A named location (e.g. city) a trip day visits. */
@@ -72,6 +80,8 @@ export interface UpdateTripBody {
   startDate?: string;
   endDate?: string;
   description?: string | null;
+  /** An image id must belong to one of the trip's own images. */
+  cover?: TripCoverChoice;
 }
 
 /**

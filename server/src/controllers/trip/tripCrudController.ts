@@ -2,6 +2,7 @@ import {
   type CreateTripBody,
   FIELD_LIMITS,
   type UpdateTripBody,
+  type UploadedImage,
 } from '@tripdeck/shared';
 import type { Request, Response } from 'express';
 
@@ -9,6 +10,7 @@ import { createLogger } from '../../logger';
 import * as tripRepo from '../../repositories/trip';
 import { findTooLongField } from '../../validation/fieldLimits';
 import {
+  isTripCoverChoice,
   normalizeTripTitle,
   validateTripDates,
 } from '../../validation/tripValidation';
@@ -33,6 +35,29 @@ function findTooLongTripField(
   ]);
 }
 
+/**
+ * Validates the cover of an update request.
+ *
+ * @param cover - Raw cover from the request body; undefined when unchanged.
+ * @param images - The images of the trip being updated.
+ * @returns A client-facing error, or null when the cover can be stored.
+ */
+function findInvalidCover(
+  cover: unknown,
+  images: UploadedImage[],
+): string | null {
+  if (cover === undefined) {
+    return null;
+  }
+  if (!isTripCoverChoice(cover)) {
+    return 'cover must be "auto", "random" or an image id';
+  }
+  if (typeof cover === 'number' && !images.some(({ id }) => id === cover)) {
+    return 'cover must be an image of this trip';
+  }
+  return null;
+}
+
 export async function getTrips(_req: Request, res: Response): Promise<void> {
   /* #swagger.tags = ['Trips']
      #swagger.summary = 'List all trips'
@@ -51,7 +76,8 @@ export async function getTrips(_req: Request, res: Response): Promise<void> {
                  startDate: { type: 'string', format: 'date', example: '2024-05-10' },
                  endDate: { type: 'string', format: 'date', example: '2024-05-12' },
                  description: { type: 'string', nullable: true, example: null },
-                 createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' }
+                 createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' },
+                 cover: { oneOf: [{ type: 'string', enum: ['auto', 'random'] }, { type: 'integer' }], example: 'auto' }
                }
              }
            }
@@ -77,7 +103,8 @@ export async function getTrip(req: Request, res: Response): Promise<void> {
                startDate: { type: 'string', format: 'date', example: '2024-05-10' },
                endDate: { type: 'string', format: 'date', example: '2024-05-12' },
                description: { type: 'string', nullable: true, example: null },
-               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' }
+               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' },
+               cover: { oneOf: [{ type: 'string', enum: ['auto', 'random'] }, { type: 'integer' }], example: 'auto' }
              }
            }
          }
@@ -110,7 +137,8 @@ export async function createTrip(req: Request, res: Response): Promise<void> {
                startDate: { type: 'string', format: 'date', example: '2024-05-10' },
                endDate: { type: 'string', format: 'date', example: '2024-05-12' },
                description: { type: 'string', nullable: true, example: null },
-               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' }
+               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' },
+               cover: { oneOf: [{ type: 'string', enum: ['auto', 'random'] }, { type: 'integer' }], example: 'auto' }
              }
            }
          }
@@ -178,13 +206,14 @@ export async function updateTrip(req: Request, res: Response): Promise<void> {
                startDate: { type: 'string', format: 'date', example: '2024-05-10' },
                endDate: { type: 'string', format: 'date', example: '2024-05-12' },
                description: { type: 'string', nullable: true, example: null },
-               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' }
+               createdAt: { type: 'string', format: 'date-time', example: '2024-01-01T00:00:00.000Z' },
+               cover: { oneOf: [{ type: 'string', enum: ['auto', 'random'] }, { type: 'integer' }], example: 'auto' }
              }
            }
          }
        }
      }
-     #swagger.responses[400] = { description: 'Invalid tripId, empty title, title or destination longer than 255 characters, invalid date format, endDate before startDate, or trip longer than 365 days' } */
+     #swagger.responses[400] = { description: 'Invalid tripId, empty title, title or destination longer than 255 characters, invalid date format, endDate before startDate, trip longer than 365 days, or a cover that is not "auto", "random" or an image of the trip' } */
   const tripId = idParam(req, 'tripId');
   const existing = await tripRepo.findById(tripId);
   if (!existing) {
@@ -227,6 +256,16 @@ export async function updateTrip(req: Request, res: Response): Promise<void> {
       res.status(400).json({ error: dateError });
       return;
     }
+  }
+
+  const coverError = findInvalidCover(body.cover, existing.images);
+  if (coverError) {
+    logger.warn('Update-trip rejected: invalid cover', {
+      tripId,
+      reason: coverError,
+    });
+    res.status(400).json({ error: coverError });
+    return;
   }
 
   const updated = await tripRepo.update(tripId, body);

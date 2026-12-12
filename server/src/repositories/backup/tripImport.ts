@@ -3,15 +3,11 @@ import type { ImportedTripResult } from '@tripdeck/shared';
 import { createLogger } from '../../logger';
 import type { TripBackupData } from '../../types/backup';
 import { withTransaction } from '../../utils/withTransaction';
-import * as imageRepo from '../image';
 
-import {
-  type PendingImage,
-  toPendingImages,
-  writePendingImages,
-} from './pendingImages';
+import { type PendingImage, writePendingImages } from './pendingImages';
 import { importTripChecklist } from './tripChecklistImport';
 import { importTripContent, insertTrip } from './tripContentImport';
+import { toPendingTripImages } from './tripCoverImport';
 import { generateUniqueTripTitle } from './tripImportHelpers';
 
 export { generateUniqueTripTitle };
@@ -54,7 +50,7 @@ export async function importSingleTrip(
     ({ newTripId, pendingImages } = await withTransaction(async conn => {
       const tripId = await insertTrip(conn, data.trip, title);
       const images = [
-        ...toPendingImages(data.trip.images, tripId, imageRepo.addTripImage),
+        ...toPendingTripImages(data.trip, tripId),
         ...(await importTripContent(conn, data, tripId)),
       ];
       if (data.checklist) {

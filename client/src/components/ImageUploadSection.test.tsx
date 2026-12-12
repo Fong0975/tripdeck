@@ -49,6 +49,42 @@ describe('ImageUploadSection', () => {
     expect(screen.getByAltText('Photo B')).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'without a cover control', imageList: images, cover: false },
+    { name: 'with no images', imageList: [], cover: true },
+  ])('offers no cover choice $name', ({ imageList, cover }) => {
+    render(
+      <ImageUploadSection
+        images={imageList}
+        onUpload={vi.fn()}
+        onDelete={vi.fn()}
+        cover={cover ? { choice: 'auto', onChange: vi.fn() } : undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByText('設為首頁圖片')).not.toBeInTheDocument();
+  });
+
+  it('chooses the clicked image as cover', async () => {
+    const onChange = vi.fn();
+    const user = setupUser();
+    render(
+      <ImageUploadSection
+        images={images}
+        onUpload={vi.fn()}
+        onDelete={vi.fn()}
+        cover={{ choice: 'auto', onChange }}
+      />,
+    );
+
+    await user.click(
+      screen.getAllByRole('button', { name: '設為首頁圖片' })[1],
+    );
+
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+
   it('shows the pending-file form after a file is selected', () => {
     const { container } = render(
       <ImageUploadSection images={[]} onUpload={vi.fn()} onDelete={vi.fn()} />,
