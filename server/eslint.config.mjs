@@ -62,6 +62,7 @@ export default defineConfig([
         typescript: {
           alwaysTryTypes: true,
           project: tsconfigProjects,
+          noWarnOnMultipleProjects: true,
         },
       },
     },

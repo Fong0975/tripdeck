@@ -159,7 +159,7 @@ npm run test:watch -w client       # Watch mode
 npm run test:coverage -w client    # Run once with a coverage report (used in CI)
 ```
 
-The server also uses [Vitest](https://vitest.dev), running under Node instead of jsdom. Test files are co-located the same way (`fooRepository.ts` → `fooRepository.test.ts`); the MySQL2 `pool` is mocked with `vi.mock('../config/database')` so tests don't need a real database connection. Coverage is tracked the same way as the client, with an 80% threshold gate. Purely declarative files (routes, the static schema/type definitions, the app entry point) are excluded from coverage — see `server/vitest.config.ts` for the exact exclusion list.
+The server also uses [Vitest](https://vitest.dev), running under Node instead of jsdom. Test files are co-located the same way (`fooRepository.ts` → `fooRepository.test.ts`); the MySQL2 `pool` is mocked with `vi.mock('../config/database')` so tests don't need a real database connection. Coverage is tracked the same way as the client, with an 80% threshold gate. Purely declarative files (routes, the static schema/type definitions, the app entry point) are excluded from coverage — see `server/vitest.config.mts` for the exact exclusion list.
 
 ```bash
 npm run test -w server             # Run once
