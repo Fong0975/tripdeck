@@ -5,7 +5,6 @@ import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
 import {
   makeAttraction,
@@ -28,7 +27,6 @@ const { attractionCardRender, travelConnectionRender } = vi.hoisted(() => ({
 
 vi.mock('@/utils/date', () => ({ isPastDate: vi.fn() }));
 vi.mock('@/hooks/useWeatherEnabled', () => ({ useWeatherEnabled: vi.fn() }));
-vi.mock('@/hooks/useMapsStatus', () => ({ useMapsStatus: vi.fn() }));
 
 vi.mock('../AttractionCard', () => ({
   default: (props: {
@@ -105,7 +103,6 @@ vi.mock('./LocationChips', () => ({
 function makeCallbacks() {
   return {
     onEditDayNote: vi.fn(),
-    onOpenDayMap: vi.fn(),
     onEditAttraction: vi.fn(),
     onDeleteAttraction: vi.fn(),
     onDuplicateAttraction: vi.fn(),
@@ -182,7 +179,6 @@ beforeEach(() => {
   travelConnectionRender.mockClear();
   vi.mocked(isPastDate).mockReturnValue(false);
   vi.mocked(useWeatherEnabled).mockReturnValue(true);
-  vi.mocked(useMapsStatus).mockReturnValue({ state: 'unavailable' });
 });
 
 describe('DayPlanner', () => {
@@ -375,33 +371,22 @@ describe('DayPlanner', () => {
     expect(callbacks.onEditDayNote).toHaveBeenCalledWith(3);
   });
 
-  it('calls onOpenDayMap with the dayIndex when the map button is clicked', async () => {
-    vi.mocked(useMapsStatus).mockReturnValue({ state: 'ready' });
-    const user = userEvent.setup();
-    const callbacks = setupColumn(makeDay(), 3);
+  it('shows the given title actions beside the day title', () => {
+    render(
+      <DndContext>
+        <DayPlanner
+          days={[makeDay()]}
+          selectedIndex={0}
+          onSelectDay={vi.fn()}
+          titleActions={<button>title-action</button>}
+          {...makeCallbacks()}
+        />
+      </DndContext>,
+    );
 
-    await user.click(screen.getByLabelText('檢視當日地圖'));
-
-    expect(callbacks.onOpenDayMap).toHaveBeenCalledWith(3);
-  });
-
-  it('hides the map button while the map is unavailable', () => {
-    setupColumn(makeDay());
-
-    expect(screen.queryByLabelText('檢視當日地圖')).not.toBeInTheDocument();
-  });
-
-  it('keeps the map button inert when the daily quota is exhausted', async () => {
-    vi.mocked(useMapsStatus).mockReturnValue({
-      state: 'exhausted',
-      resetAt: null,
-    });
-    const user = userEvent.setup();
-    const callbacks = setupColumn(makeDay());
-
-    await user.click(screen.getByLabelText('檢視當日地圖'));
-
-    expect(callbacks.onOpenDayMap).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'title-action' }),
+    ).toBeInTheDocument();
   });
 
   it.each([

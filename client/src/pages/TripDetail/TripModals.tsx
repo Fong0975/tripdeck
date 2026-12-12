@@ -1,7 +1,6 @@
 import type { UpdateDayBody } from '@tripdeck/shared';
 
 import AttractionModal from '@/components/AttractionModal';
-import DayMapModal from '@/components/DayMap';
 import EditDayNoteModal from '@/components/EditDayNoteModal';
 import EditTripModal from '@/components/EditTripModal';
 import ExportOptionsModal from '@/components/ExportOptionsModal';
@@ -110,16 +109,6 @@ export default function TripModals({
             handleContentChanged();
           }}
           onSave={data => onSaveDay(modal.dayIndex, data)}
-        />
-      );
-    case 'dayMap':
-      return (
-        <DayMapModal
-          tripId={trip.id}
-          days={content.days}
-          unscheduledAttractions={content.unscheduledAttractions}
-          initialDayIndex={modal.dayIndex}
-          onClose={onClose}
         />
       );
     case 'export':

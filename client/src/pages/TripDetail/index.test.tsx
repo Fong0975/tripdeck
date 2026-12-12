@@ -454,7 +454,6 @@ describe('TripDetail', () => {
       trigger: 'edit-day-note-1',
       modal: { type: 'editDayNote', dayIndex: 1 },
     },
-    { trigger: 'open-day-map-1', modal: { type: 'dayMap', dayIndex: 1 } },
     { trigger: 'export-trigger', modal: { type: 'export' } },
     { trigger: 'edit-trip-trigger', modal: { type: 'editTrip' } },
   ])(

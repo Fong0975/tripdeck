@@ -25,8 +25,7 @@ interface Props {
 /**
  * A panel that slides in from the left and covers the planner body next to the
  * bar holding its toggle: above the bottom bar, or right of the side rail on
- * short screens. An open drawer is raised above a collapsed one; a collapsed
- * one slides beneath the rail.
+ * short screens. A collapsed drawer slides beneath the rail.
  */
 export default function PlannerDrawer({
   id,

@@ -10,7 +10,6 @@ import type { ModalState } from './types';
  */
 export interface BoardCallbacks {
   onEditDayNote: (dayIndex: number) => void;
-  onOpenDayMap: (dayIndex: number) => void;
   onAddAttraction: (dayIndex: number | null) => void;
   onEditAttraction: (dayIndex: number | null, attraction: Attraction) => void;
   onDeleteAttraction: (dayIndex: number | null, attractionId: number) => void;
@@ -55,7 +54,6 @@ export function useBoardHandlers(
   return useMemo<BoardCallbacks>(
     () => ({
       onEditDayNote: dayIndex => openModal({ type: 'editDayNote', dayIndex }),
-      onOpenDayMap: dayIndex => openModal({ type: 'dayMap', dayIndex }),
       onAddAttraction: dayIndex =>
         openModal({ type: 'addAttraction', dayIndex }),
       onEditAttraction: (dayIndex, attraction) =>

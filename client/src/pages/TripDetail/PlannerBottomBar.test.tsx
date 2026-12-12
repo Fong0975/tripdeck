@@ -25,12 +25,9 @@ function renderBar(
   const props: Parameters<typeof PlannerBottomBar>[0] = {
     unscheduledCount: 3,
     unscheduledPanelId: 'pool',
-    timelinePanelId: 'timeline',
     unscheduledOpen: false,
-    timelineOpen: false,
     highlighted: false,
     onToggleUnscheduled: vi.fn(),
-    onToggleTimeline: vi.fn(),
     ...overrides,
   };
   render(<PlannerBottomBar {...props} />);
@@ -39,48 +36,20 @@ function renderBar(
 
 describe('PlannerBottomBar', () => {
   it.each([
-    {
-      open: false,
-      name: '展開景點',
-      controls: 'pool',
-      handler: 'onToggleUnscheduled',
-    },
-    {
-      open: true,
-      name: '收合景點',
-      controls: 'pool',
-      handler: 'onToggleUnscheduled',
-    },
-    {
-      open: false,
-      name: '展開時間軸',
-      controls: 'timeline',
-      handler: 'onToggleTimeline',
-    },
-    {
-      open: true,
-      name: '收合時間軸',
-      controls: 'timeline',
-      handler: 'onToggleTimeline',
-    },
-  ] as const)(
-    'offers "$name" for its drawer and toggles it',
-    async ({ open, name, controls, handler }) => {
-      const user = userEvent.setup();
-      const { [handler]: onToggle } = renderBar({
-        unscheduledOpen: open,
-        timelineOpen: open,
-      });
+    { open: false, name: '展開景點' },
+    { open: true, name: '收合景點' },
+  ])('offers "$name" for its drawer and toggles it', async ({ open, name }) => {
+    const user = userEvent.setup();
+    const { onToggleUnscheduled } = renderBar({ unscheduledOpen: open });
 
-      const button = screen.getByRole('button', { name });
-      expect(button).toHaveAttribute('aria-expanded', String(open));
-      expect(button).toHaveAttribute('aria-controls', controls);
+    const button = screen.getByRole('button', { name });
+    expect(button).toHaveAttribute('aria-expanded', String(open));
+    expect(button).toHaveAttribute('aria-controls', 'pool');
 
-      await user.click(button);
+    await user.click(button);
 
-      expect(onToggle).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(onToggleUnscheduled).toHaveBeenCalledTimes(1);
+  });
 
   it('shows the number of unscheduled attractions', () => {
     renderBar({ unscheduledCount: 12 });

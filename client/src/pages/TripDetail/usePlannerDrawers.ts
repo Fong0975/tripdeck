@@ -9,9 +9,9 @@ type DrawerName = 'unscheduled' | SideView;
 export interface PlannerDrawers {
   /** Small screens: the unscheduled drawer is slid open. */
   unscheduledOpen: boolean;
-  /** The trip view being shown in any form (column, or over the planner). */
+  /** The trip view being shown in any form (column, overlay or full screen). */
   sideView: SideView | null;
-  /** The shown trip view covers the whole planner body. */
+  /** The shown trip view covers the whole planner body or screen. */
   sideViewFull: boolean;
   toggleUnscheduled: () => void;
   toggleSideView: (view: SideView) => void;
@@ -21,7 +21,8 @@ export interface PlannerDrawers {
 /**
  * State of the planner's side panels, only one of which is shown at a time.
  *
- * Small screens: each is a drawer; toggling one closes the others.
+ * Small screens: the unscheduled list is a drawer and the trip views (timeline
+ * or map) are full screen; toggling one closes the others.
  *
  * Large screens: the unscheduled list is always the default. Opening a trip
  * view (timeline or map) swaps it into the unscheduled column; toggling the

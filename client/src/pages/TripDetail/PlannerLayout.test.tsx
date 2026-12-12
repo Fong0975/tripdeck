@@ -74,6 +74,15 @@ vi.mock('@dnd-kit/core', async importOriginal => {
 
 vi.mock('@/hooks/useMapsStatus', () => ({ useMapsStatus: vi.fn() }));
 
+vi.mock('@/components/DayMap/DayMapPanel', () => ({
+  default: (props: DayMapPanelProps) => (
+    <div>
+      <span>map-panel-day-{props.activeIndex}</span>
+      <button onClick={() => props.onSelectDay(2)}>select-map-day</button>
+    </div>
+  ),
+}));
+
 vi.mock('@/components/DayMap/DayMapSection', () => ({
   default: (props: DayMapPanelProps) => (
     <div>
@@ -94,6 +103,7 @@ vi.mock('@/components/AttractionCard', () => ({
 
 vi.mock('@/components/DayPlanner', () => ({
   default: (props: {
+    titleActions?: ReactNode;
     selectedIndex: number;
     onSelectDay: (i: number) => void;
     onEditDayNote: (d: number) => void;
@@ -102,6 +112,7 @@ vi.mock('@/components/DayPlanner', () => ({
   }) => (
     <div>
       <span>day-planner-{props.selectedIndex}</span>
+      {props.titleActions}
       <span>day-drop-highlighted-{String(props.dropHighlighted)}</span>
       <span>compact-cards-{String(props.compactCards)}</span>
       <button onClick={() => props.onSelectDay(1)}>select-day</button>
@@ -185,11 +196,8 @@ function getTimelinePanel(): HTMLElement {
   return document.getElementById('timeline-panel')!;
 }
 
-/**
- * The element around the timeline panel: the sliding frame of the drawer on
- * a small screen, or the resizing `DesktopSidePanel` frame on a large one.
- */
-function getTimelineDrawer(): HTMLElement {
+/** The resizing `DesktopSidePanel` frame around the timeline panel. */
+function getTimelineFrame(): HTMLElement {
   return getTimelinePanel().parentElement!;
 }
 
@@ -243,7 +251,7 @@ function expectDesktopView(view: 'default' | 'column' | 'overlay') {
   expect(getPanel()).toHaveClass('lg:hidden');
   expect(timelines).toHaveLength(1);
   expect(getTimelinePanel()).toHaveTextContent(`timeline-days-${dayCount}`);
-  const frame = getTimelineDrawer();
+  const frame = getTimelineFrame();
   if (view === 'column') {
     expect(frame).toHaveClass('inset-y-6', 'rounded-r-2xl');
     expect(frame).not.toHaveClass('w-full');
@@ -285,7 +293,6 @@ function renderLayout(
     activeAttractionId: null,
     getActiveAttraction: vi.fn(() => undefined),
     onEditDayNote: vi.fn(),
-    onOpenDayMap: vi.fn(),
     onAddAttraction: vi.fn(),
     onEditAttraction: vi.fn(),
     onDeleteAttraction: vi.fn(),
@@ -382,7 +389,7 @@ describe('PlannerLayout', () => {
   });
 
   describe('on a small screen', () => {
-    it('keeps the bar and the drawers out of the scrolling day itinerary', () => {
+    it('keeps the bar and the drawer out of the scrolling day itinerary', () => {
       mockDesktop(false);
       renderLayout();
 
@@ -391,7 +398,6 @@ describe('PlannerLayout', () => {
       for (const fixed of [
         screen.getByRole('button', { name: '展開景點' }),
         getPanel(),
-        getTimelinePanel(),
       ]) {
         expect(dayBlock).not.toContainElement(fixed);
       }
@@ -474,88 +480,56 @@ describe('PlannerLayout', () => {
     });
   });
 
-  describe('timeline drawer', () => {
-    it('renders the timeline of every day inside its panel', () => {
+  describe('trip views on a small screen', () => {
+    beforeEach(() => {
       mockDesktop(false);
-      renderLayout();
-
-      expect(getTimelinePanel()).toHaveTextContent(`timeline-days-${dayCount}`);
     });
 
-    it('starts collapsed behind its own bar button on a small screen', () => {
-      mockDesktop(false);
+    it('offers them beside the day title and leaves only 景點 in the bar', () => {
       renderLayout();
 
-      const tab = screen.getByRole('button', { name: '展開時間軸' });
-      expect(tab).toHaveAttribute('aria-expanded', 'false');
-      expect(tab).toHaveAttribute('aria-controls', 'timeline-panel');
-      expect(screen.getByRole('button', { name: '展開景點' })).toBeVisible();
-      expect(getTimelinePanel()).toHaveAttribute('inert');
-      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
-      expect(getTimelineDrawer()).not.toContainElement(tab);
-    });
-
-    it('expands when its button is clicked and collapses when it is pressed again', async () => {
-      const user = userEvent.setup();
-      mockDesktop(false);
-      renderLayout();
-
-      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
-
-      expect(getTimelinePanel()).not.toHaveAttribute('inert');
-      expect(getTimelineDrawer()).toHaveClass('translate-x-0');
-
-      await user.click(screen.getByRole('button', { name: '收合時間軸' }));
-
-      expect(getTimelinePanel()).toHaveAttribute('inert');
-      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
+      for (const name of ['檢視時間軸', '檢視地圖']) {
+        expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      }
+      expect(
+        screen.queryByRole('button', { name: '展開時間軸' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it.each([
       {
-        description: 'opening the timeline collapses the unscheduled drawer',
-        first: '展開景點',
-        second: '展開時間軸',
-        collapsedAfter: 'unscheduled',
+        button: '檢視時間軸',
+        title: '行程時間軸',
+        content: `timeline-days-${dayCount}`,
       },
-      {
-        description: 'opening the unscheduled drawer collapses the timeline',
-        first: '展開時間軸',
-        second: '展開景點',
-        collapsedAfter: 'timeline',
-      },
+      { button: '檢視地圖', title: '行程地圖', content: 'map-panel-day-1' },
     ])(
-      'keeps one drawer open at a time: $description',
-      async ({ first, second, collapsedAfter }) => {
+      'opens $title full screen and closes it',
+      async ({ button, title, content }) => {
         const user = userEvent.setup();
-        mockDesktop(false);
         renderLayout();
 
-        await user.click(screen.getByRole('button', { name: first }));
-        await user.click(screen.getByRole('button', { name: second }));
+        await user.click(screen.getByRole('button', { name: button }));
 
-        const collapsed =
-          collapsedAfter === 'unscheduled' ? getDrawer() : getTimelineDrawer();
-        const open =
-          collapsedAfter === 'unscheduled' ? getTimelineDrawer() : getDrawer();
-        expect(collapsed).toHaveClass(COLLAPSED_CLASS);
-        expect(open).toHaveClass('translate-x-0');
+        expect(screen.getByRole('dialog', { name: title })).toHaveTextContent(
+          content,
+        );
+
+        await user.click(screen.getByRole('button', { name: '關閉' }));
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       },
     );
 
-    it('collapses when a drag starts', async () => {
+    it('switches the planner day from the map', async () => {
       const user = userEvent.setup();
-      mockDesktop(false);
-      renderLayout();
-      await user.click(screen.getByRole('button', { name: '展開時間軸' }));
+      const { props } = renderLayout();
 
-      act(() =>
-        dndContext.onDragStart?.({
-          active: { id: 90 },
-        } as unknown as DragStartEvent),
-      );
+      await user.click(screen.getByRole('button', { name: '檢視地圖' }));
+      await user.click(screen.getByText('select-map-day'));
 
-      expect(getTimelineDrawer()).toHaveClass(COLLAPSED_CLASS);
+      expect(props.onSelectDay).toHaveBeenCalledWith(2);
     });
   });
 
@@ -659,18 +633,18 @@ describe('PlannerLayout', () => {
       renderLayout();
 
       await user.click(screen.getByRole('button', { name: '展開時間軸' }));
-      const frame = getTimelineDrawer();
+      const frame = getTimelineFrame();
       expect(frame).toHaveClass('inset-y-6');
       expect(frame).not.toHaveClass('w-full');
 
       await user.click(
         screen.getByRole('button', { name: '全螢幕展開時間軸' }),
       );
-      expect(getTimelineDrawer()).toBe(frame);
+      expect(getTimelineFrame()).toBe(frame);
       expect(frame).toHaveClass('inset-y-6', 'w-full');
 
       await user.click(screen.getByRole('button', { name: '收合時間軸' }));
-      expect(getTimelineDrawer()).toBe(frame);
+      expect(getTimelineFrame()).toBe(frame);
       expect(frame).toHaveClass('inset-y-6');
       expect(frame).not.toHaveClass('w-full');
     });
@@ -724,13 +698,13 @@ describe('PlannerLayout', () => {
         name: '全螢幕展開時間軸',
       });
       expect(columnTab).toHaveAttribute('aria-controls', 'timeline-panel');
-      expect(getTimelineDrawer()).not.toContainElement(columnTab);
+      expect(getTimelineFrame()).not.toContainElement(columnTab);
 
       await user.click(columnTab);
 
       const closeTab = screen.getByRole('button', { name: '收合時間軸' });
       expect(closeTab).toHaveAttribute('aria-expanded', 'true');
-      expect(getTimelineDrawer()).toContainElement(closeTab);
+      expect(getTimelineFrame()).toContainElement(closeTab);
       expect(
         screen.queryByRole('button', { name: '全螢幕展開時間軸' }),
       ).not.toBeInTheDocument();
@@ -828,6 +802,15 @@ describe('PlannerLayout', () => {
       );
 
       expect(screen.queryByText(/^map-trip-/)).not.toBeInTheDocument();
+    });
+
+    it('offers no buttons beside the day title', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      expect(
+        screen.queryByRole('button', { name: /^檢視/ }),
+      ).not.toBeInTheDocument();
     });
 
     it('renders the side tabs only on a desktop screen', () => {

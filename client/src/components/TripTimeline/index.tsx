@@ -12,6 +12,8 @@ import UntimedOverview from './UntimedOverview';
 
 interface Props {
   days: DayPlan[];
+  /** Set to false where the container already names the timeline. */
+  showHeading?: boolean;
 }
 
 const AXIS_WIDTH = '3.5rem';
@@ -24,7 +26,7 @@ const AXIS_WIDTH = '3.5rem';
  * container, so a container narrower than the columns would carry the axis
  * out of view once scrolled past its width.
  */
-export default function TripTimeline({ days }: Props) {
+export default function TripTimeline({ days, showHeading = true }: Props) {
   const timelines = useMemo(() => days.map(buildDayTimeline), [days]);
   const range = useMemo(() => computeTimelineRange(timelines), [timelines]);
   const hasUnscheduled = timelines.some(t => t.unscheduled.length > 0);
@@ -34,9 +36,11 @@ export default function TripTimeline({ days }: Props) {
       aria-label='行程時間軸'
       className='flex min-h-0 w-full flex-1 flex-col'
     >
-      <h2 className='px-5 pt-4 pb-5 text-base font-semibold text-foreground'>
-        行程時間軸
-      </h2>
+      {showHeading && (
+        <h2 className='px-5 pt-4 pb-5 text-base font-semibold text-foreground'>
+          行程時間軸
+        </h2>
+      )}
 
       {days.length === 0 ? (
         <p className='px-5 pb-6 text-muted-foreground'>尚無行程可顯示</p>

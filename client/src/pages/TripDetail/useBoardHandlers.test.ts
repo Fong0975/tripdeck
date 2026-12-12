@@ -31,11 +31,6 @@ describe('useBoardHandlers', () => {
       modal: { type: 'editDayNote', dayIndex: 1 },
     },
     {
-      name: 'onOpenDayMap',
-      call: h => h.onOpenDayMap(1),
-      modal: { type: 'dayMap', dayIndex: 1 },
-    },
-    {
       name: 'onAddAttraction',
       call: h => h.onAddAttraction(1),
       modal: { type: 'addAttraction', dayIndex: 1 },

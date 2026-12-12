@@ -14,11 +14,10 @@ interface Props {
 
 /**
  * A trip view (timeline or map) on large screens: a single panel anchored to
- * the planner
- * body's left edge that animates its width between the unscheduled column's
- * and the whole body, so expanding and collapsing visibly grows and shrinks
- * it from its right edge. Its height never changes: it keeps the vertical
- * inset of the unscheduled column (the body's 1.5rem padding).
+ * the planner body's left edge that animates its width between the unscheduled
+ * column's and the whole body, so expanding and collapsing visibly grows and
+ * shrinks it from its right edge. Its height never changes: it keeps the
+ * vertical inset of the unscheduled column (the body's 1.5rem padding).
  *
  * The column width mirrors the planner grid (`clamp(20rem, 32%, 30rem)`).
  */
