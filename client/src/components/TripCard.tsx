@@ -2,7 +2,7 @@ import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
 import { MapPin, Calendar, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import type { Trip } from '@/types';
 import { getTripTotalDays } from '@/utils/date';
@@ -16,7 +16,6 @@ interface Props {
 }
 
 export default function TripCard({ trip, onDelete, onEdit }: Props) {
-  const navigate = useNavigate();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const totalDays = getTripTotalDays(trip);
@@ -25,10 +24,7 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
     format(parseISO(iso), 'yyyy/MM/dd', { locale: zhTW });
 
   return (
-    <div
-      onClick={() => navigate(`/trip/${trip.id}`)}
-      className='group relative card-hover cursor-pointer overflow-hidden rounded-2xl border border-border bg-card p-6'
-    >
+    <div className='group relative card-hover overflow-hidden rounded-2xl border border-border bg-card p-6 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary'>
       {/* Glow accent */}
       <div
         className='pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100'
@@ -41,25 +37,27 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
       <div className='relative'>
         <div className='mb-3 flex items-start justify-between'>
           <h3 className='pr-8 text-lg leading-tight font-bold text-foreground'>
-            {trip.title}
+            {/* The pseudo element stretches the link over the card, past its p-6. */}
+            <Link
+              to={`/trip/${trip.id}`}
+              className='after:absolute after:-inset-6 focus-visible:outline-hidden'
+            >
+              {trip.title}
+            </Link>
           </h3>
-          <div className='absolute top-0 right-0 flex gap-1'>
+          <div className='absolute top-0 right-0 z-10 flex gap-1'>
             <button
-              onClick={e => {
-                e.stopPropagation();
-                onEdit(trip);
-              }}
-              className='rounded-lg p-1.5 text-muted-foreground transition-all group-hover:opacity-100 hover:bg-accent hover:text-foreground can-hover:opacity-0'
+              type='button'
+              onClick={() => onEdit(trip)}
+              className='rounded-lg p-1.5 text-muted-foreground transition-all group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-accent hover:text-foreground can-hover:opacity-0'
               title='編輯旅程'
             >
               <Pencil size={16} />
             </button>
             <button
-              onClick={e => {
-                e.stopPropagation();
-                setShowDeleteConfirm(true);
-              }}
-              className='rounded-lg p-1.5 text-muted-foreground transition-all group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive can-hover:opacity-0'
+              type='button'
+              onClick={() => setShowDeleteConfirm(true)}
+              className='rounded-lg p-1.5 text-muted-foreground transition-all group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive can-hover:opacity-0'
               title='刪除旅程'
             >
               <Trash2 size={16} />
@@ -91,25 +89,23 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
           <span className='rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary'>
             {totalDays} 天
           </span>
-          <span className='text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100'>
+          <span className='text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'>
             點擊進入 →
           </span>
         </div>
       </div>
 
       {showDeleteConfirm && (
-        <div onClick={e => e.stopPropagation()}>
-          <ConfirmDialog
-            title={`確定要刪除「${trip.title}」嗎？`}
-            message='刪除後將無法復原，此旅程的所有資料都會一併移除。'
-            confirmLabel='刪除'
-            onCancel={() => setShowDeleteConfirm(false)}
-            onConfirm={() => {
-              setShowDeleteConfirm(false);
-              onDelete(trip.id);
-            }}
-          />
-        </div>
+        <ConfirmDialog
+          title={`確定要刪除「${trip.title}」嗎？`}
+          message='刪除後將無法復原，此旅程的所有資料都會一併移除。'
+          confirmLabel='刪除'
+          onCancel={() => setShowDeleteConfirm(false)}
+          onConfirm={() => {
+            setShowDeleteConfirm(false);
+            onDelete(trip.id);
+          }}
+        />
       )}
     </div>
   );

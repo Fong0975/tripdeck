@@ -33,12 +33,7 @@ export default function ImportExportModal({
   const [activeTab, setActiveTab] = useState<Tab>('export');
 
   return (
-    <Modal
-      title='匯入 / 匯出旅程'
-      onClose={onClose}
-      maxWidth='max-w-lg'
-      scrollable
-    >
+    <Modal title='匯入 / 匯出旅程' onClose={onClose} maxWidth='max-w-lg'>
       <div className='mb-4 flex gap-1 border-b border-border'>
         <button
           type='button'

@@ -35,7 +35,7 @@ export default function MarkdownField({
         <div className='flex overflow-hidden rounded-md border border-border text-xs'>
           <button
             type='button'
-            tabIndex={-1}
+            aria-pressed={tab === 'edit'}
             onClick={() => setTab('edit')}
             className={`px-2.5 py-0.5 transition-colors ${
               tab === 'edit'
@@ -47,7 +47,7 @@ export default function MarkdownField({
           </button>
           <button
             type='button'
-            tabIndex={-1}
+            aria-pressed={tab === 'preview'}
             onClick={() => setTab('preview')}
             className={`px-2.5 py-0.5 transition-colors ${
               tab === 'preview'

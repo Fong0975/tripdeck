@@ -16,6 +16,8 @@ import ConfirmDialog from './ui/ConfirmDialog';
  */
 const SECTION_SPACING = 'mt-2 mb-1';
 
+const ACTION_CLS = 'rounded-sm p-0.5 text-muted-foreground transition-colors';
+
 interface Props {
   connection: TravelConnection;
   onEdit: (connection: TravelConnection) => void;
@@ -61,15 +63,26 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
               </span>
             )}
           </span>
-          <div className='flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
-            <Pencil size={12} className='text-muted-foreground' />
+          <div className='flex shrink-0 items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'>
+            <button
+              type='button'
+              onClick={e => {
+                e.stopPropagation();
+                onEdit(connection);
+              }}
+              className={`${ACTION_CLS} hover:text-foreground`}
+              aria-label='編輯交通方式'
+              title='編輯交通方式'
+            >
+              <Pencil size={12} />
+            </button>
             <button
               type='button'
               onClick={e => {
                 e.stopPropagation();
                 setShowDeleteConfirm(true);
               }}
-              className='rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-destructive'
+              className={`${ACTION_CLS} hover:text-destructive`}
               title='刪除'
             >
               <Trash2 size={12} />

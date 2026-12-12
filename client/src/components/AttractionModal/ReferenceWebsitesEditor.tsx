@@ -105,8 +105,8 @@ export default function ReferenceWebsitesEditor({
             </a>
             <button
               type='button'
-              tabIndex={-1}
               onClick={() => removeWebsite(idx)}
+              aria-label={`刪除參考網站「${site.title || site.url}」`}
               className='p-1 text-muted-foreground transition-colors hover:text-destructive'
             >
               <Trash2 size={14} />
@@ -144,7 +144,7 @@ export default function ReferenceWebsitesEditor({
             {titleFetchStatus !== 'idle' && (
               <button
                 type='button'
-                tabIndex={-1}
+                aria-label='帶入網頁標題'
                 disabled={titleFetchStatus !== 'found'}
                 title={
                   titleFetchStatus === 'found'
@@ -171,6 +171,7 @@ export default function ReferenceWebsitesEditor({
             <button
               type='button'
               onClick={addWebsite}
+              aria-label='新增參考網站'
               className='shrink-0 rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
             >
               <Plus size={18} />

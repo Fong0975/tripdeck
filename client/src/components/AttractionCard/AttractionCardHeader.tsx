@@ -42,7 +42,7 @@ export default function AttractionCardHeader({
           </a>
         )}
       </h4>
-      <div className='ml-auto flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
+      <div className='ml-auto flex shrink-0 items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'>
         <button
           onClick={e => {
             e.stopPropagation();

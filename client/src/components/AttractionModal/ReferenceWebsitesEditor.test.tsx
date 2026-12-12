@@ -54,6 +54,24 @@ describe('ReferenceWebsitesEditor', () => {
     expect(onChange).toHaveBeenCalledWith([websites[1]]);
   });
 
+  it('keeps the remove button in the tab order', () => {
+    const onChange = vi.fn();
+    render(
+      <ReferenceWebsitesEditor
+        websites={[{ url: 'https://a.example.com', title: 'Site A' }]}
+        onChange={onChange}
+      />,
+    );
+    const trash = screen.getByRole('button', {
+      name: '刪除參考網站「Site A」',
+    });
+
+    expect(trash).not.toHaveAttribute('tabindex', '-1');
+    fireEvent.click(trash);
+
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
   it('falls back to the URL when a website has no title', () => {
     const websites: ReferenceWebsite[] = [
       { url: 'https://a.example.com', title: '' },

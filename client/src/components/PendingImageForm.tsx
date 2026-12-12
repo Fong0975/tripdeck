@@ -117,8 +117,8 @@ export default function PendingImageForm({
               />
               <button
                 type='button'
-                tabIndex={-1}
                 onClick={handleCancel}
+                aria-label='取消選擇圖片'
                 className='absolute top-1 right-1 rounded-md bg-black/50 p-1 text-white hover:bg-black/70'
               >
                 <X size={12} />

@@ -127,33 +127,19 @@ describe('Modal', () => {
     expect(panel).toHaveClass(expected);
   });
 
-  it.each([
-    {
-      description: 'scrollable is not set',
-      scrollable: undefined,
-      expectScrollClass: false,
-    },
-    {
-      description: 'scrollable is true',
-      scrollable: true,
-      expectScrollClass: true,
-    },
-  ])(
-    'toggles scroll classes when $description',
-    ({ scrollable, expectScrollClass }) => {
-      const { container } = render(
-        <Modal title='Title' onClose={vi.fn()} scrollable={scrollable}>
-          <p>content</p>
-        </Modal>,
-      );
+  it('caps the panel height and scrolls only the body', () => {
+    render(
+      <Modal title='Title' onClose={vi.fn()}>
+        <p>content</p>
+      </Modal>,
+    );
 
-      // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
-      const panel = container.querySelector('.shadow-2xl');
-      if (expectScrollClass) {
-        expect(panel).toHaveClass('max-h-[90vh]', 'overflow-y-auto');
-      } else {
-        expect(panel).not.toHaveClass('max-h-[90vh]');
-      }
-    },
-  );
+    // Height and overflow are layout-only, with no accessible query surface.
+    /* eslint-disable testing-library/no-node-access */
+    const body = screen.getByText('content').parentElement;
+    expect(body).toHaveClass('overflow-y-auto');
+    expect(body).not.toContainElement(screen.getByRole('heading'));
+    expect(screen.getByRole('dialog')).toHaveClass('max-h-[90dvh]');
+    /* eslint-enable testing-library/no-node-access */
+  });
 });

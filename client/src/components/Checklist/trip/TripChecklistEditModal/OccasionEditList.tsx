@@ -23,7 +23,7 @@ export default function OccasionEditList({
         {occasions.map(occ => (
           <div
             key={occ.id}
-            className='flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5'
+            className='flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50'
           >
             <input
               value={occ.name}

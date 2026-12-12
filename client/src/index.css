@@ -25,6 +25,13 @@
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
 
+  /*
+   * Text-only overrides: in dark mode a shade readable as text is too light to
+   * carry white button labels, so `text-*` and `bg-*` use different values.
+   */
+  --text-color-primary: hsl(var(--primary-text));
+  --text-color-destructive: hsl(var(--destructive-text));
+
   --animate-fade-in: fadeIn 0.3s ease-in-out;
   --animate-slide-up: slideUp 0.3s ease-out;
   --animate-shimmer: shimmer 2s linear infinite;
@@ -72,12 +79,14 @@
     --card-foreground: 213 60% 12%;
     --border: 213 30% 88%;
     --muted: 213 25% 94%;
-    --muted-foreground: 213 20% 48%;
+    --muted-foreground: 213 20% 42%;
     --primary: 213 95% 24%;
+    --primary-text: 213 95% 24%;
     --primary-foreground: 0 0% 100%;
     --accent: 213 40% 92%;
     --accent-foreground: 213 60% 12%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
+    --destructive-text: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
     --warning: 32 95% 40%;
     --warning-foreground: 0 0% 100%;
@@ -91,11 +100,13 @@
     --border: 220 12% 18%;
     --muted: 220 12% 15%;
     --muted-foreground: 213 10% 58%;
-    --primary: 213 80% 52%;
+    --primary: 213 80% 48%;
+    --primary-text: 213 80% 64%;
     --primary-foreground: 0 0% 100%;
     --accent: 220 12% 15%;
     --accent-foreground: 213 15% 92%;
     --destructive: 0 63% 51%;
+    --destructive-text: 0 80% 68%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 220 12% 7%;

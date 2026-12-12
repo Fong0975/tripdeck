@@ -115,7 +115,6 @@ export default function AttractionModal({
         title={attraction ? '編輯景點' : '新增景點'}
         onClose={handleClose}
         maxWidth='max-w-lg'
-        scrollable
       >
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div>
@@ -175,7 +174,7 @@ export default function AttractionModal({
                   href={form.googleMapUrl}
                   target='_blank'
                   rel='noopener noreferrer'
-                  tabIndex={-1}
+                  aria-label='開啟 Google Maps 連結'
                   className='rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
                 >
                   <ExternalLink size={18} />

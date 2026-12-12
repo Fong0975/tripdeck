@@ -45,6 +45,24 @@ describe('MarkdownField', () => {
     expect(screen.getByText('尚無內容')).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'edit', tabs: 1, pressed: '編輯' },
+    { name: 'preview', tabs: 2, pressed: '預覽' },
+  ])('selects the $name view from the keyboard', async ({ tabs, pressed }) => {
+    const user = userEvent.setup();
+    render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);
+
+    for (let i = 0; i < tabs; i += 1) {
+      await user.tab();
+    }
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('button', { name: pressed })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('switches back to the edit tab', async () => {
     const user = userEvent.setup();
     render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);

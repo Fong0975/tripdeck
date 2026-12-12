@@ -52,7 +52,7 @@ export default function EditDayNoteModal({
   };
 
   return (
-    <Modal title={`第 ${day.day} 天設定`} onClose={onClose} scrollable>
+    <Modal title={`第 ${day.day} 天設定`} onClose={onClose}>
       <form onSubmit={handleSubmit} className='space-y-4'>
         <div>
           <span className={LABEL_CLS}>地區</span>

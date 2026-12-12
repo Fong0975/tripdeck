@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeTrip } from '@/test-utils/fixtures';
@@ -8,29 +8,41 @@ import type { Trip } from '@/types';
 
 import TripCard from './TripCard';
 
-const mockNavigate = vi.fn();
-
-vi.mock('react-router-dom', async importOriginal => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return { ...actual, useNavigate: () => mockNavigate };
-});
-
 function renderCard(trip: Trip, onDelete = vi.fn(), onEdit = vi.fn()) {
   return render(
     <MemoryRouter>
-      <TripCard trip={trip} onDelete={onDelete} onEdit={onEdit} />
+      <Routes>
+        <Route
+          path='/'
+          element={<TripCard trip={trip} onDelete={onDelete} onEdit={onEdit} />}
+        />
+        <Route path='/trip/:id' element={<p>trip detail</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 }
 
 describe('TripCard', () => {
-  it('navigates to the trip detail page when clicked', async () => {
+  it.each([
+    {
+      name: 'a click',
+      open: (user: UserEvent) =>
+        user.click(screen.getByRole('link', { name: 'Tokyo Trip' })),
+    },
+    {
+      name: 'the keyboard',
+      open: async (user: UserEvent) => {
+        await user.tab();
+        await user.keyboard('{Enter}');
+      },
+    },
+  ])('opens the trip detail page with $name', async ({ open }) => {
     const user = userEvent.setup();
     renderCard(makeTrip({ id: 42, title: 'Tokyo Trip' }));
 
-    await user.click(screen.getByText('Tokyo Trip'));
+    await open(user);
 
-    expect(mockNavigate).toHaveBeenCalledWith('/trip/42');
+    expect(screen.getByText('trip detail')).toBeInTheDocument();
   });
 
   it.each([
@@ -87,7 +99,7 @@ describe('TripCard', () => {
     await user.click(screen.getByText('刪除', { selector: 'button' }));
 
     expect(onDelete).toHaveBeenCalledWith(7);
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.queryByText('trip detail')).not.toBeInTheDocument();
   });
 
   it('does not delete when the dialog is cancelled, without navigating', async () => {
@@ -99,7 +111,7 @@ describe('TripCard', () => {
     await user.click(screen.getByText('取消'));
 
     expect(onDelete).not.toHaveBeenCalled();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.queryByText('trip detail')).not.toBeInTheDocument();
   });
 
   it('calls onEdit with the trip when the edit button is clicked, without navigating', async () => {
@@ -111,6 +123,6 @@ describe('TripCard', () => {
     await user.click(screen.getByTitle('編輯旅程'));
 
     expect(onEdit).toHaveBeenCalledWith(trip);
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.queryByText('trip detail')).not.toBeInTheDocument();
   });
 });

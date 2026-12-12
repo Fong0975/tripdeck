@@ -118,7 +118,10 @@ describe('ImageUploadSection', () => {
     expect(screen.getByPlaceholderText('圖片標題（必填）')).toBeInTheDocument();
   });
 
-  it("calls onDelete with the clicked thumbnail's image id", async () => {
+  it.each([
+    { name: 'deletes the image when confirmed', choice: '刪除', calls: [[1]] },
+    { name: 'keeps the image when cancelled', choice: '取消', calls: [] },
+  ])('$name', async ({ choice, calls }) => {
     const onDelete = vi.fn().mockResolvedValue(undefined);
     const user = setupUser();
     render(
@@ -130,8 +133,11 @@ describe('ImageUploadSection', () => {
     );
 
     await user.click(screen.getAllByTitle('刪除圖片')[0]);
+    expect(onDelete).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: choice }));
 
-    expect(onDelete).toHaveBeenCalledWith(1);
+    expect(onDelete.mock.calls).toEqual(calls);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('opens the lightbox when an existing thumbnail is clicked and closes it via its close button', async () => {

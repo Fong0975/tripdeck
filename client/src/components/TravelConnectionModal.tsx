@@ -88,7 +88,7 @@ export default function TravelConnectionModal({
   };
 
   return (
-    <Modal title='移動資訊' onClose={onClose} maxWidth='max-w-md' scrollable>
+    <Modal title='移動資訊' onClose={onClose} maxWidth='max-w-md'>
       <div className='mb-6 flex items-center gap-2 text-sm'>
         <span className='max-w-[130px] truncate rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary'>
           {fromName}
