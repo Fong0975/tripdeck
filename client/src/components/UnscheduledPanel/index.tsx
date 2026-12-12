@@ -17,6 +17,8 @@ interface Props {
   onEdit: (attraction: Attraction) => void;
   onDelete: (attractionId: number) => void;
   onDuplicate: (attraction: Attraction) => void;
+  /** Stops the panel from accepting drops, e.g. while it is collapsed away. */
+  dropDisabled?: boolean;
 }
 
 /**
@@ -29,9 +31,11 @@ export default function UnscheduledPanel({
   onEdit,
   onDelete,
   onDuplicate,
+  dropDisabled = false,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: UNSCHEDULED_DROPPABLE_ID,
+    disabled: dropDisabled,
   });
   const attractionIds = useMemo(
     () => attractions.map(a => a.id),
@@ -64,6 +68,7 @@ export default function UnscheduledPanel({
         <SortableContext
           items={attractionIds}
           strategy={verticalListSortingStrategy}
+          disabled={{ droppable: dropDisabled }}
         >
           <div className='flex flex-col gap-2'>
             {attractions.map(attraction => (

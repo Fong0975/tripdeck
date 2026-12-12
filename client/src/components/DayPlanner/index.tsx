@@ -132,13 +132,13 @@ export default function DayPlanner({
         onSelect={onSelectDay}
       />
 
-      <div className='px-1 text-center'>
-        <span className='rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary'>
+      <div className='px-1'>
+        <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground'>
           第 {day.day} 天
-        </span>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          {formatDayDate(day.date, 'M/d (EEE)')}
-        </p>
+          <span className='text-base font-normal text-muted-foreground'>
+            {formatDayDate(day.date, 'M/d (EEE)')}
+          </span>
+        </h2>
 
         <DayNotesSection
           day={day}
@@ -168,7 +168,7 @@ export default function DayPlanner({
           /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
           isOver
             ? 'border-2 border-dashed border-primary/30 bg-primary/5'
-            : 'border-2 border-transparent bg-muted/30'
+            : 'border-2 border-transparent'
         }`}
       >
         <SortableContext

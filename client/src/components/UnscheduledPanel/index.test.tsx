@@ -8,6 +8,35 @@ import type { Attraction } from '@/types';
 
 import UnscheduledPanel from './index';
 
+// Records the arguments the panel passes to the dnd-kit hooks/components so
+// `dropDisabled` can be asserted without simulating a drag.
+const dnd = vi.hoisted(() => ({
+  useDroppable: vi.fn(),
+  sortableDisabled: vi.fn(),
+}));
+
+vi.mock('@dnd-kit/core', async importOriginal => {
+  const actual = await importOriginal<typeof import('@dnd-kit/core')>();
+  return {
+    ...actual,
+    useDroppable: (args: Parameters<typeof actual.useDroppable>[0]) => {
+      dnd.useDroppable(args);
+      return actual.useDroppable(args);
+    },
+  };
+});
+
+vi.mock('@dnd-kit/sortable', async importOriginal => {
+  const actual = await importOriginal<typeof import('@dnd-kit/sortable')>();
+  return {
+    ...actual,
+    SortableContext: (props: Parameters<typeof actual.SortableContext>[0]) => {
+      dnd.sortableDisabled(props.disabled);
+      return actual.SortableContext(props);
+    },
+  };
+});
+
 vi.mock('../AttractionCard', () => ({
   default: (props: {
     attraction: Attraction;
@@ -31,7 +60,10 @@ vi.mock('../AttractionCard', () => ({
   },
 }));
 
-function setup(attractions: Attraction[]) {
+function setup(
+  attractions: Attraction[],
+  extraProps: Partial<Parameters<typeof UnscheduledPanel>[0]> = {},
+) {
   const callbacks = {
     onAdd: vi.fn(),
     onEdit: vi.fn(),
@@ -40,7 +72,11 @@ function setup(attractions: Attraction[]) {
   };
   render(
     <DndContext>
-      <UnscheduledPanel attractions={attractions} {...callbacks} />
+      <UnscheduledPanel
+        attractions={attractions}
+        {...callbacks}
+        {...extraProps}
+      />
     </DndContext>,
   );
   return callbacks;
@@ -91,5 +127,30 @@ describe('UnscheduledPanel', () => {
     expect(callbacks.onEdit).toHaveBeenCalledWith(attraction);
     expect(callbacks.onDelete).toHaveBeenCalledWith(4);
     expect(callbacks.onDuplicate).toHaveBeenCalledWith(attraction);
+  });
+
+  it.each([
+    { name: 'by default', props: {}, disabled: false },
+    {
+      name: 'when dropDisabled is false',
+      props: { dropDisabled: false },
+      disabled: false,
+    },
+    {
+      name: 'when dropDisabled is true',
+      props: { dropDisabled: true },
+      disabled: true,
+    },
+  ])('accepts drops $name: disabled=$disabled', ({ props, disabled }) => {
+    dnd.useDroppable.mockClear();
+    dnd.sortableDisabled.mockClear();
+
+    setup([makeAttraction({ id: 1 })], props);
+
+    expect(dnd.useDroppable).toHaveBeenCalledWith({
+      id: 'unscheduled',
+      disabled,
+    });
+    expect(dnd.sortableDisabled).toHaveBeenCalledWith({ droppable: disabled });
   });
 });

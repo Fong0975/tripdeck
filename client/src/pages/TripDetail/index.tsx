@@ -142,8 +142,8 @@ export default function TripDetail() {
           />
         </div>
       ) : (
-        <div className='min-h-0 flex-1 overflow-auto lg:overflow-hidden'>
-          <div className='px-4 py-6 sm:px-8 lg:h-full xl:px-16'>
+        <div className='relative min-h-0 flex-1 overflow-hidden'>
+          <div className='h-full overflow-auto px-4 py-6 sm:px-8 lg:overflow-hidden xl:px-16'>
             <PlannerLayout
               content={content}
               selectedDayIndex={selectedDayIndex}

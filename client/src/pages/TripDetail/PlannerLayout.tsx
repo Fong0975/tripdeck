@@ -4,16 +4,22 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import AttractionCard from '@/components/AttractionCard';
 import DayPlanner from '@/components/DayPlanner';
 import UnscheduledPanel from '@/components/UnscheduledPanel';
+import UnscheduledTab from '@/components/UnscheduledPanel/UnscheduledTab';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Attraction, TripContent } from '@/types';
 
+import { tabFirstCollisionDetection } from './collisionDetection';
 import type { BoardCallbacks } from './useBoardHandlers';
 
 const noop = () => {};
+
+const DESKTOP_QUERY = '(min-width: 1024px)';
+const PANEL_ID = 'unscheduled-panel';
 
 interface Props extends BoardCallbacks {
   content: TripContent;
@@ -27,10 +33,20 @@ interface Props extends BoardCallbacks {
 }
 
 /**
- * The planner screen: unscheduled attractions on the left (one third) and
- * the selected day's itinerary on the right (two thirds), inside one drag
- * context so cards can move between them. Stacks vertically on narrow
- * screens.
+ * The planner screen: unscheduled attractions on the left (one quarter) and
+ * the selected day's itinerary on the right (three quarters), inside one
+ * drag context so cards can move between them. On large screens only the
+ * unscheduled list is a bordered block; the itinerary has no block styling.
+ *
+ * On small screens only the day itinerary is shown.
+ * The unscheduled list is a drawer inside the planner body (it never covers
+ * what is above it), hidden past the left edge with only its tab showing.
+ * The tab is attached to the drawer's right edge, so opening slides both out
+ * like a pulled-open index tab; it is also a drop target for sending a card
+ * back. Starting to drag a card out of the drawer collapses it so the target
+ * day is reachable. While collapsed it no longer accepts drops: its
+ * droppables were measured while it was open and would otherwise swallow
+ * drops meant for the day.
  */
 export default function PlannerLayout({
   content,
@@ -47,6 +63,15 @@ export default function PlannerLayout({
   onDuplicateAttraction,
   ...dayCallbacks
 }: Props) {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const panelCollapsed = !isDesktop && !mobileOpen;
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setMobileOpen(false);
+    onDragStart(event);
+  };
+
   const activeAttraction = useMemo(
     () => (activeAttractionId ? getActiveAttraction() : undefined),
     [activeAttractionId, getActiveAttraction],
@@ -72,21 +97,46 @@ export default function PlannerLayout({
   return (
     <DndContext
       sensors={sensors}
-      onDragStart={onDragStart}
+      collisionDetection={tabFirstCollisionDetection}
+      onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className='grid grid-cols-1 gap-6 lg:h-full lg:min-h-0 lg:grid-cols-3'>
-        <div className='flex flex-col lg:col-span-1 lg:min-h-0 lg:overflow-y-auto'>
-          <UnscheduledPanel
-            attractions={content.unscheduledAttractions}
-            onAdd={addUnscheduled}
-            onEdit={editUnscheduled}
-            onDelete={deleteUnscheduled}
-            onDuplicate={duplicateUnscheduled}
+      <div className='lg:grid lg:h-full lg:min-h-0 lg:grid-cols-4 lg:gap-6'>
+        <div
+          className={`pointer-events-none absolute inset-y-0 left-0 z-40 flex w-full transition-transform duration-200 lg:contents ${
+            mobileOpen ? 'translate-x-0' : 'translate-x-[calc(3.5rem-100%)]'
+          }`}
+        >
+          <aside
+            id={PANEL_ID}
+            inert={panelCollapsed && activeAttractionId === null}
+            className={`h-full min-w-0 flex-1 overflow-y-auto bg-background p-4 shadow-xl lg:pointer-events-auto lg:col-span-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-none ${
+              mobileOpen ? 'pointer-events-auto' : ''
+            }`}
+          >
+            <UnscheduledPanel
+              attractions={content.unscheduledAttractions}
+              onAdd={addUnscheduled}
+              onEdit={editUnscheduled}
+              onDelete={deleteUnscheduled}
+              onDuplicate={duplicateUnscheduled}
+              dropDisabled={panelCollapsed}
+            />
+          </aside>
+
+          <UnscheduledTab
+            count={content.unscheduledAttractions.length}
+            controlsId={PANEL_ID}
+            expanded={mobileOpen}
+            onToggle={() => setMobileOpen(open => !open)}
+            dropDisabled={isDesktop || mobileOpen}
           />
         </div>
 
-        <div className='flex flex-col lg:col-span-2 lg:min-h-0 lg:overflow-y-auto'>
+        <section
+          aria-label='每日行程'
+          className='flex min-w-0 flex-col lg:col-span-3 lg:min-h-0 lg:overflow-y-auto'
+        >
           <DayPlanner
             days={content.days}
             selectedIndex={selectedDayIndex}
@@ -97,7 +147,7 @@ export default function PlannerLayout({
             onDuplicateAttraction={onDuplicateAttraction}
             {...dayCallbacks}
           />
-        </div>
+        </section>
       </div>
 
       <DragOverlay>

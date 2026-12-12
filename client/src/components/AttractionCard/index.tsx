@@ -60,7 +60,7 @@ function AttractionCard({ attraction, onEdit, onDelete, onDuplicate }: Props) {
         <button
           {...attributes}
           {...listeners}
-          className='mt-0.5 shrink-0 cursor-grab text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing'
+          className='mt-0.5 shrink-0 cursor-grab touch-none text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing'
           aria-label='拖曳排序'
         >
           <GripVertical size={16} />

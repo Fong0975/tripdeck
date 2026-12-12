@@ -158,6 +158,18 @@ describe('planMove', () => {
       },
     },
     {
+      name: 'moves from a day to the end of the unscheduled list when dropped on the drawer tab',
+      activeId: 200,
+      overId: 'unscheduled-tab',
+      expected: {
+        type: 'move',
+        attractionId: 200,
+        targetDayId: null,
+        targetIndex: 2,
+        brokenConnections: 0,
+      },
+    },
+    {
       name: 'moves from a day before an unscheduled card and counts broken connections',
       activeId: 100,
       overId: 301,

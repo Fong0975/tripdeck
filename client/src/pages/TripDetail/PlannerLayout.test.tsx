@@ -1,24 +1,48 @@
-import { render, screen } from '@testing-library/react';
+import type { CollisionDetection, DragStartEvent } from '@dnd-kit/core';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createMatchMedia } from '@/test-utils/dom';
 import {
   makeAttraction,
   makeBoardDays,
   makeContent,
 } from '@/test-utils/fixtures';
 
+import { tabFirstCollisionDetection } from './collisionDetection';
 import PlannerLayout from './PlannerLayout';
 
 // `sensors: []` means no real drag can ever begin, which would otherwise
 // leave `@dnd-kit/core`'s real `DragOverlay` gated behind its own internal
 // active state. Only `DragOverlay` is stubbed so the component's own
 // `activeAttractionId` conditional can be exercised directly.
+// `DndContext` is replaced by a pass-through that records the `onDragStart`
+// and `collisionDetection` it was given, so a drag start can be simulated
+// without real pointer events.
+const dndContext = vi.hoisted(() => ({
+  onDragStart: undefined as ((event: DragStartEvent) => void) | undefined,
+  collisionDetection: undefined as CollisionDetection | undefined,
+}));
+
 vi.mock('@dnd-kit/core', async importOriginal => {
   const actual = await importOriginal<typeof import('@dnd-kit/core')>();
   return {
     ...actual,
+    DndContext: ({
+      children,
+      onDragStart,
+      collisionDetection,
+    }: {
+      children: ReactNode;
+      onDragStart: (event: DragStartEvent) => void;
+      collisionDetection: CollisionDetection;
+    }) => {
+      dndContext.onDragStart = onDragStart;
+      dndContext.collisionDetection = collisionDetection;
+      return children;
+    },
     DragOverlay: ({ children }: { children: ReactNode }) => children,
   };
 });
@@ -54,9 +78,11 @@ vi.mock('@/components/UnscheduledPanel', () => ({
     onEdit: (a: { id: number }) => void;
     onDelete: (id: number) => void;
     onDuplicate: (a: { id: number }) => void;
+    dropDisabled?: boolean;
   }) => (
     <div>
       <span>unscheduled-count-{props.attractions.length}</span>
+      <span>drop-disabled-{String(props.dropDisabled)}</span>
       <button onClick={props.onAdd}>add-unscheduled</button>
       <button onClick={() => props.onEdit(props.attractions[0])}>
         edit-unscheduled
@@ -71,7 +97,48 @@ vi.mock('@/components/UnscheduledPanel', () => ({
   ),
 }));
 
+vi.mock('@/components/UnscheduledPanel/UnscheduledTab', () => ({
+  default: (props: {
+    count: number;
+    controlsId: string;
+    expanded: boolean;
+    onToggle: () => void;
+    dropDisabled: boolean;
+  }) => (
+    <button
+      type='button'
+      aria-label={props.expanded ? '收合未排程景點' : '展開未排程景點'}
+      aria-expanded={props.expanded}
+      aria-controls={props.controlsId}
+      onClick={props.onToggle}
+    >
+      tab-count-{props.count}
+      <span>tab-drop-disabled-{String(props.dropDisabled)}</span>
+    </button>
+  ),
+}));
+
 const unscheduled = [makeAttraction({ id: 90, name: 'Pool A' })];
+
+/** Makes `(min-width: 1024px)` match (desktop) or not (the default, mobile). */
+function mockDesktop(matches: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation(createMatchMedia(matches));
+}
+
+function getPanel(): HTMLElement {
+  return document.getElementById('unscheduled-panel')!;
+}
+
+/** The element that slides the drawer and its tab in and out. */
+function getDrawer(): HTMLElement {
+  return getPanel().parentElement!;
+}
+
+const COLLAPSED_CLASS = 'translate-x-[calc(3.5rem-100%)]';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function renderLayout(
   overrides: Partial<Parameters<typeof PlannerLayout>[0]> = {},
@@ -107,6 +174,12 @@ function renderLayout(
 }
 
 describe('PlannerLayout', () => {
+  it('lets a tab under the pointer win drops over the lists', () => {
+    renderLayout();
+
+    expect(dndContext.collisionDetection).toBe(tabFirstCollisionDetection);
+  });
+
   it('renders the unscheduled panel and the day planner for the selected day', () => {
     renderLayout();
 
@@ -143,6 +216,108 @@ describe('PlannerLayout', () => {
       null,
       unscheduled[0],
     );
+  });
+
+  it('renders the day planner in its own labelled block next to the panel', () => {
+    renderLayout();
+
+    const dayBlock = screen.getByRole('region', { name: '每日行程' });
+    expect(dayBlock).toHaveTextContent('day-planner-1');
+    expect(getPanel()).toHaveTextContent('unscheduled-count-1');
+    expect(getPanel()).not.toContainElement(dayBlock);
+  });
+
+  describe('on a small screen', () => {
+    it('starts collapsed behind an expand button', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      const expand = screen.getByRole('button', { name: '展開未排程景點' });
+      expect(expand).toHaveAttribute('aria-expanded', 'false');
+      expect(expand).toHaveAttribute('aria-controls', 'unscheduled-panel');
+      expect(expand).toHaveTextContent('tab-count-1');
+      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
+      expect(getPanel()).toHaveAttribute('inert');
+      expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
+      expect(getDrawer()).not.toHaveClass('translate-x-0');
+      expect(getDrawer()).toContainElement(expand);
+      expect(screen.getByText('drop-disabled-true')).toBeInTheDocument();
+    });
+
+    it('expands when the tab is clicked', async () => {
+      const user = userEvent.setup();
+      mockDesktop(false);
+      renderLayout();
+
+      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+
+      expect(
+        screen.getByRole('button', { name: '收合未排程景點' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      expect(getPanel()).not.toHaveAttribute('inert');
+      expect(getDrawer()).toHaveClass('translate-x-0');
+      expect(getDrawer()).not.toHaveClass(COLLAPSED_CLASS);
+      expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
+      expect(screen.getByText('tab-drop-disabled-true')).toBeInTheDocument();
+    });
+
+    it('keeps the tab next to the open drawer and collapses it when pressed', async () => {
+      const user = userEvent.setup();
+      mockDesktop(false);
+      renderLayout();
+      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+
+      const tab = screen.getByRole('button', { name: '收合未排程景點' });
+      expect(getDrawer()).toContainElement(tab);
+      // The tab must sit right after the panel inside the sliding wrapper; no role or text exposes that order.
+      // eslint-disable-next-line testing-library/no-node-access
+      expect(getPanel().nextElementSibling).toBe(tab);
+
+      await user.click(tab);
+
+      expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
+      expect(getPanel()).toHaveAttribute('inert');
+      expect(
+        screen.getByRole('button', { name: '展開未排程景點' }),
+      ).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('collapses when a drag starts and still forwards the drag start', async () => {
+      const user = userEvent.setup();
+      mockDesktop(false);
+      const { props } = renderLayout();
+      await user.click(screen.getByRole('button', { name: '展開未排程景點' }));
+      const event = { active: { id: 90 } } as unknown as DragStartEvent;
+
+      act(() => dndContext.onDragStart?.(event));
+
+      expect(getDrawer()).toHaveClass(COLLAPSED_CLASS);
+      expect(screen.getByText('drop-disabled-true')).toBeInTheDocument();
+      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
+      expect(props.onDragStart).toHaveBeenCalledWith(event);
+    });
+
+    it('keeps the collapsed panel interactive while a drag is active', () => {
+      mockDesktop(false);
+      renderLayout({
+        activeAttractionId: 90,
+        getActiveAttraction: vi.fn(() => unscheduled[0]),
+      });
+
+      expect(getPanel()).not.toHaveAttribute('inert');
+      expect(screen.getByText('drop-disabled-true')).toBeInTheDocument();
+    });
+  });
+
+  describe('on a desktop screen', () => {
+    it('never treats the panel as collapsed', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      expect(getPanel()).not.toHaveAttribute('inert');
+      expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
+      expect(screen.getByText('tab-drop-disabled-true')).toBeInTheDocument();
+    });
   });
 
   it.each([

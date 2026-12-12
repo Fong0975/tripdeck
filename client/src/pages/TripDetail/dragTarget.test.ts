@@ -130,6 +130,17 @@ describe('resolveDropTarget', () => {
       },
     },
     {
+      name: 'on the collapsed unscheduled drawer tab',
+      activeId: 200,
+      overId: 'unscheduled-tab',
+      expected: {
+        source: day(1),
+        sourceIndex: 0,
+        target: pool,
+        overIndex: null,
+      },
+    },
+    {
       name: 'with an unknown active attraction',
       activeId: 999,
       overId: 101,

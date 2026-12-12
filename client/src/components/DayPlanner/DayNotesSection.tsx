@@ -44,7 +44,7 @@ export default function DayNotesSection({
       onMouseEnter={() => hasSummary && setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
     >
-      <div className='flex items-center justify-center gap-1'>
+      <div className='flex items-center gap-1'>
         <button
           type='button'
           onClick={onEdit}

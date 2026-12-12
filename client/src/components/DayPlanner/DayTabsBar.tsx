@@ -49,14 +49,15 @@ interface Props {
 /**
  * Row of buttons switching the planner between days. Each button is also a
  * drop target, so a dragged attraction can be sent to another day without
- * switching to it first.
+ * switching to it first. The padding keeps the drag-over ring from being
+ * clipped by the scrollable row.
  */
 export default function DayTabsBar({ days, selectedIndex, onSelect }: Props) {
   return (
     <div
       role='group'
       aria-label='選擇日期'
-      className='flex gap-2 overflow-x-auto pb-1'
+      className='flex gap-2 overflow-x-auto p-1.5'
     >
       {days.map((day, index) => (
         <DayTab

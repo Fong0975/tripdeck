@@ -1,6 +1,9 @@
 import type { UniqueIdentifier } from '@dnd-kit/core';
 
-import { UNSCHEDULED_DROPPABLE_ID } from '@/utils/dndIds';
+import {
+  UNSCHEDULED_DROPPABLE_ID,
+  UNSCHEDULED_TAB_DROPPABLE_ID,
+} from '@/utils/dndIds';
 
 /** Minimal attraction list shape needed to resolve a drop target. */
 interface AttractionList {
@@ -55,7 +58,8 @@ function locateAttraction(
 
 /**
  * Resolves a drag-end event's active/over ids into source and target
- * positions. Droppables are the unscheduled panel (`unscheduled`), a day's
+ * positions. Droppables are the unscheduled panel (`unscheduled`) and its
+ * collapsed edge tab (`unscheduled-tab`), a day's
  * attraction list (`day-<dayIndex>`), a day's tab button
  * (`day-tab-<dayIndex>`), and attraction cards keyed by their attraction id.
  *
@@ -77,7 +81,10 @@ export function resolveDropTarget(
   }
   const from = { source: source.list, sourceIndex: source.index };
 
-  if (overId === UNSCHEDULED_DROPPABLE_ID) {
+  if (
+    overId === UNSCHEDULED_DROPPABLE_ID ||
+    overId === UNSCHEDULED_TAB_DROPPABLE_ID
+  ) {
     return { ...from, target: { kind: 'unscheduled' }, overIndex: null };
   }
 
