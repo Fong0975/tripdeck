@@ -67,6 +67,36 @@ describe('StagedImageUploader', () => {
     expect(screen.getByText('新增圖片')).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'no cover control', cover: false },
+    { name: 'a cover control', cover: true },
+  ])('offers the cover choice only with $name', async ({ cover }) => {
+    const onChange = vi.fn();
+    const user = setupUser();
+    const { container } = render(
+      <StagedImageUploader
+        onImagesChange={vi.fn()}
+        cover={cover ? { choice: 'auto', onChange } : undefined}
+      />,
+    );
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    const file = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    selectFile(container, file);
+    await user.type(
+      screen.getByPlaceholderText('圖片標題（必填）'),
+      'My Photo',
+    );
+    await user.click(screen.getByText('加入圖片'));
+
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(cover ? 1 : 0);
+    const toggles = screen.queryAllByRole('button', { name: '設為首頁圖片' });
+    expect(toggles).toHaveLength(cover ? 1 : 0);
+    if (cover) {
+      await user.click(toggles[0]);
+      expect(onChange).toHaveBeenCalledWith(file);
+    }
+  });
+
   it('clears the pending file without staging when the X button is clicked', async () => {
     const onImagesChange = vi.fn();
     const user = setupUser();
