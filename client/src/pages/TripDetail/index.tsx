@@ -123,7 +123,7 @@ export default function TripDetail() {
       </div>
 
       {/* One row on short screens, two otherwise. */}
-      <div className='short:flex short:items-start short:border-b short:border-border'>
+      <div className='one-row:flex one-row:items-start one-row:border-b one-row:border-border'>
         <TripHeader
           trip={trip}
           onBack={guardedLeave}
