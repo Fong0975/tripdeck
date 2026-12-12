@@ -151,6 +151,16 @@ describe('AttractionCard', () => {
     },
   );
 
+  it('shows the attraction thumbnails at the large size', () => {
+    renderCard({
+      attraction: makeAttraction({
+        images: [makeImage({ filename: 'a.jpg', title: 'Img 1' })],
+      }),
+    });
+
+    expect(screen.getByRole('img', { name: 'Img 1' })).toHaveClass('size-24');
+  });
+
   it('opens the lightbox when the thumbnail stack is clicked and closes it on Escape', async () => {
     const user = userEvent.setup();
     const images: UploadedImage[] = [

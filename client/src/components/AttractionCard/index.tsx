@@ -147,6 +147,7 @@ function AttractionCard({
                 <ImageStrip
                   images={attraction.images!}
                   onOpenLightbox={() => setLightboxIndex(0)}
+                  size='lg'
                 />
               )}
 
