@@ -15,8 +15,9 @@ function mountMenu(items: HoverMenuItem[], align?: 'left' | 'right') {
   );
 }
 
-// The dropdown is shown by CSS (group-hover / group-focus-within), which
-// jsdom does not evaluate, so these tests cover structure and behavior only.
+// Hover and focus show the dropdown through CSS (group-hover /
+// group-focus-within), which jsdom does not evaluate, so visibility is only
+// covered for taps, which switch the `block` / `hidden` classes.
 describe('HoverMenu', () => {
   it('renders a trigger that announces a menu', () => {
     mountMenu([]);
@@ -116,6 +117,54 @@ describe('HoverMenu', () => {
 
     expect(screen.getByTitle('說明')).toBe(
       screen.getByRole('menuitem', { name: '甲' }),
+    );
+  });
+
+  it.each([
+    { name: 'a tap', pointer: '[TouchA]', steps: ['開啟'], shown: true },
+    {
+      name: 'a second tap',
+      pointer: '[TouchA]',
+      steps: ['開啟', '開啟'],
+      shown: false,
+    },
+    {
+      name: 'a tap outside',
+      pointer: '[TouchA]',
+      steps: ['開啟', '外面'],
+      shown: false,
+    },
+    {
+      name: 'choosing an item',
+      pointer: '[TouchA]',
+      steps: ['開啟', '甲'],
+      shown: false,
+    },
+    {
+      name: 'a mouse click',
+      pointer: '[MouseLeft]',
+      steps: ['開啟'],
+      shown: false,
+    },
+  ])('keeps shown=$shown after $name', async ({ pointer, steps, shown }) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <HoverMenu
+          ariaLabel='選單'
+          trigger='開啟'
+          sections={[{ items: [{ label: '甲', onSelect: vi.fn() }] }]}
+        />
+        <p>外面</p>
+      </>,
+    );
+
+    for (const text of steps) {
+      await user.pointer({ keys: pointer, target: screen.getByText(text) });
+    }
+
+    expect(screen.getByTestId('hover-menu-dropdown')).toHaveClass(
+      shown ? 'block' : 'hidden',
     );
   });
 

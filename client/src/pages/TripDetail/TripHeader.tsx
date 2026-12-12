@@ -50,7 +50,7 @@ export default function TripHeader({
 
   return (
     <div
-      className='relative border-b border-border bg-card/50 short:min-w-0 short:flex-1 short:border-b-0'
+      className='relative border-b border-border bg-card/50 one-row:min-w-0 one-row:flex-1 one-row:border-b-0'
       {...boundaryProps}
     >
       <div className='mx-auto flex max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:p-4 compact:pt-[calc(0.5rem+env(safe-area-inset-top,0px))] compact:pb-2'>

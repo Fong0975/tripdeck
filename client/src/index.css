@@ -9,13 +9,22 @@
 @custom-variant can-hover (@media (hover: hover));
 
 /*
- * `compact`: the collapsed page header, for narrow phones and for any screen
- * below `lg` that is too short to spare a second row (phones held sideways).
- * `short`: only the latter, where space is traded from height to width. It is
- * declared last so that it wins over `compact`.
+ * `compact`: the collapsed page header, without the navbar, for narrow phones
+ * and for any screen too short to spare three header rows.
+ * `one-row`: only the short screens, where the header and the tabs share a row;
+ * this includes tablets held sideways, which keep the large-screen planner.
+ * `short`: phones held sideways, where the planner also trades height for width.
+ * Later variants win over earlier ones.
  */
 @custom-variant compact {
-  @media (width < 40rem), (width < 64rem) and (height <= 31.25rem) {
+  @media (width < 40rem),
+    (height <= 31.25rem),
+    (width >= 40rem) and (height <= 50rem) {
+    @slot;
+  }
+}
+@custom-variant one-row {
+  @media (height <= 31.25rem), (width >= 40rem) and (height <= 50rem) {
     @slot;
   }
 }
@@ -132,6 +141,24 @@
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+
+  /*
+   * iOS sizes native date and time fields from their content, ignoring `width`,
+   * so they overflow their column. The query limits this to iOS, leaving the
+   * picker controls of desktop browsers as they are.
+   */
+  @supports (-webkit-touch-callout: none) {
+    input:where(
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    ) {
+      appearance: none;
+      min-width: 0;
+    }
   }
 }
 
