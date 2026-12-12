@@ -64,7 +64,8 @@ export const tripTables: TableDef[] = [
     name: 'trip_attractions',
     columns: [
       { name: 'id', type: 'INT', autoIncrement: true, primaryKey: true },
-      { name: 'trip_day_id', type: 'INT', notNull: true },
+      { name: 'trip_id', type: 'INT', notNull: true },
+      { name: 'trip_day_id', type: 'INT' },
       { name: 'name', type: 'VARCHAR(255)', notNull: true },
       { name: 'google_map_url', type: 'TEXT' },
       { name: 'notes', type: 'TEXT' },
@@ -82,13 +83,23 @@ export const tripTables: TableDef[] = [
         name: 'idx_trip_attractions_day_order',
         columns: ['trip_day_id', 'sort_order'],
       },
+      {
+        name: 'idx_trip_attractions_trip_day_order',
+        columns: ['trip_id', 'trip_day_id', 'sort_order'],
+      },
     ],
     foreignKeys: [
+      {
+        name: 'fk_trip_attractions_trip',
+        column: 'trip_id',
+        references: { table: 'trips', column: 'id' },
+        onDelete: 'CASCADE',
+      },
       {
         name: 'fk_trip_attractions_day',
         column: 'trip_day_id',
         references: { table: 'trip_days', column: 'id' },
-        onDelete: 'CASCADE',
+        onDelete: 'SET NULL',
       },
     ],
   },

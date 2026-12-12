@@ -21,6 +21,35 @@ import {
 
 const logger = createLogger('attraction');
 
+/**
+ * Validates the body of an add-attraction request, answering 400 itself when
+ * it is invalid.
+ *
+ * @returns The body, or null once the error response has been sent.
+ */
+function readCreateBody(
+  req: Request,
+  res: Response,
+  logContext: Record<string, unknown>,
+): CreateAttractionBody | null {
+  const body = (req.body ?? {}) as CreateAttractionBody;
+  if (!body.name) {
+    logger.warn('Rejected add-attraction request with no name', logContext);
+    res.status(400).json({ error: 'name is required' });
+    return null;
+  }
+  const bodyError = findAttractionBodyError({ ...body });
+  if (bodyError) {
+    logger.warn('Rejected add-attraction request: invalid body', {
+      ...logContext,
+      error: bodyError,
+    });
+    res.status(400).json({ error: bodyError });
+    return null;
+  }
+  return body;
+}
+
 export async function addAttraction(
   req: Request,
   res: Response,
@@ -52,23 +81,8 @@ export async function addAttraction(
   const tripId = idParam(req, 'tripId');
   const dayId = idParam(req, 'dayId');
 
-  const body = (req.body ?? {}) as CreateAttractionBody;
-  if (!body.name) {
-    logger.warn('Rejected add-attraction request with no name', {
-      tripId,
-      dayId,
-    });
-    res.status(400).json({ error: 'name is required' });
-    return;
-  }
-  const bodyError = findAttractionBodyError({ ...body });
-  if (bodyError) {
-    logger.warn('Rejected add-attraction request: invalid body', {
-      tripId,
-      dayId,
-      error: bodyError,
-    });
-    res.status(400).json({ error: bodyError });
+  const body = readCreateBody(req, res, { tripId, dayId });
+  if (!body) {
     return;
   }
 
@@ -82,10 +96,41 @@ export async function addAttraction(
     return;
   }
 
-  const attraction = await attractionRepo.create(dayId, body);
+  const attraction = await attractionRepo.create(tripId, dayId, body);
   logger.info('Attraction created', {
     tripId,
     dayId,
+    attractionId: attraction.id,
+  });
+  res.status(201).json(attraction);
+}
+
+export async function addUnscheduledAttraction(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  /* #swagger.tags = ['Attractions']
+     #swagger.summary = 'Add an attraction that is not scheduled on any day'
+     #swagger.description = 'The attraction is appended to the trip\'s unscheduled list.'
+     #swagger.responses[201] = { description: 'Attraction created' }
+     #swagger.responses[400] = { description: 'Missing name, malformed referenceWebsites, or a field exceeding its maximum length' }
+     #swagger.responses[404] = { description: 'Trip not found' } */
+  const tripId = idParam(req, 'tripId');
+
+  const body = readCreateBody(req, res, { tripId });
+  if (!body) {
+    return;
+  }
+
+  if (!(await tripRepo.tripExists(tripId))) {
+    logger.warn('Add-attraction rejected: trip not found', { tripId });
+    res.status(404).json({ error: 'Trip not found' });
+    return;
+  }
+
+  const attraction = await attractionRepo.create(tripId, null, body);
+  logger.info('Unscheduled attraction created', {
+    tripId,
     attractionId: attraction.id,
   });
   res.status(201).json(attraction);
@@ -191,7 +236,7 @@ export async function duplicateAttraction(
   res: Response,
 ): Promise<void> {
   /* #swagger.tags = ['Attractions']
-     #swagger.summary = 'Duplicate an attraction to the end of its day' */
+     #swagger.summary = 'Duplicate an attraction to the end of its day (or of the unscheduled list)' */
   const tripId = idParam(req, 'tripId');
   const attractionId = idParam(req, 'attractionId');
 
@@ -219,19 +264,18 @@ export async function duplicateAttraction(
   res.status(201).json(copy);
 }
 
-export async function reorderAttractions(
+/**
+ * Validates and applies a reorder request for one list of attractions,
+ * answering the request itself.
+ *
+ * @param dayId - The day being reordered, or null for the unscheduled list.
+ */
+async function reorderList(
   req: Request,
   res: Response,
+  tripId: number,
+  dayId: number | null,
 ): Promise<void> {
-  /* #swagger.tags = ['Attractions']
-     #swagger.summary = 'Reorder attractions within a day'
-     #swagger.description = 'orderedIds must list every attraction of the day exactly once.'
-     #swagger.responses[204] = { description: 'Attractions reordered' }
-     #swagger.responses[400] = { description: 'orderedIds is not an array of positive integers, or does not list every attraction of the day exactly once' }
-     #swagger.responses[404] = { description: 'Day not found' } */
-  const tripId = idParam(req, 'tripId');
-  const dayId = idParam(req, 'dayId');
-
   const body = (req.body ?? {}) as Partial<ReorderAttractionsBody>;
   const resolution = resolveOrderedIds(body.orderedIds);
   if (!resolution.ok) {
@@ -245,8 +289,13 @@ export async function reorderAttractions(
   }
   const { orderedIds } = resolution;
 
-  const day = await tripRepo.findDayByIdAndTripId(tripId, dayId);
-  if (!day) {
+  if (dayId === null) {
+    if (!(await tripRepo.tripExists(tripId))) {
+      logger.warn('Reorder-attractions rejected: trip not found', { tripId });
+      res.status(404).json({ error: 'Trip not found' });
+      return;
+    }
+  } else if (!(await tripRepo.findDayByIdAndTripId(tripId, dayId))) {
     logger.warn('Reorder-attractions rejected: day not found', {
       tripId,
       dayId,
@@ -255,9 +304,9 @@ export async function reorderAttractions(
     return;
   }
 
-  const result = await attractionRepo.updateOrder(dayId, orderedIds);
+  const result = await attractionRepo.updateOrder(tripId, dayId, orderedIds);
   if (result === 'invalid_order') {
-    logger.warn('Reorder-attractions rejected: ids do not match the day', {
+    logger.warn('Reorder-attractions rejected: ids do not match the list', {
       tripId,
       dayId,
       count: orderedIds.length,
@@ -273,12 +322,41 @@ export async function reorderAttractions(
   res.status(204).send();
 }
 
+export async function reorderAttractions(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  /* #swagger.tags = ['Attractions']
+     #swagger.summary = 'Reorder attractions within a day'
+     #swagger.description = 'orderedIds must list every attraction of the day exactly once.'
+     #swagger.responses[204] = { description: 'Attractions reordered' }
+     #swagger.responses[400] = { description: 'orderedIds is not an array of positive integers, or does not list every attraction of the day exactly once' }
+     #swagger.responses[404] = { description: 'Day not found' } */
+  const tripId = idParam(req, 'tripId');
+  const dayId = idParam(req, 'dayId');
+  await reorderList(req, res, tripId, dayId);
+}
+
+export async function reorderUnscheduledAttractions(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  /* #swagger.tags = ['Attractions']
+     #swagger.summary = 'Reorder the trip\'s unscheduled attractions'
+     #swagger.description = 'orderedIds must list every unscheduled attraction of the trip exactly once.'
+     #swagger.responses[204] = { description: 'Attractions reordered' }
+     #swagger.responses[400] = { description: 'orderedIds is not an array of positive integers, or does not list every unscheduled attraction exactly once' }
+     #swagger.responses[404] = { description: 'Trip not found' } */
+  const tripId = idParam(req, 'tripId');
+  await reorderList(req, res, tripId, null);
+}
+
 export async function moveAttraction(
   req: Request,
   res: Response,
 ): Promise<void> {
   /* #swagger.tags = ['Attractions']
-     #swagger.summary = 'Move an attraction to a position in another (or the same) day'
+     #swagger.summary = 'Move an attraction to a position in another (or the same) day, or to the unscheduled list'
      #swagger.description = 'Keeps the attraction id, so images, websites, times and geo stay attached. Connections whose endpoints are no longer adjacent in the source or target day are deleted. A same-day target behaves as a reorder. index is 0-based and clamped to the end of the day.'
      #swagger.requestBody = {
        required: true,
@@ -288,7 +366,7 @@ export async function moveAttraction(
              type: 'object',
              required: ['dayId', 'index'],
              properties: {
-               dayId: { type: 'integer', example: 2 },
+               dayId: { type: 'integer', nullable: true, example: 2, description: 'Target day, or null to make the attraction unscheduled' },
                index: { type: 'integer', minimum: 0, example: 0 }
              }
            }
@@ -301,8 +379,11 @@ export async function moveAttraction(
   const tripId = idParam(req, 'tripId');
   const attractionId = idParam(req, 'attractionId');
   const body = req.body as MoveAttractionBody;
-  const dayId = parseId(body.dayId);
-  if (dayId === null || !isIntegerAtLeast(body.index, 0)) {
+  const dayId = body.dayId === null ? null : parseId(body.dayId);
+  if (
+    (body.dayId !== null && dayId === null) ||
+    !isIntegerAtLeast(body.index, 0)
+  ) {
     logger.warn('Rejected move-attraction request: invalid input', {
       tripId,
       attractionId,
@@ -311,7 +392,7 @@ export async function moveAttraction(
     });
     res.status(400).json({
       error:
-        'dayId must be a positive integer and index a non-negative integer',
+        'dayId must be a positive integer or null and index a non-negative integer',
     });
     return;
   }

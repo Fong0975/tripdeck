@@ -57,7 +57,7 @@ export function makeContent(
   days: DayPlan[] = [makeDay({ id: 10 })],
   tripId = 1,
 ): TripContent {
-  return { tripId, days };
+  return { tripId, days, unscheduledAttractions: [] };
 }
 
 /**

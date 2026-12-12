@@ -78,7 +78,11 @@ export function makeTripBackupData(
   const trip = { ...baseTripFields(), ...overrides.trip };
   return {
     trip,
-    content: overrides.content ?? { tripId: trip.id, days: [] },
+    content: overrides.content ?? {
+      tripId: trip.id,
+      days: [],
+      unscheduledAttractions: [],
+    },
     checklist: overrides.checklist ?? null,
   };
 }

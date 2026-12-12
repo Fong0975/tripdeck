@@ -6,7 +6,7 @@ import { createLogger } from '../../logger';
 import { copyImageFile } from '../../storage/imageFiles';
 import { withTransaction } from '../../utils/withTransaction';
 import * as imageRepo from '../image';
-import { nextSortOrderInDay } from '../shared/daySortOrder';
+import { nextAttractionSortOrder } from '../shared/daySortOrder';
 
 import {
   getWebsites,
@@ -18,13 +18,14 @@ import {
 const logger = createLogger('attraction');
 
 /**
- * Duplicates an attraction to the end of the given day.
+ * Duplicates an attraction to the end of the given day, or of the trip's
+ * unscheduled list when `dayId` is null.
  * Reference websites are copied verbatim; images are copied as new files with
  * fresh UUID filenames so deleting one copy does not affect the other.
  */
 export async function duplicate(
   attractionId: number,
-  dayId: number,
+  dayId: number | null,
 ): Promise<Attraction> {
   const [rows] = await pool.execute<TripAttractionRow[]>(
     'SELECT * FROM trip_attractions WHERE id = ?',
@@ -44,18 +45,19 @@ export async function duplicate(
   let inserted: { newAttractionId: number; sortOrder: number };
   try {
     inserted = await withTransaction(async conn => {
-      const nextSortOrder = await nextSortOrderInDay(
+      const nextSortOrder = await nextAttractionSortOrder(
         conn,
-        'trip_attractions',
+        original.trip_id,
         dayId,
       );
 
       const [result] = await conn.execute<ResultSetHeader>(
         `INSERT INTO trip_attractions
-           (trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
+           (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
             latitude, longitude, geo_source, geo_key)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
+          original.trip_id,
           dayId,
           original.name,
           original.google_map_url,
@@ -114,6 +116,7 @@ export async function duplicate(
   return toAttractionResponse(
     {
       id: newAttractionId,
+      trip_id: original.trip_id,
       trip_day_id: dayId,
       name: original.name,
       google_map_url: original.google_map_url,

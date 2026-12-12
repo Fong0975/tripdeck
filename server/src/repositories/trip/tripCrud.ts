@@ -121,8 +121,9 @@ export async function create(data: CreateTripBody): Promise<Trip> {
 /**
  * Updates a trip's fields, reconciling `trip_days` with the new date range
  * if `startDate`/`endDate` change:
- *  - dates no longer within the new range are removed, along with all of
- *    their attractions, connections, websites, locations and images;
+ *  - dates no longer within the new range are removed, along with their
+ *    connections, locations and images; their attractions are kept and move
+ *    to the trip's unscheduled list;
  *  - dates newly within range that don't already have a trip_day get one;
  *  - all remaining days are renumbered sequentially by date.
  *

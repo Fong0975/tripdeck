@@ -27,7 +27,11 @@ export interface Attraction {
   geoSource: GeoSource | null;
 }
 
-/** Request body of `POST /api/trips/:tripId/days/:dayId/attractions`. */
+/**
+ * Request body of `POST /api/trips/:tripId/days/:dayId/attractions` and of
+ * `POST /api/trips/:tripId/attractions` (which leaves the attraction
+ * unscheduled).
+ */
 export interface CreateAttractionBody {
   name: string;
   googleMapUrl?: string;
@@ -53,16 +57,19 @@ export interface UpdateAttractionBody {
   referenceWebsites?: ReferenceWebsite[];
 }
 
-/** Request body of `PATCH /api/trips/:tripId/days/:dayId/attractions/order`. */
+/**
+ * Request body of `PATCH /api/trips/:tripId/days/:dayId/attractions/order`
+ * and of `PATCH /api/trips/:tripId/attractions/unscheduled/order`.
+ */
 export interface ReorderAttractionsBody {
-  /** Every attraction id of the day, in the new order. */
+  /** Every attraction id of the list, in the new order. */
   orderedIds: number[];
 }
 
 /** Request body of `PATCH /api/trips/:tripId/attractions/:attractionId/move`. */
 export interface MoveAttractionBody {
-  /** Target day. */
-  dayId: number;
-  /** 0-based position in the target day; the server clamps it. */
+  /** Target day, or null to move the attraction to the unscheduled list. */
+  dayId: number | null;
+  /** 0-based position in the target list; the server clamps it. */
   index: number;
 }

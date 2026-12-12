@@ -51,15 +51,17 @@ export async function insertTrip(
  */
 async function insertAttraction(
   conn: PoolConnection,
-  newDayId: number,
+  newTripId: number,
+  newDayId: number | null,
   attraction: Attraction,
 ): Promise<number> {
   const [attractionResult] = await conn.execute<ResultSetHeader>(
     `INSERT INTO trip_attractions
-       (trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
+       (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
         latitude, longitude, geo_source, geo_key)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
+      newTripId,
       newDayId,
       attraction.name,
       attraction.googleMapUrl,
@@ -75,12 +77,58 @@ async function insertAttraction(
 }
 
 /**
+ * Inserts a list of attractions under one day (or, with a null `newDayId`,
+ * as the trip's unscheduled attractions) and their reference websites,
+ * recording new attraction IDs in `attractionIdMap`.
+ *
+ * Attractions are inserted one row at a time because their new IDs are
+ * needed for child rows; the websites go in as a single multi-row insert.
+ *
+ * @returns The pending images of the inserted attractions.
+ */
+async function insertAttractions(
+  conn: PoolConnection,
+  newTripId: number,
+  newDayId: number | null,
+  attractions: readonly Attraction[],
+  attractionIdMap: IdMap,
+): Promise<PendingImage[]> {
+  const pendingImages: PendingImage[] = [];
+  const websiteRows: unknown[][] = [];
+  for (const attraction of attractions) {
+    const newAttractionId = await insertAttraction(
+      conn,
+      newTripId,
+      newDayId,
+      attraction,
+    );
+    attractionIdMap.set(attraction.id, newAttractionId);
+    for (const site of attraction.referenceWebsites) {
+      websiteRows.push([newAttractionId, site.url, site.title]);
+    }
+    pendingImages.push(
+      ...toPendingImages(
+        attraction.images,
+        newAttractionId,
+        imageRepo.addAttractionImage,
+      ),
+    );
+  }
+  await bulkInsert(
+    conn,
+    'trip_attraction_websites',
+    ['trip_attraction_id', 'url', 'title'],
+    websiteRows,
+  );
+  return pendingImages;
+}
+
+/**
  * Inserts one day with its locations and attractions (connections are left
  * for the second pass), recording new attraction IDs in `attractionIdMap`.
  *
- * Days and attractions are inserted one row at a time because their new IDs
- * are needed for child rows; the leaf rows (locations, reference websites)
- * are each sent as a single multi-row insert per day.
+ * Days are inserted one row at a time because their new IDs are needed for
+ * child rows; the locations are sent as a single multi-row insert.
  *
  * @returns The new day's ID and the pending images of the day and its
  *   attractions.
@@ -109,26 +157,14 @@ async function insertDay(
     day.locations.map((location, i) => [newDayId, location.name, i]),
   );
 
-  const websiteRows: unknown[][] = [];
-  for (const attraction of day.attractions) {
-    const newAttractionId = await insertAttraction(conn, newDayId, attraction);
-    attractionIdMap.set(attraction.id, newAttractionId);
-    for (const site of attraction.referenceWebsites) {
-      websiteRows.push([newAttractionId, site.url, site.title]);
-    }
-    pendingImages.push(
-      ...toPendingImages(
-        attraction.images,
-        newAttractionId,
-        imageRepo.addAttractionImage,
-      ),
-    );
-  }
-  await bulkInsert(
-    conn,
-    'trip_attraction_websites',
-    ['trip_attraction_id', 'url', 'title'],
-    websiteRows,
+  pendingImages.push(
+    ...(await insertAttractions(
+      conn,
+      newTripId,
+      newDayId,
+      day.attractions,
+      attractionIdMap,
+    )),
   );
   return { newDayId, pendingImages };
 }
@@ -192,8 +228,8 @@ async function insertDayConnections(
 }
 
 /**
- * Inserts a trip's days, locations, attractions (+ reference websites) and
- * connections under `newTripId`, remapping every old ID as it goes.
+ * Inserts a trip's days, locations, attractions (+ reference websites,
+ * including the unscheduled ones) and connections under `newTripId`, remapping every old ID as it goes.
  *
  * Attractions are inserted before connections in a dedicated second pass:
  * `trip_connections.trip_attraction_id_from/_to` has no `ON DELETE` clause
@@ -221,6 +257,15 @@ export async function importTripContent(
     dayIdMap.set(day.id, inserted.newDayId);
     pendingImages.push(...inserted.pendingImages);
   }
+  pendingImages.push(
+    ...(await insertAttractions(
+      conn,
+      newTripId,
+      null,
+      data.content.unscheduledAttractions ?? [],
+      attractionIdMap,
+    )),
+  );
 
   logger.debug('Importing connections (second pass)', {
     originalTripId: data.trip.id,

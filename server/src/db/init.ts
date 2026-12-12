@@ -10,6 +10,7 @@ import { LOCATION_LABEL_TABLE } from './schema/checklistTables';
 import { seedLocationLabels } from './seedLocationLabels';
 import { migrateSpecLocations } from './specLocationMigration';
 import { buildCreateTableSql } from './sqlBuilders';
+import { migrateTripAttractionScope } from './tripAttractionMigration';
 
 const logger = createLogger('db');
 
@@ -26,6 +27,8 @@ async function createTable(def: TableDef): Promise<void> {
  * Tables are processed in definition order (parents before children), so
  * foreign key targets always exist by the time they are referenced.
  *
+ * - An existing `trip_attractions` table is first made to allow unscheduled
+ *   attractions (see {@link migrateTripAttractionScope}).
  * - Missing tables are created with all columns, indexes and constraints.
  * - Existing tables are aligned via {@link alignExistingTable}: missing
  *   columns and indexes are added, and foreign keys are added or redefined
@@ -45,6 +48,8 @@ export async function initDatabase(): Promise<void> {
 
   try {
     const dbName = await getDbName();
+
+    await migrateTripAttractionScope(dbName);
 
     const createdTables = new Set<string>();
     for (const def of tableDefinitions) {

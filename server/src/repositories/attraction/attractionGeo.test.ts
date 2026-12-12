@@ -17,7 +17,7 @@ describe('attractionGeo', () => {
   });
 
   describe('findGeoRowsForTrip', () => {
-    it("returns the trip's attractions ordered by day and position", async () => {
+    it("returns the trip's attractions, unscheduled ones last, ordered by day and position", async () => {
       const rows = [{ id: 1 }, { id: 2 }];
       mockExecute.mockResolvedValue([rows]);
 
@@ -25,7 +25,7 @@ describe('attractionGeo', () => {
 
       expect(mockExecute).toHaveBeenCalledWith(
         expect.stringMatching(
-          /JOIN trip_days[\s\S]*ORDER BY td\.day, ta\.sort_order/,
+          /LEFT JOIN trip_days[\s\S]*WHERE ta\.trip_id = \?[\s\S]*ORDER BY td\.day IS NULL, td\.day, ta\.sort_order/,
         ),
         [7],
       );

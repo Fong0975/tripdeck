@@ -67,6 +67,23 @@ function validTripData(): TripBackupData {
           images: [],
         },
       ],
+      unscheduledAttractions: [
+        {
+          id: 101,
+          name: 'Kinkaku-ji',
+          googleMapUrl: null,
+          notes: null,
+          nearbyAttractions: null,
+          startTime: null,
+          endTime: null,
+          referenceWebsites: [],
+          images: [{ id: 4, filename: 'attr2.jpg', title: 'b' }],
+          sortOrder: 0,
+          latitude: null,
+          longitude: null,
+          geoSource: null,
+        },
+      ],
     },
     checklist: {
       tripId: 1,
@@ -162,6 +179,10 @@ describe('assertTripBackupData', () => {
     { path: 'content.days[0].connections[0].transportMode', value: 3 },
     { path: 'content.days[0].connections[0].images', value: {} },
     { path: 'content.days[0].images', value: REMOVE },
+    { path: 'content.unscheduledAttractions', value: 'none' },
+    { path: 'content.unscheduledAttractions[0].name', value: 7 },
+    { path: 'content.unscheduledAttractions[0].sortOrder', value: '0' },
+    { path: 'content.unscheduledAttractions[0].images', value: REMOVE },
     { path: 'checklist', value: 'none' },
     { path: 'checklist.categories', value: REMOVE },
     { path: 'checklist.categories[0].name', value: null },
@@ -183,6 +204,16 @@ describe('assertTripBackupData', () => {
     {
       name: 'a backup without a checklist',
       data: withValueAt(valid, 'checklist', null),
+      expectedError: null,
+    },
+    {
+      name: 'a backup that predates unscheduled attractions',
+      data: withValueAt(valid, 'content.unscheduledAttractions', REMOVE),
+      expectedError: null,
+    },
+    {
+      name: 'a backup with no unscheduled attractions',
+      data: withValueAt(valid, 'content.unscheduledAttractions', []),
       expectedError: null,
     },
     {

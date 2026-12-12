@@ -69,6 +69,44 @@ describe('attractionCrud', () => {
   });
 
   describe('create', () => {
+    it.each([
+      {
+        name: 'a day',
+        dayId: 10 as number | null,
+        lockSql: 'SELECT id FROM trip_days WHERE id = ? FOR UPDATE',
+        lockParams: [10],
+      },
+      {
+        name: 'the unscheduled list',
+        dayId: null as number | null,
+        lockSql: 'SELECT id FROM trips WHERE id = ? FOR UPDATE',
+        lockParams: [4],
+      },
+    ])(
+      'inserts into $name with the trip id and a locked sort order',
+      async ({ dayId, lockSql, lockParams }) => {
+        mockConnExecute.mockReset();
+        mockConnExecute.mockImplementation((sql: string) => {
+          if (sql.includes('MAX(sort_order)')) {
+            return Promise.resolve([[{ next_order: 6 }]]);
+          }
+          if (sql.trim().startsWith('INSERT INTO trip_attractions')) {
+            return Promise.resolve([{ insertId: 9 }]);
+          }
+          return Promise.resolve([{ affectedRows: 1 }]);
+        });
+
+        const result = await create(4, dayId, { name: 'Park' });
+
+        expect(mockConnExecute).toHaveBeenCalledWith(lockSql, lockParams);
+        expect(mockConnExecute).toHaveBeenCalledWith(
+          expect.stringContaining('(trip_id, trip_day_id, name,'),
+          [4, dayId, 'Park', null, null, null, null, null, 6],
+        );
+        expect(result).toMatchObject({ id: 9, name: 'Park', sortOrder: 6 });
+      },
+    );
+
     it('computes sortOrder as one past the day highest sort_order and defaults optional fields to null', async () => {
       mockConnExecute.mockImplementation((sql: string) => {
         if (sql.includes('MAX(sort_order)')) {
@@ -80,11 +118,11 @@ describe('attractionCrud', () => {
         return Promise.resolve([{ affectedRows: 1 }]);
       });
 
-      const result = await create(10, { name: 'Museum' });
+      const result = await create(1, 10, { name: 'Museum' });
 
       expect(mockConnExecute).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO trip_attractions'),
-        [10, 'Museum', null, null, null, null, null, 3],
+        [1, 10, 'Museum', null, null, null, null, null, 3],
       );
       expect(mockConnCommit).toHaveBeenCalled();
       expect(result).toEqual({
@@ -120,7 +158,7 @@ describe('attractionCrud', () => {
         { url: 'https://b.com', title: 'B' },
       ];
 
-      const result = await create(10, {
+      const result = await create(1, 10, {
         name: 'Museum',
         referenceWebsites: websites,
       });
@@ -139,7 +177,9 @@ describe('attractionCrud', () => {
     it('rolls back the transaction and rethrows when a query fails', async () => {
       mockConnExecute.mockRejectedValueOnce(new Error('db error'));
 
-      await expect(create(10, { name: 'Museum' })).rejects.toThrow('db error');
+      await expect(create(1, 10, { name: 'Museum' })).rejects.toThrow(
+        'db error',
+      );
 
       expect(mockConnRollback).toHaveBeenCalled();
       expect(mockConnCommit).not.toHaveBeenCalled();

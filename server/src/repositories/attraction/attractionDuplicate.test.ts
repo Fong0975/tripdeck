@@ -31,6 +31,7 @@ describe('attractionDuplicate', () => {
   describe('duplicate', () => {
     const originalRow = {
       id: 5,
+      trip_id: 2,
       trip_day_id: 3,
       name: 'Museum',
       google_map_url: 'https://old.com',
@@ -86,6 +87,7 @@ describe('attractionDuplicate', () => {
       expect(mockConnExecute).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO trip_attractions'),
         [
+          2,
           10,
           'Museum',
           'https://old.com',
@@ -114,6 +116,50 @@ describe('attractionDuplicate', () => {
       ]);
       expect(mockConnCommit).toHaveBeenCalled();
     });
+
+    it.each([
+      {
+        name: 'a day',
+        dayId: 10 as number | null,
+        lockSql: 'SELECT id FROM trip_days WHERE id = ? FOR UPDATE',
+        lockParams: [10],
+      },
+      {
+        name: 'the unscheduled list of the original trip',
+        dayId: null as number | null,
+        lockSql: 'SELECT id FROM trips WHERE id = ? FOR UPDATE',
+        lockParams: [2],
+      },
+    ])(
+      'appends the copy to $name using the original trip id',
+      async ({ dayId, lockSql, lockParams }) => {
+        mockConnExecute.mockReset();
+        mockPoolExecute.mockImplementation((sql: string) => {
+          if (sql.trim().startsWith('SELECT * FROM trip_attractions')) {
+            return Promise.resolve([[originalRow]]);
+          }
+          return Promise.resolve([[]]);
+        });
+        mockConnExecute.mockImplementation((sql: string) => {
+          if (sql.includes('MAX(sort_order)')) {
+            return Promise.resolve([[{ next_order: 7 }]]);
+          }
+          if (sql.trim().startsWith('INSERT INTO trip_attractions')) {
+            return Promise.resolve([{ insertId: 99 }]);
+          }
+          return Promise.resolve([{ affectedRows: 1 }]);
+        });
+
+        const result = await duplicate(originalRow.id, dayId);
+
+        expect(mockConnExecute).toHaveBeenCalledWith(lockSql, lockParams);
+        expect(mockConnExecute).toHaveBeenCalledWith(
+          expect.stringContaining('(trip_id, trip_day_id, name,'),
+          expect.arrayContaining([2, dayId, 7]),
+        );
+        expect(result.sortOrder).toBe(7);
+      },
+    );
 
     it('rolls back the transaction and rethrows when a query fails', async () => {
       mockPoolExecute.mockImplementation((sql: string) => {

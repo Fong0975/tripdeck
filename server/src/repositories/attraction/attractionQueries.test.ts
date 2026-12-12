@@ -21,9 +21,21 @@ describe('attractionQueries', () => {
         description: 'rows found',
         rows: [{ trip_day_id: 42 }],
         expectThrow: false,
+        expected: 42,
       },
-      { description: 'rows empty', rows: [], expectThrow: true },
-    ])('$description', async ({ rows, expectThrow }) => {
+      {
+        description: 'attraction is unscheduled',
+        rows: [{ trip_day_id: null }],
+        expectThrow: false,
+        expected: null,
+      },
+      {
+        description: 'rows empty',
+        rows: [],
+        expectThrow: true,
+        expected: undefined,
+      },
+    ])('$description', async ({ rows, expectThrow, expected }) => {
       mockPoolExecute.mockResolvedValue([rows]);
 
       if (expectThrow) {
@@ -31,7 +43,7 @@ describe('attractionQueries', () => {
           'Attraction not found',
         );
       } else {
-        await expect(getDayIdForAttraction(1)).resolves.toBe(42);
+        await expect(getDayIdForAttraction(1)).resolves.toBe(expected);
       }
       expect(mockPoolExecute).toHaveBeenCalledWith(
         'SELECT trip_day_id FROM trip_attractions WHERE id = ?',
@@ -49,7 +61,7 @@ describe('attractionQueries', () => {
 
       await expect(verifyBelongsToTrip(1, 2)).resolves.toBe(expected);
       expect(mockPoolExecute).toHaveBeenCalledWith(
-        expect.stringContaining('WHERE ta.id = ? AND td.trip_id = ?'),
+        'SELECT id FROM trip_attractions WHERE id = ? AND trip_id = ?',
         [1, 2],
       );
     });

@@ -1,4 +1,4 @@
-import type { DayPlan, UploadedImage } from '@tripdeck/shared';
+import type { Attraction, DayPlan, UploadedImage } from '@tripdeck/shared';
 import { describe, expect, it } from 'vitest';
 
 import { makeTripBackupData } from '../../test-utils/fixtures';
@@ -7,6 +7,24 @@ import { collectTripImages, tripDataPath, tripImagePath } from './backupLayout';
 
 function image(id: number): UploadedImage {
   return { id, filename: `img${id}.jpg`, title: `t${id}` };
+}
+
+function floating(id: number, images: UploadedImage[]): Attraction {
+  return {
+    id,
+    name: `Floating ${id}`,
+    googleMapUrl: null,
+    notes: null,
+    nearbyAttractions: null,
+    startTime: null,
+    endTime: null,
+    referenceWebsites: [],
+    images,
+    sortOrder: 0,
+    latitude: null,
+    longitude: null,
+    geoSource: null,
+  };
 }
 
 function day(
@@ -82,13 +100,22 @@ describe('backupLayout', () => {
         name: 'returns nothing for a trip without images',
         tripImages: [] as UploadedImage[],
         days: [] as DayPlan[],
+        unscheduled: undefined as Attraction[] | undefined,
         expectedIds: [] as number[],
       },
       {
         name: 'returns trip images when there are no days',
         tripImages: [image(1)],
         days: [],
+        unscheduled: undefined,
         expectedIds: [1],
+      },
+      {
+        name: 'includes unscheduled attraction images between trip and day images',
+        tripImages: [image(1)],
+        days: [day(1, [image(4)], [[image(5)]], [])],
+        unscheduled: [floating(900, [image(2)]), floating(901, [image(3)])],
+        expectedIds: [1, 2, 3, 4, 5],
       },
       {
         name: 'orders trip, then per day: day, attraction, connection images',
@@ -97,12 +124,13 @@ describe('backupLayout', () => {
           day(1, [image(2)], [[image(3)], [image(4)]], [[image(5)]]),
           day(2, [], [[]], [[image(6)]]),
         ],
+        unscheduled: undefined,
         expectedIds: [1, 2, 3, 4, 5, 6],
       },
-    ])('$name', ({ tripImages, days, expectedIds }) => {
+    ])('$name', ({ tripImages, days, unscheduled, expectedIds }) => {
       const data = makeTripBackupData({
         trip: { images: tripImages },
-        content: { tripId: 1, days },
+        content: { tripId: 1, days, unscheduledAttractions: unscheduled },
       });
 
       expect(collectTripImages(data).map(i => i.id)).toEqual(expectedIds);

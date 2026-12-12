@@ -179,7 +179,10 @@ const tripBackupDataValidator = shape({
     description: nullableString,
     images: imagesField,
   }),
-  content: shape({ days: arrayOf(dayValidator) }),
+  content: shape({
+    days: arrayOf(dayValidator),
+    unscheduledAttractions: optional(arrayOf(attractionValidator)),
+  }),
   checklist: nullable(tripChecklistValidator),
 });
 

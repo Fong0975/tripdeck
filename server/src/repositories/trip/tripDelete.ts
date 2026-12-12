@@ -64,7 +64,9 @@ async function collectTripImageFilenames(
  * the trip_attraction_id_from/to foreign keys have no ON DELETE clause;
  * without this, MySQL's cascade from trips -> trip_days -> trip_attractions
  * would hit those constraints and reject the whole delete (same issue
- * attractionCrud.deleteById works around for a single attraction).
+ * attractionCrud.deleteById works around for a single attraction). This
+ * includes the connections of the trip's unscheduled attractions' days, as
+ * unscheduled attractions have none.
  *
  * @param id - Trip to delete.
  * @returns True when the trip row existed and was deleted.
@@ -75,9 +77,7 @@ export async function deleteById(id: number): Promise<boolean> {
     id,
   );
   const attractionIds = await selectIds(
-    `SELECT ta.id FROM trip_attractions ta
-     JOIN trip_days td ON td.id = ta.trip_day_id
-     WHERE td.trip_id = ?`,
+    'SELECT id FROM trip_attractions WHERE trip_id = ?',
     id,
   );
   const connectionIds = await selectIds(

@@ -39,8 +39,8 @@ export function planTripDayChanges(
 
 /**
  * Applies a {@link TripDayPlan} to a trip inside the caller's transaction:
- * removes the obsolete days (with all of their contents), inserts the new
- * ones, and renumbers every remaining day sequentially by date.
+ * removes the obsolete days (their attractions move to the unscheduled list,
+ * everything else on them is deleted), inserts the new ones, and renumbers every remaining day sequentially by date.
  *
  * Image files are not unlinked here; the caller must do that with the
  * returned filenames only after the transaction commits.
@@ -55,7 +55,11 @@ export async function reconcileTripDays(
   tripId: number,
   plan: TripDayPlan,
 ): Promise<string[]> {
-  const filenames = await deleteTripDaysWithContents(conn, plan.dayIdsToRemove);
+  const filenames = await deleteTripDaysWithContents(
+    conn,
+    tripId,
+    plan.dayIdsToRemove,
+  );
 
   // Placeholder `day` values are negative so they can never collide with
   // the existing positive values while both are briefly present.

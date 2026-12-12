@@ -20,6 +20,10 @@ vi.mock('./checkLocationMigration', () => ({
   migrateCheckLocations: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('./tripAttractionMigration', () => ({
+  migrateTripAttractionScope: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('./specLocationMigration', () => ({
   migrateSpecLocations: vi.fn().mockResolvedValue(undefined),
 }));

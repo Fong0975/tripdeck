@@ -5,7 +5,7 @@ import pool from '../../config/database';
 
 export interface AttractionGeoRow extends RowDataPacket {
   id: number;
-  trip_day_id: number;
+  trip_day_id: number | null;
   name: string;
   google_map_url: string | null;
   latitude: number | null;
@@ -21,7 +21,7 @@ export interface GeoUpdate {
   geoKey: string;
 }
 
-/** Returns every attraction of a trip with the fields needed to resolve its location. */
+/** Returns every attraction of a trip, scheduled or not, with the fields needed to resolve its location. */
 export async function findGeoRowsForTrip(
   tripId: number,
 ): Promise<AttractionGeoRow[]> {
@@ -29,9 +29,9 @@ export async function findGeoRowsForTrip(
     `SELECT ta.id, ta.trip_day_id, ta.name, ta.google_map_url,
             ta.latitude, ta.longitude, ta.geo_source, ta.geo_key
      FROM trip_attractions ta
-     JOIN trip_days td ON td.id = ta.trip_day_id
-     WHERE td.trip_id = ?
-     ORDER BY td.day, ta.sort_order`,
+     LEFT JOIN trip_days td ON td.id = ta.trip_day_id
+     WHERE ta.trip_id = ?
+     ORDER BY td.day IS NULL, td.day, ta.sort_order`,
     [tripId],
   );
   return rows;

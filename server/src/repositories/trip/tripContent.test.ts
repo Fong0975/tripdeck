@@ -78,7 +78,7 @@ describe('tripContent', () => {
       expect(mockGetDayImagesBatch).not.toHaveBeenCalled();
     });
 
-    it('returns an empty days array without further queries when the trip has zero days', async () => {
+    it('returns no days but still loads the unscheduled attractions when the trip has zero days', async () => {
       const trip = {
         id: 5,
         title: 'Trip',
@@ -92,11 +92,89 @@ describe('tripContent', () => {
 
       const result = await findContent(5);
 
-      expect(result).toEqual({ tripId: 5, days: [] });
-      expect(mockPoolExecute).toHaveBeenCalledTimes(2);
-      expect(mockGetAttractionImagesBatch).not.toHaveBeenCalled();
-      expect(mockGetConnectionImagesBatch).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        tripId: 5,
+        days: [],
+        unscheduledAttractions: [],
+      });
+      // trips, trip_days and trip_attractions only: the day-scoped queries are skipped.
+      expect(mockPoolExecute).toHaveBeenCalledTimes(3);
+      expect(mockGetConnectionImagesBatch).toHaveBeenCalledWith([]);
+      expect(mockGetDayImagesBatch).toHaveBeenCalledWith([]);
     });
+
+    it.each([
+      {
+        name: 'no days at all',
+        days: [] as Record<string, unknown>[],
+      },
+      {
+        name: 'one day without attractions',
+        days: [{ id: 10, trip_id: 5, day: 1, date: '2026-07-01', notes: null }],
+      },
+    ])(
+      'returns attractions without a day as unscheduled, in order, with $name',
+      async ({ days }) => {
+        const trip = {
+          id: 5,
+          title: 'Trip',
+          destination: null,
+          start_date: '2026-07-01',
+          end_date: '2026-07-01',
+          description: null,
+          created_at: '2026-07-01T00:00:00.000Z',
+        };
+        const attractions = [
+          {
+            id: 300,
+            trip_id: 5,
+            trip_day_id: null,
+            name: 'Floating A',
+            google_map_url: null,
+            notes: null,
+            nearby_attractions: null,
+            start_time: null,
+            end_time: null,
+            sort_order: 0,
+          },
+          {
+            id: 301,
+            trip_id: 5,
+            trip_day_id: null,
+            name: 'Floating B',
+            google_map_url: null,
+            notes: null,
+            nearby_attractions: null,
+            start_time: null,
+            end_time: null,
+            sort_order: 1,
+          },
+        ];
+        mockFindContentQueries({ trip, days, attractions });
+        mockGetAttractionImagesBatch.mockResolvedValueOnce(
+          new Map([[300, [{ id: 1, filename: 'f.jpg', title: 'Img F' }]]]),
+        );
+
+        const result = await findContent(5);
+
+        expect(result?.days.every(day => day.attractions.length === 0)).toBe(
+          true,
+        );
+        expect(
+          result?.unscheduledAttractions.map(a => [a.id, a.name, a.sortOrder]),
+        ).toEqual([
+          [300, 'Floating A', 0],
+          [301, 'Floating B', 1],
+        ]);
+        expect(result?.unscheduledAttractions[0].images).toEqual([
+          { id: 1, filename: 'f.jpg', title: 'Img F' },
+        ]);
+        expect(mockPoolExecute).toHaveBeenCalledWith(
+          expect.stringContaining('WHERE trip_id = ?'),
+          [5],
+        );
+      },
+    );
 
     it('aggregates days with attractions, websites, connections, locations, and images grouped by day', async () => {
       const trip = {
@@ -252,6 +330,7 @@ describe('tripContent', () => {
             images: [],
           },
         ],
+        unscheduledAttractions: [],
       });
       expect(mockGetAttractionImagesBatch).toHaveBeenCalledWith([100, 101]);
       expect(mockGetConnectionImagesBatch).toHaveBeenCalledWith([500]);

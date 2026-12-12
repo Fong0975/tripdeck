@@ -129,6 +129,7 @@ describe('reconcileTripDays', () => {
       expect(result).toEqual(cleanupFilenames);
       expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
         conn,
+        10,
         plan.dayIdsToRemove,
       );
       const calls = db.conn.execute.mock.calls as [string, unknown[]][];
