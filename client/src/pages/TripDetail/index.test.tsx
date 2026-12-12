@@ -193,8 +193,11 @@ function makeDnd(
   return {
     sensors: [],
     activeAttractionId: null,
+    boardContent: null,
     handleDragStart: vi.fn(),
+    handleDragOver: vi.fn(),
     handleDragEnd: vi.fn(),
+    handleDragCancel: vi.fn(),
     getActiveAttraction: vi.fn(() => undefined),
     showMoveConfirm: false,
     confirmMove: vi.fn(),

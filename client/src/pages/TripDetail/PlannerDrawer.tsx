@@ -12,6 +12,11 @@ interface Props {
    * planner layout, with no sliding.
    */
   columnFromLg?: boolean;
+  /**
+   * Opens and closes without sliding. Needed during a drag, where drop areas
+   * are measured as soon as the drawer opens.
+   */
+  instant?: boolean;
   /** Extra classes for the panel: its padding, scrolling and column styling. */
   panelClassName?: string;
   children: ReactNode;
@@ -28,14 +33,15 @@ export default function PlannerDrawer({
   open,
   inert,
   columnFromLg = false,
+  instant = false,
   panelClassName = '',
   children,
 }: Props) {
   return (
     <div
-      className={`pointer-events-none absolute top-0 bottom-(--planner-bar-h) left-(--planner-bar-w) flex w-[calc(100%-var(--planner-bar-w))] transition-transform duration-200 ${
-        columnFromLg ? 'lg:contents' : ''
-      } ${open ? 'z-50 translate-x-0' : 'z-40 -translate-x-full'}`}
+      className={`pointer-events-none absolute top-0 bottom-(--planner-bar-h) left-(--planner-bar-w) flex w-[calc(100%-var(--planner-bar-w))] ${
+        instant ? '' : 'transition-transform duration-200'
+      } ${columnFromLg ? 'lg:contents' : ''} ${open ? 'z-50 translate-x-0' : 'z-40 -translate-x-full'}`}
     >
       <aside
         id={id}

@@ -1,5 +1,5 @@
 import type { DragOverEvent, UniqueIdentifier } from '@dnd-kit/core';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   dayListDroppableId,
@@ -47,8 +47,9 @@ export function dropTargetOf(
 
 /**
  * Tracks which drop target the dragged card is over, so it can be framed.
- * A card is never framed over the list it already belongs to, since moving
- * within a list is only a reorder.
+ * A card is never framed over the list it was picked up from, since moving
+ * within that list is only a reorder. The card may join the other list while
+ * still being dragged, so its origin is remembered from the first event.
  *
  * @param lists - Ids of the cards in the unscheduled list and the shown day.
  * @returns The framed target, a `onDragOver` handler, and a `clear` to call
@@ -57,6 +58,8 @@ export function dropTargetOf(
 export function useDropHighlight(lists: DropLists) {
   const [highlight, setHighlight] = useState<DropHighlight>(null);
   const { unscheduledIds, dayIndex, dayIds } = lists;
+  /** `unscheduled` or the index of the day the dragged card started in. */
+  const origin = useRef<'unscheduled' | number | null>(null);
 
   const onDragOver = useCallback(
     ({ active, over }: DragOverEvent) => {
@@ -66,15 +69,21 @@ export function useDropHighlight(lists: DropLists) {
         dayIds,
       });
       const activeId = active.id as number;
+      if (unscheduledIds.includes(activeId)) {
+        origin.current ??= 'unscheduled';
+      } else if (dayIds.includes(activeId)) {
+        origin.current ??= dayIndex;
+      }
       const ownList =
-        target === 'unscheduled'
-          ? unscheduledIds.includes(activeId)
-          : dayIds.includes(activeId);
+        origin.current === (target === 'unscheduled' ? target : dayIndex);
       setHighlight(target && !ownList ? target : null);
     },
     [unscheduledIds, dayIndex, dayIds],
   );
-  const clear = useCallback(() => setHighlight(null), []);
+  const clear = useCallback(() => {
+    origin.current = null;
+    setHighlight(null);
+  }, []);
 
   return { highlight, onDragOver, clear };
 }

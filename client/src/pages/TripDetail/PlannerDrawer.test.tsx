@@ -31,6 +31,16 @@ function getFrame(): HTMLElement {
 }
 
 describe('PlannerDrawer', () => {
+  it.each([
+    { instant: false, slides: true },
+    { instant: true, slides: false },
+  ])('slides=$slides when instant=$instant', ({ instant, slides }) => {
+    renderDrawer({ instant });
+
+    const frame = expect(getFrame());
+    (slides ? frame : frame.not).toHaveClass('transition-transform');
+  });
+
   it('renders the content inside the panel', () => {
     renderDrawer();
 
