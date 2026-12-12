@@ -32,7 +32,6 @@ const renderTripList = makeMounter(TripList, () => ({
   onAdd: vi.fn(),
   onDelete: vi.fn(),
   onEdit: vi.fn(),
-  onOpenTemplate: vi.fn(),
 }));
 
 describe('TripList', () => {
@@ -109,23 +108,14 @@ describe('TripList', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onOpenTemplate when the "行李清單模板" button is clicked', async () => {
-    const user = userEvent.setup();
-    const onOpenTemplate = vi.fn();
-    renderTripList({ onOpenTemplate });
+  it.each(['行李清單模板', '匯入 / 匯出'])(
+    'leaves "%s" to the settings menu',
+    name => {
+      renderTripList();
 
-    await user.click(screen.getByRole('button', { name: '行李清單模板' }));
-
-    expect(onOpenTemplate).toHaveBeenCalledTimes(1);
-  });
-
-  it('no longer renders an import/export button', () => {
-    renderTripList();
-
-    expect(
-      screen.queryByRole('button', { name: '匯入 / 匯出' }),
-    ).not.toBeInTheDocument();
-  });
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    },
+  );
 
   it('calls onDelete with the trip id when a trip card requests deletion', async () => {
     const user = userEvent.setup();

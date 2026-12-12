@@ -7,6 +7,7 @@ import type AdmZip from 'adm-zip';
 
 import { createLogger } from '../../logger';
 import {
+  type BackupCategory,
   BACKUP_FORMAT_VERSION,
   type BackupManifest,
   type TripBackupData,
@@ -14,6 +15,7 @@ import {
 
 import { collectTripImages, tripDataPath, tripImagePath } from './backupLayout';
 import {
+  assertBackupCategories,
   assertChecklistTemplate,
   assertTripBackupData,
   isJsonObject,
@@ -41,6 +43,11 @@ export interface ParsedBackup {
    * `manifest.includesTemplate` is true (i.e. this is a system-wide backup).
    */
   template: ChecklistTemplate | null;
+  /**
+   * The categories of the zip's `categories.json`. Null unless
+   * `manifest.includesCategories` is true.
+   */
+  categories: BackupCategory[] | null;
 }
 
 /**
@@ -109,6 +116,35 @@ function readTrips(zip: AdmZip, manifest: BackupManifest): ParsedBackupTrip[] {
 }
 
 /**
+ * Reads a root JSON entry the manifest may announce.
+ *
+ * @param zip - The opened backup.
+ * @param included - Whether the manifest says the entry is there.
+ * @param entryPath - The entry's path inside the zip.
+ * @returns The parsed JSON, or null when the backup does not include it.
+ * @throws {BackupValidationError} When the entry is claimed but missing.
+ */
+function readAnnouncedEntry(
+  zip: AdmZip,
+  included: boolean | undefined,
+  entryPath: string,
+): unknown {
+  if (!included) {
+    return null;
+  }
+  const json = readJsonEntry(zip, entryPath);
+  if (json === undefined) {
+    logger.warn('Rejected backup upload: entry missing or unreadable', {
+      entryPath,
+    });
+    throw new BackupValidationError(
+      `Invalid backup file: ${entryPath} missing or unreadable`,
+    );
+  }
+  return json;
+}
+
+/**
  * Reads and validates the root `template.json` when the manifest says the
  * backup includes one.
  *
@@ -120,18 +156,40 @@ function readTemplate(
   zip: AdmZip,
   manifest: BackupManifest,
 ): ChecklistTemplate | null {
-  if (!manifest.includesTemplate) {
+  const json = readAnnouncedEntry(
+    zip,
+    manifest.includesTemplate,
+    'template.json',
+  );
+  if (json === null) {
     return null;
   }
-  const templateJson = readJsonEntry(zip, 'template.json');
-  if (templateJson === undefined) {
-    logger.warn('Rejected backup upload: template.json missing or unreadable');
-    throw new BackupValidationError(
-      'Invalid backup file: template.json missing or unreadable',
-    );
+  assertChecklistTemplate(json, 'template.json');
+  return json;
+}
+
+/**
+ * Reads and validates the root `categories.json` when the manifest says the
+ * backup includes one.
+ *
+ * @returns The categories, or null when the backup does not include them.
+ * @throws {BackupValidationError} When the list is claimed but missing or
+ *   malformed.
+ */
+function readCategories(
+  zip: AdmZip,
+  manifest: BackupManifest,
+): BackupCategory[] | null {
+  const json = readAnnouncedEntry(
+    zip,
+    manifest.includesCategories,
+    'categories.json',
+  );
+  if (json === null) {
+    return null;
   }
-  assertChecklistTemplate(templateJson, 'template.json');
-  return templateJson;
+  assertBackupCategories(json, 'categories.json');
+  return json.categories;
 }
 
 /**
@@ -196,6 +254,8 @@ function attachTripImages(zip: AdmZip, parsedTrips: ParsedBackupTrip[]): void {
  *     must also be readable and well-formed — same "fail fast" treatment
  *     as a trip's data.json, since a system-wide backup that claims to
  *     include a template but doesn't is just as corrupt.
+ *     The same applies to `categories.json` and
+ *     `manifest.includesCategories`.
  *  5. Every image referenced anywhere in every trip's data must exist as a
  *     zip entry. Missing images are collected across *all* trips first and
  *     reported together in a single error, so an incomplete backup is
@@ -210,6 +270,7 @@ export function parseBackupZip(buffer: Buffer): ParsedBackup {
   const manifest = readManifest(zip);
   const trips = readTrips(zip, manifest);
   const template = readTemplate(zip, manifest);
+  const categories = readCategories(zip, manifest);
   attachTripImages(zip, trips);
-  return { manifest, trips, template };
+  return { manifest, trips, template, categories };
 }

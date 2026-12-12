@@ -8,6 +8,7 @@ import { toAttractionPayload } from './attractionPayload';
 const filled = makeAttraction({
   id: 5,
   name: 'Spot',
+  categoryId: 3,
   googleMapUrl: 'https://maps.example/spot',
   notes: 'Notes',
   nearbyAttractions: 'Nearby',
@@ -49,6 +50,7 @@ describe('toAttractionPayload', () => {
   ])('$description', ({ attraction, empty }) => {
     expect(toAttractionPayload(attraction, empty)).toEqual({
       name: 'Spot',
+      categoryId: empty,
       googleMapUrl: empty,
       notes: empty,
       nearbyAttractions: empty,
@@ -63,6 +65,7 @@ describe('toAttractionPayload', () => {
     ({ empty }) => {
       expect(toAttractionPayload(filled, empty)).toStrictEqual({
         name: 'Spot',
+        categoryId: 3,
         googleMapUrl: 'https://maps.example/spot',
         notes: 'Notes',
         nearbyAttractions: 'Nearby',

@@ -96,6 +96,7 @@ export function makeAttraction(
   return {
     id: 1,
     name: 'Attraction',
+    categoryId: null,
     googleMapUrl: null,
     notes: null,
     nearbyAttractions: null,

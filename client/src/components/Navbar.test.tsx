@@ -13,9 +13,14 @@ vi.mock('@/hooks/useTheme', () => ({
 }));
 
 function renderNavbar(onImportExport?: () => void) {
+  const settings = onImportExport && {
+    onManageCategories: vi.fn(),
+    onOpenTemplate: vi.fn(),
+    onImportExport,
+  };
   return render(
     <MemoryRouter>
-      <Navbar onImportExport={onImportExport} />
+      <Navbar settings={settings} />
     </MemoryRouter>,
   );
 }
@@ -73,7 +78,7 @@ describe('Navbar', () => {
     expect(toggle).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the settings menu when no onImportExport is given', async () => {
+  it('hides the settings menu when no settings actions are given', async () => {
     renderNavbar();
     await screen.findByText('Tripdeck');
 

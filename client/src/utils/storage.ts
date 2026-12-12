@@ -12,6 +12,7 @@
  * - Maps, weather, page-title, and `@/api/client` helpers, which are wrapped by
  *   their own modules under `@/utils` or are not resource API calls.
  */
+export * from '@/api/attractionCategories';
 export * from '@/api/attractions';
 export * from '@/api/backup';
 export * from '@/api/checklistLocations';

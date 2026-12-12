@@ -1,8 +1,6 @@
-import type { LocationLabelsResponse } from '@tripdeck/shared';
-import { useCallback, useEffect, useState } from 'react';
-
 import { ApiError } from '@/api/client';
 import { showToast } from '@/components/ui/toast';
+import { useLoadedData } from '@/hooks/useLoadedData';
 import {
   addLocationLabel,
   deleteLocationLabel,
@@ -11,7 +9,7 @@ import {
   updateLocationLabel,
 } from '@/utils/storage';
 
-import { reorderById } from '../shared/editStateUpdaters';
+import { moveByStep } from '../shared/editStateUpdaters';
 
 /**
  * Loads the location labels with the deleted names that trips still use, and
@@ -25,22 +23,7 @@ import { reorderById } from '../shared/editStateUpdaters';
  *   stored order if saving fails.
  */
 export function useLocationLabels() {
-  const [data, setData] = useState<LocationLabelsResponse | null>(null);
-  const [loadError, setLoadError] = useState(false);
-
-  const reload = useCallback(async () => {
-    try {
-      setData(await getLocationLabels());
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load on mount
-    void reload();
-  }, [reload]);
+  const { data, setData, loadError, reload } = useLoadedData(getLocationLabels);
 
   const addLabel = async (
     name: string,
@@ -83,15 +66,10 @@ export function useLocationLabels() {
   };
 
   const moveLabel = async (labelId: number, direction: -1 | 1) => {
-    if (!data) {
+    const labels = data && moveByStep(data.labels, labelId, direction);
+    if (!labels) {
       return;
     }
-    const index = data.labels.findIndex(label => label.id === labelId);
-    const neighbour = data.labels[index + direction];
-    if (index < 0 || !neighbour) {
-      return;
-    }
-    const labels = reorderById(data.labels, labelId, neighbour.id);
     setData({ ...data, labels });
     try {
       await reorderLocationLabels(labels.map(label => label.id));

@@ -44,6 +44,7 @@ describe('attractionDuplicate', () => {
       longitude: 121.5654,
       geo_source: 'geocode',
       geo_key: 'a'.repeat(64),
+      category_id: 3,
     };
 
     it('throws when the source attraction does not exist', async () => {
@@ -100,9 +101,11 @@ describe('attractionDuplicate', () => {
           121.5654,
           'geocode',
           'a'.repeat(64),
+          3,
         ],
       );
       expect(result).toMatchObject({
+        categoryId: 3,
         latitude: 25.033,
         longitude: 121.5654,
         geoSource: 'geocode',

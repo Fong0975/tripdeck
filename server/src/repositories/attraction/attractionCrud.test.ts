@@ -101,7 +101,7 @@ describe('attractionCrud', () => {
         expect(mockConnExecute).toHaveBeenCalledWith(lockSql, lockParams);
         expect(mockConnExecute).toHaveBeenCalledWith(
           expect.stringContaining('(trip_id, trip_day_id, name,'),
-          [4, dayId, 'Park', null, null, null, null, null, 6],
+          [4, dayId, 'Park', null, null, null, null, null, 6, null],
         );
         expect(result).toMatchObject({ id: 9, name: 'Park', sortOrder: 6 });
       },
@@ -122,7 +122,7 @@ describe('attractionCrud', () => {
 
       expect(mockConnExecute).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO trip_attractions'),
-        [1, 10, 'Museum', null, null, null, null, null, 3],
+        [1, 10, 'Museum', null, null, null, null, null, 3, null],
       );
       expect(mockConnCommit).toHaveBeenCalled();
       expect(result).toEqual({
@@ -130,6 +130,7 @@ describe('attractionCrud', () => {
         name: 'Museum',
         googleMapUrl: null,
         notes: null,
+        categoryId: null,
         nearbyAttractions: null,
         startTime: null,
         endTime: null,
@@ -197,6 +198,7 @@ describe('attractionCrud', () => {
       start_time: '09:00',
       end_time: '10:00',
       sort_order: 2,
+      category_id: 3,
     };
 
     function mockSelectSequence(
@@ -250,6 +252,7 @@ describe('attractionCrud', () => {
           currentRow.nearby_attractions,
           currentRow.start_time,
           currentRow.end_time,
+          currentRow.category_id,
           currentRow.id,
         ]);
         expect(mockConnExecute).not.toHaveBeenCalledWith(
@@ -264,6 +267,8 @@ describe('attractionCrud', () => {
         { field: 'googleMapUrl', paramIndex: 1, newValue: 'https://new.com' },
         { field: 'notes', paramIndex: 2, newValue: 'new notes' },
         { field: 'startTime', paramIndex: 4, newValue: '11:00' },
+        { field: 'categoryId', paramIndex: 6, newValue: 8 },
+        { field: 'categoryId', paramIndex: 6, newValue: null },
       ])(
         'uses the new value for $field when it is provided in data',
         async ({ field, paramIndex, newValue }) => {
@@ -340,6 +345,7 @@ describe('attractionCrud', () => {
         name: 'New Name',
         googleMapUrl: 'https://new.com',
         notes: updatedRow.notes,
+        categoryId: updatedRow.category_id,
         nearbyAttractions: updatedRow.nearby_attractions,
         startTime: updatedRow.start_time,
         endTime: updatedRow.end_time,

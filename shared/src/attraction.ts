@@ -11,6 +11,8 @@ export interface ReferenceWebsite {
 export interface Attraction {
   id: number;
   name: string;
+  /** Null while the attraction has no category. */
+  categoryId: number | null;
   googleMapUrl: string | null;
   notes: string | null;
   nearbyAttractions: string | null;
@@ -34,6 +36,7 @@ export interface Attraction {
  */
 export interface CreateAttractionBody {
   name: string;
+  categoryId?: number | null;
   googleMapUrl?: string;
   notes?: string;
   nearbyAttractions?: string;
@@ -48,6 +51,7 @@ export interface CreateAttractionBody {
  */
 export interface UpdateAttractionBody {
   name?: string;
+  categoryId?: number | null;
   googleMapUrl?: string | null;
   notes?: string | null;
   nearbyAttractions?: string | null;

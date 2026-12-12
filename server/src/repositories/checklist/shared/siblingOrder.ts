@@ -5,8 +5,9 @@ import { placeholders } from '../../../utils/sql';
 import { withTransaction } from '../../../utils/withTransaction';
 import { isPermutationOf } from '../../shared/orderedIds';
 
-/** Checklist tables whose rows carry a `sort_order` among their siblings. */
-export type OrderedChecklistTable =
+/** Tables whose rows carry a `sort_order` among their siblings. */
+export type OrderedTable =
+  | 'attraction_categories'
   | 'checklist_location_labels'
   | 'checklist_template_categories'
   | 'checklist_template_items'
@@ -15,10 +16,12 @@ export type OrderedChecklistTable =
 
 /**
  * Column grouping the siblings of each table, or null when all rows of the
- * table are siblings (the global template category and location label lists). Only these
+ * table are siblings (the global template category, location label and
+ * attraction category lists). Only these
  * fixed values are ever interpolated into SQL.
  */
-const SIBLING_COLUMN: Record<OrderedChecklistTable, string | null> = {
+const SIBLING_COLUMN: Record<OrderedTable, string | null> = {
+  attraction_categories: null,
   checklist_location_labels: null,
   checklist_template_categories: null,
   checklist_template_items: 'checklist_template_category_id',
@@ -37,13 +40,13 @@ interface IdRow extends RowDataPacket {
  * Returns the ids of a sibling group in display order, locking the rows.
  *
  * @param conn - Connection with an open transaction.
- * @param table - Ordered checklist table.
+ * @param table - Ordered table.
  * @param parentId - Value of the table's sibling column; ignored for tables
  *   without one.
  */
 async function lockSiblingOrder(
   conn: PoolConnection,
-  table: OrderedChecklistTable,
+  table: OrderedTable,
   parentId: number | null,
 ): Promise<number[]> {
   const column = SIBLING_COLUMN[table];
@@ -59,12 +62,12 @@ async function lockSiblingOrder(
  * Writes sort_order 0..n-1 for the given ids in a single `UPDATE ... CASE`.
  *
  * @param conn - Connection with an open transaction.
- * @param table - Ordered checklist table.
+ * @param table - Ordered table.
  * @param orderedIds - Row ids in their final order.
  */
 async function writeSortOrder(
   conn: PoolConnection,
-  table: OrderedChecklistTable,
+  table: OrderedTable,
   orderedIds: readonly number[],
 ): Promise<void> {
   if (orderedIds.length === 0) {
@@ -84,14 +87,14 @@ async function writeSortOrder(
  * from the middle of the group.
  *
  * @param conn - Connection with an open transaction.
- * @param table - Ordered checklist table.
+ * @param table - Ordered table.
  * @param parentId - Value of the table's sibling column; ignored for tables
  *   without one.
  * @returns One past the group's highest sort_order, or 0 for an empty group.
  */
 export async function nextSiblingOrder(
   conn: PoolConnection,
-  table: OrderedChecklistTable,
+  table: OrderedTable,
   parentId: number | null,
 ): Promise<number> {
   const column = SIBLING_COLUMN[table];
@@ -111,7 +114,7 @@ export async function nextSiblingOrder(
  * `invalid_order` is returned, so a stale or partial list can never leave
  * siblings with outdated orders.
  *
- * @param table - Ordered checklist table.
+ * @param table - Ordered table.
  * @param parentId - Value of the table's sibling column (trip id or category
  *   id); pass null for the template category list.
  * @param orderedIds - Every sibling id, in the desired order.
@@ -119,7 +122,7 @@ export async function nextSiblingOrder(
  *   permutation of the group's ids.
  */
 export function reorderSiblings(
-  table: OrderedChecklistTable,
+  table: OrderedTable,
   parentId: number | null,
   orderedIds: readonly unknown[],
 ): Promise<ReorderResult> {

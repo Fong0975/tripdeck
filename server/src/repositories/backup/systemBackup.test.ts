@@ -40,6 +40,7 @@ describe('buildSystemBackupZip', () => {
 
       expect(buildBackupZip).toHaveBeenCalledWith(expectedIds, {
         includeTemplate: true,
+        includeCategories: true,
       });
       expect(result).toEqual(Buffer.from('zip-bytes'));
     },

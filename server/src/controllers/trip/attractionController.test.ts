@@ -11,12 +11,19 @@ vi.mock('../../repositories/attraction', () => ({
   updateOrder: vi.fn(),
   verifyBelongsToTrip: vi.fn(),
 }));
+vi.mock(
+  '../../repositories/attractionCategory/attractionCategoryRepository',
+  () => ({
+    getCategory: vi.fn(),
+  }),
+);
 vi.mock('../../repositories/trip', () => ({
   findDayByIdAndTripId: vi.fn(),
   tripExists: vi.fn(),
 }));
 
 import * as attractionRepo from '../../repositories/attraction';
+import * as categoryRepo from '../../repositories/attractionCategory/attractionCategoryRepository';
 import * as tripRepo from '../../repositories/trip';
 import {
   createMockReqRes,
@@ -35,6 +42,7 @@ import {
   reorderUnscheduledAttractions,
   updateAttraction,
 } from './attractionController';
+import { INVALID_CATEGORY_ERROR } from './attractionValidation';
 
 const sampleDay = { id: 10, day: 1, date: '2024-05-10' };
 
@@ -43,6 +51,7 @@ const sampleAttraction: Attraction = {
   name: 'Fushimi Inari',
   googleMapUrl: null,
   notes: null,
+  categoryId: null,
   nearbyAttractions: null,
   startTime: null,
   endTime: null,
@@ -720,4 +729,41 @@ describe('unexpected errors', () => {
   ];
 
   itRejects(cases);
+});
+
+describe('unknown categoryId', () => {
+  it.each([
+    {
+      name: 'addAttraction',
+      handler: addAttraction,
+      params: { tripId: '1', dayId: '10' },
+    },
+    {
+      name: 'addUnscheduledAttraction',
+      handler: addUnscheduledAttraction,
+      params: { tripId: '1' },
+    },
+    {
+      name: 'updateAttraction',
+      handler: updateAttraction,
+      params: { tripId: '1', attractionId: '100' },
+    },
+  ])('$name returns 400 without writing', async ({ handler, params }) => {
+    vi.mocked(categoryRepo.getCategory).mockResolvedValue(null);
+    vi.mocked(tripRepo.findDayByIdAndTripId).mockResolvedValue(sampleDay);
+    vi.mocked(tripRepo.tripExists).mockResolvedValue(true);
+    vi.mocked(attractionRepo.verifyBelongsToTrip).mockResolvedValue(true);
+    vi.mocked(attractionRepo.create).mockClear();
+    vi.mocked(attractionRepo.update).mockClear();
+    const { req, res } = createMockReqRes({
+      params,
+      body: { name: 'Fushimi Inari', categoryId: 99 },
+    });
+
+    await handler(req, res);
+
+    expectJsonStatus(res, 400, { error: INVALID_CATEGORY_ERROR });
+    expect(attractionRepo.create).not.toHaveBeenCalled();
+    expect(attractionRepo.update).not.toHaveBeenCalled();
+  });
 });

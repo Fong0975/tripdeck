@@ -1,5 +1,7 @@
 import type { TableDef } from './types';
 
+export const ATTRACTION_CATEGORY_TABLE = 'attraction_categories';
+
 // --- Table definitions (ordered by foreign key dependency) ---
 
 export const tripTables: TableDef[] = [
@@ -64,6 +66,17 @@ export const tripTables: TableDef[] = [
   },
 
   {
+    name: ATTRACTION_CATEGORY_TABLE,
+    columns: [
+      { name: 'id', type: 'INT', autoIncrement: true, primaryKey: true },
+      { name: 'name', type: 'VARCHAR(64)', notNull: true },
+      { name: 'emoji', type: 'VARCHAR(16)', notNull: true },
+      { name: 'sort_order', type: 'INT', notNull: true, default: 0 },
+    ],
+    uniqueKeys: [{ name: 'uq_attraction_categories_name', columns: ['name'] }],
+  },
+
+  {
     name: 'trip_attractions',
     columns: [
       { name: 'id', type: 'INT', autoIncrement: true, primaryKey: true },
@@ -80,6 +93,7 @@ export const tripTables: TableDef[] = [
       { name: 'longitude', type: 'DOUBLE' },
       { name: 'geo_source', type: 'VARCHAR(16)' },
       { name: 'geo_key', type: 'CHAR(64)' },
+      { name: 'category_id', type: 'INT' },
     ],
     indexes: [
       {
@@ -102,6 +116,12 @@ export const tripTables: TableDef[] = [
         name: 'fk_trip_attractions_day',
         column: 'trip_day_id',
         references: { table: 'trip_days', column: 'id' },
+        onDelete: 'SET NULL',
+      },
+      {
+        name: 'fk_trip_attractions_category',
+        column: 'category_id',
+        references: { table: ATTRACTION_CATEGORY_TABLE, column: 'id' },
         onDelete: 'SET NULL',
       },
     ],

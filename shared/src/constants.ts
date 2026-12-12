@@ -59,6 +59,10 @@ export const FIELD_LIMITS = {
   storageLocation: 255,
   /** Location label name. */
   locationLabel: 20,
+  /** Attraction category name. */
+  categoryName: 20,
+  /** Attraction category emoji; one grapheme can span many code points. */
+  categoryEmoji: 16,
   /** Attraction `startTime` / `endTime`. */
   time: 10,
   /** Connection `duration`. */

@@ -2,6 +2,7 @@ import type { ChecklistTemplate } from '@tripdeck/shared';
 
 import { createLogger } from '../../logger';
 import type {
+  BackupCategory,
   BackupManifestTripEntry,
   TripBackupData,
 } from '../../types/backup';
@@ -116,6 +117,7 @@ const attractionValidator = shape({
   startTime: nullableString,
   endTime: nullableString,
   sortOrder: integerField,
+  categoryId: optional(nullable(integerField)),
   referenceWebsites: arrayOf(shape({ url: stringField, title: stringField })),
   images: imagesField,
 });
@@ -170,6 +172,10 @@ const tripChecklistValidator = shape({
   ),
 });
 
+const categoriesField = arrayOf(
+  shape({ id: integerField, name: stringField, emoji: stringField }),
+);
+
 const tripBackupDataValidator = shape({
   trip: shape({
     id: integerField,
@@ -186,6 +192,7 @@ const tripBackupDataValidator = shape({
     unscheduledAttractions: optional(arrayOf(attractionValidator)),
   }),
   checklist: nullable(tripChecklistValidator),
+  categories: optional(categoriesField),
 });
 
 const checklistTemplateValidator = shape({
@@ -196,6 +203,8 @@ const checklistTemplateValidator = shape({
     }),
   ),
 });
+
+const backupCategoriesValidator = shape({ categories: categoriesField });
 
 const manifestTripsValidator = arrayOf(
   shape({
@@ -258,6 +267,20 @@ export function assertChecklistTemplate(
   entryPath: string,
 ): asserts value is ChecklistTemplate {
   assertShape(checklistTemplateValidator, value, entryPath);
+}
+
+/**
+ * Asserts that a parsed `categories.json` lists well-formed categories.
+ *
+ * @param value - The parsed JSON content of the entry.
+ * @param entryPath - The entry's path inside the zip, used in the error message.
+ * @throws BackupValidationError naming the first invalid field.
+ */
+export function assertBackupCategories(
+  value: unknown,
+  entryPath: string,
+): asserts value is { categories: BackupCategory[] } {
+  assertShape(backupCategoriesValidator, value, entryPath);
 }
 
 /**

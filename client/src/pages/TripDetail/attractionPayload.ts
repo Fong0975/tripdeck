@@ -6,6 +6,7 @@ import type { AttractionDraft, ReferenceWebsite } from '@/types';
  */
 export interface AttractionPayload<TEmpty extends null | undefined> {
   name: string;
+  categoryId: number | TEmpty;
   googleMapUrl: string | TEmpty;
   notes: string | TEmpty;
   nearbyAttractions: string | TEmpty;
@@ -45,6 +46,7 @@ export function toAttractionPayload(
 ): AttractionPayload<null | undefined> {
   return {
     name: attraction.name,
+    categoryId: attraction.categoryId ?? empty,
     googleMapUrl: attraction.googleMapUrl ?? empty,
     notes: attraction.notes ?? empty,
     nearbyAttractions: attraction.nearbyAttractions ?? empty,

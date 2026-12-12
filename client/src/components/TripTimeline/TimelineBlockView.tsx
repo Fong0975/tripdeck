@@ -1,3 +1,4 @@
+import CategoryEmoji from '@/components/AttractionCategories/CategoryEmoji';
 import { getTransportModeMeta } from '@/constants/transportModes';
 import { blockTimeLabel, travelText } from '@/utils/timeline/blockLabel';
 import {
@@ -55,7 +56,7 @@ export default function TimelineBlockView({ item, trackWidth }: Props) {
 
   const color = getBlockColor(block.colorIndex);
   const timeLabel = blockTimeLabel(block);
-  const { name, notes } = block.attraction;
+  const { name, notes, categoryId } = block.attraction;
   return (
     <>
       <div
@@ -72,7 +73,10 @@ export default function TimelineBlockView({ item, trackWidth }: Props) {
         title={[name, timeLabel, notes].filter(Boolean).join('\n')}
         className='absolute right-1 overflow-hidden rounded-md border-l-4 px-2 py-1'
       >
-        <p className='truncate text-sm font-medium text-foreground'>{name}</p>
+        <p className='truncate text-sm font-medium text-foreground'>
+          <CategoryEmoji categoryId={categoryId} />
+          {name}
+        </p>
         <p className='truncate text-xs text-muted-foreground'>{timeLabel}</p>
       </div>
     </>

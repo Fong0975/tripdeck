@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { SettingsMenuProps } from '@/components/SettingsMenu';
 import { makeTrip } from '@/test-utils/fixtures';
 import type { Trip } from '@/types';
 
@@ -14,10 +15,21 @@ vi.mock('./useHomeData', () => ({
 }));
 
 vi.mock('@/components/Navbar', () => ({
-  default: ({ onImportExport }: { onImportExport?: () => void }) => (
+  default: ({ settings }: { settings?: SettingsMenuProps }) => (
     <div>
       <span>navbar</span>
-      <button onClick={onImportExport}>trigger-import-export</button>
+      <button onClick={settings?.onManageCategories}>trigger-categories</button>
+      <button onClick={settings?.onOpenTemplate}>trigger-template</button>
+      <button onClick={settings?.onImportExport}>trigger-import-export</button>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/AttractionCategories/AttractionCategoriesModal', () => ({
+  default: ({ onClose }: { onClose: () => void }) => (
+    <div>
+      <span>categories-modal</span>
+      <button onClick={onClose}>trigger-categories-close</button>
     </div>
   ),
 }));
@@ -42,7 +54,6 @@ vi.mock('./TripList', () => ({
     onAdd,
     onDelete,
     onEdit,
-    onOpenTemplate,
   }: {
     trips: Trip[];
     loading: boolean;
@@ -51,7 +62,6 @@ vi.mock('./TripList', () => ({
     onAdd: () => void;
     onDelete: (id: number) => void;
     onEdit: (trip: Trip) => void;
-    onOpenTemplate: () => void;
   }) => (
     <div>
       <span>trip-list</span>
@@ -62,7 +72,6 @@ vi.mock('./TripList', () => ({
       <button onClick={onAdd}>trigger-add</button>
       <button onClick={() => onDelete(1)}>trigger-delete</button>
       <button onClick={() => onEdit(sampleTrip)}>trigger-edit</button>
-      <button onClick={onOpenTemplate}>trigger-template</button>
     </div>
   ),
 }));
@@ -149,6 +158,7 @@ describe('Home', () => {
     expect(screen.getByText('navbar')).toBeInTheDocument();
     expect(screen.getByText('trip-list')).toBeInTheDocument();
     expect(screen.queryByText('template-modal')).not.toBeInTheDocument();
+    expect(screen.queryByText('categories-modal')).not.toBeInTheDocument();
     expect(screen.queryByText('add-trip-modal')).not.toBeInTheDocument();
     expect(screen.queryByText('edit-trip-modal')).not.toBeInTheDocument();
     expect(screen.queryByText('import-export-modal')).not.toBeInTheDocument();
@@ -244,6 +254,21 @@ describe('Home', () => {
       screen.getByRole('button', { name: 'trigger-template-close' }),
     );
     expect(screen.queryByText('template-modal')).not.toBeInTheDocument();
+  });
+
+  it('shows the categories modal after triggering it and hides it after closing', async () => {
+    const user = userEvent.setup();
+    render(<Home />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'trigger-categories' }),
+    );
+    expect(screen.getByText('categories-modal')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'trigger-categories-close' }),
+    );
+    expect(screen.queryByText('categories-modal')).not.toBeInTheDocument();
   });
 
   it('shows the import/export modal after triggering it and hides it after closing', async () => {

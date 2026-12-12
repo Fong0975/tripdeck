@@ -47,8 +47,9 @@ export async function create(
 
       const [result] = await conn.execute<ResultSetHeader>(
         `INSERT INTO trip_attractions
-           (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order,
+            category_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           tripId,
           dayId,
@@ -59,6 +60,7 @@ export async function create(
           data.startTime ?? null,
           data.endTime ?? null,
           sortOrder,
+          data.categoryId ?? null,
         ],
       );
       const attractionId = result.insertId;
@@ -67,6 +69,7 @@ export async function create(
       return {
         id: attractionId,
         name: data.name,
+        categoryId: data.categoryId ?? null,
         googleMapUrl: data.googleMapUrl ?? null,
         notes: data.notes ?? null,
         nearbyAttractions: data.nearbyAttractions ?? null,
@@ -119,7 +122,7 @@ export async function update(
       await conn.execute(
         `UPDATE trip_attractions
          SET name = ?, google_map_url = ?, notes = ?, nearby_attractions = ?,
-             start_time = ?, end_time = ?
+             start_time = ?, end_time = ?, category_id = ?
          WHERE id = ?`,
         [
           nextName,
@@ -130,6 +133,7 @@ export async function update(
             : cur.nearby_attractions,
           'startTime' in data ? (data.startTime ?? null) : cur.start_time,
           'endTime' in data ? (data.endTime ?? null) : cur.end_time,
+          'categoryId' in data ? (data.categoryId ?? null) : cur.category_id,
           attractionId,
         ],
       );

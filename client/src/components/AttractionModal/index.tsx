@@ -2,6 +2,7 @@ import { FIELD_LIMITS } from '@tripdeck/shared';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
+import CategorySelect from '@/components/AttractionCategories/CategorySelect';
 import { INPUT_CLS } from '@/components/ui/formStyles';
 import { useEntityImages } from '@/hooks/useEntityImages';
 import { useSubmitting } from '@/hooks/useSubmitting';
@@ -36,6 +37,7 @@ interface Props {
 const empty: AttractionDraft = {
   id: 0,
   name: '',
+  categoryId: null,
   googleMapUrl: '',
   notes: '',
   nearbyAttractions: '',
@@ -134,6 +136,11 @@ export default function AttractionModal({
               />
             )}
           </FormField>
+
+          <CategorySelect
+            value={form.categoryId ?? null}
+            onChange={categoryId => set('categoryId', categoryId)}
+          />
 
           <div className='flex gap-3'>
             <FormField label='開始時間' className='flex-1'>

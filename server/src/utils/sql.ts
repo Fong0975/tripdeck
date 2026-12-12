@@ -8,3 +8,12 @@
 export function placeholders(count: number): string {
   return Array.from({ length: count }, () => '?').join(', ');
 }
+
+/**
+ * Returns whether a database error reports a violated unique key.
+ *
+ * @param err - Value thrown by mysql2.
+ */
+export function isDuplicateEntryError(err: unknown): boolean {
+  return (err as { code?: string } | null)?.code === 'ER_DUP_ENTRY';
+}

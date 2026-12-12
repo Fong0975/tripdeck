@@ -323,6 +323,7 @@ export async function getTripContent(
                          properties: {
                            id: { type: 'integer', example: 1 },
                            name: { type: 'string', example: '伏見稻荷大社' },
+                           categoryId: { type: 'integer', nullable: true, example: 1 },
                            googleMapUrl: { type: 'string', nullable: true, example: null },
                            notes: { type: 'string', nullable: true, example: '建議早上前往' },
                            nearbyAttractions: { type: 'string', nullable: true, example: '伏見夢百衆' },
@@ -362,6 +363,7 @@ export async function getTripContent(
                    properties: {
                      id: { type: 'integer', example: 7 },
                      name: { type: 'string', example: '嵐山竹林' },
+                     categoryId: { type: 'integer', nullable: true, example: 1 },
                      googleMapUrl: { type: 'string', nullable: true, example: null },
                      notes: { type: 'string', nullable: true, example: null },
                      sortOrder: { type: 'integer', example: 0 }

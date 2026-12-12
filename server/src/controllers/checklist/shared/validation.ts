@@ -33,7 +33,8 @@ function invalid(error: string): { ok: false; error: string } {
   return { ok: false, error };
 }
 
-function asRecord(body: unknown): Record<string, unknown> {
+/** Reads a request body as an object; a non-object yields an empty one. */
+export function asRecord(body: unknown): Record<string, unknown> {
   return typeof body === 'object' && body !== null
     ? (body as Record<string, unknown>)
     : {};

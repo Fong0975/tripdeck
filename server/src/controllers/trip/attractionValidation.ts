@@ -11,6 +11,8 @@ export const ORDERED_IDS_NOT_POSITIVE_ERROR =
   'orderedIds must contain only positive integers';
 export const ORDERED_IDS_MISMATCH_ERROR =
   'orderedIds must list every attraction of the day exactly once';
+export const INVALID_CATEGORY_ERROR =
+  'categoryId must be the id of an existing category or null';
 
 /**
  * Whether value is a safe integer greater than or equal to `min`.
@@ -38,7 +40,8 @@ function isReferenceWebsite(
 
 /**
  * Validates the free-form fields shared by attraction create and update
- * bodies: reference website shape and the VARCHAR column lengths.
+ * bodies: reference website shape, the category id's type and the VARCHAR
+ * column lengths. Whether the category exists is checked by the caller.
  *
  * Fields that are absent are not checked, so the same rules serve partial
  * updates; whether `name` is required is decided by the caller.
@@ -55,6 +58,9 @@ export function findAttractionBodyError(
     (!Array.isArray(websites) || !websites.every(isReferenceWebsite))
   ) {
     return INVALID_WEBSITES_ERROR;
+  }
+  if (!isMissing(body.categoryId) && !isIntegerAtLeast(body.categoryId, 1)) {
+    return INVALID_CATEGORY_ERROR;
   }
   const sites = (websites ?? []) as { title: string }[];
   const websiteTitles = sites.map((site, i): [string, unknown, number] => [

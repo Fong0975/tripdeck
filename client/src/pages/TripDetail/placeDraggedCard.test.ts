@@ -87,3 +87,56 @@ describe('placeDraggedCard', () => {
     expect(placeDraggedCard(content, activeId, overId)).toBe(content);
   });
 });
+
+describe('placeDraggedCard across category groups', () => {
+  const content: TripContent = {
+    ...makeContent([
+      makeDay({
+        id: 10,
+        attractions: [
+          makeAttraction({ id: 100, categoryId: 1 }),
+          makeAttraction({ id: 101, categoryId: 2 }),
+        ],
+      }),
+    ]),
+    unscheduledAttractions: [
+      makeAttraction({ id: 300, categoryId: 1 }),
+      makeAttraction({ id: 301, categoryId: 2 }),
+      makeAttraction({ id: 302, categoryId: 1 }),
+    ],
+  };
+
+  it.each([
+    {
+      name: 'ignores another unscheduled group',
+      activeId: 300,
+      overId: 301,
+      expected: [
+        [100, 101],
+        [300, 301, 302],
+      ],
+    },
+    {
+      name: 'reorders within an unscheduled group',
+      activeId: 302,
+      overId: 300,
+      expected: [
+        [100, 101],
+        [302, 300, 301],
+      ],
+    },
+    {
+      name: 'reorders a day regardless of category',
+      activeId: 101,
+      overId: 100,
+      expected: [
+        [101, 100],
+        [300, 301, 302],
+      ],
+    },
+  ])('$name', ({ activeId, overId, expected }) => {
+    const result = placeDraggedCard(content, activeId, overId);
+
+    expect(cardIds(result)).toEqual(expected);
+  });
+});

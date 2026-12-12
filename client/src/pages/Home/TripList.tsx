@@ -1,4 +1,4 @@
-import { Briefcase, PlaneTakeoff, Plus } from 'lucide-react';
+import { PlaneTakeoff, Plus } from 'lucide-react';
 
 import TripCard from '@/components/TripCard';
 import Button from '@/components/ui/Button';
@@ -15,7 +15,6 @@ interface Props {
   onAdd: () => void;
   onDelete: (id: number) => void;
   onEdit: (trip: Trip) => void;
-  onOpenTemplate: () => void;
 }
 
 export default function TripList({
@@ -26,17 +25,12 @@ export default function TripList({
   onAdd,
   onDelete,
   onEdit,
-  onOpenTemplate,
 }: Props) {
   return (
     <main className='mx-auto max-w-7xl px-4 pt-6 pb-20 sm:pt-8'>
       <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
         <h1 className='text-2xl font-semibold text-foreground'>我的旅程</h1>
         <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
-          <Button variant='secondary' onClick={onOpenTemplate}>
-            <Briefcase size={18} />
-            行李清單模板
-          </Button>
           <Button onClick={onAdd}>
             <Plus size={18} />
             新增旅程

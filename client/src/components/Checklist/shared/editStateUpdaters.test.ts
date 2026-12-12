@@ -9,6 +9,7 @@ import type { ChecklistCategory } from '@/types';
 
 import {
   appendSpec,
+  moveByStep,
   moveItemToCategory,
   newEditItem,
   newEditSpec,
@@ -468,5 +469,21 @@ describe('moveItemToCategory', () => {
     const categories = tree();
 
     expect(moveItemToCategory(categories, itemId, from, to)).toBe(categories);
+  });
+});
+
+describe('moveByStep', () => {
+  const list = [{ id: 1 }, { id: 2 }, { id: 3 }];
+
+  it.each([
+    { id: 1, direction: 1 as const, expected: [2, 1, 3] },
+    { id: 3, direction: -1 as const, expected: [1, 3, 2] },
+    { id: 1, direction: -1 as const, expected: null },
+    { id: 3, direction: 1 as const, expected: null },
+    { id: 9, direction: 1 as const, expected: null },
+  ])('moves $id by $direction to $expected', ({ id, direction, expected }) => {
+    const moved = moveByStep(list, id, direction);
+
+    expect(moved?.map(entry => entry.id) ?? null).toEqual(expected);
   });
 });

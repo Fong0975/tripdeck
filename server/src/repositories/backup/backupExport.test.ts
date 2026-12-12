@@ -14,6 +14,7 @@ const mockFindById = vi.fn();
 const mockFindContent = vi.fn();
 const mockFindChecklist = vi.fn();
 const mockFindTemplate = vi.fn();
+const mockListCategories = vi.fn().mockResolvedValue([]);
 
 vi.mock('../trip', () => ({
   findById: (...args: unknown[]) => mockFindById(...args),
@@ -26,6 +27,10 @@ vi.mock('../checklist/template', () => ({
 
 vi.mock('../checklist/trip', () => ({
   findChecklist: (...args: unknown[]) => mockFindChecklist(...args),
+}));
+
+vi.mock('../attractionCategory/attractionCategoryRepository', () => ({
+  listCategories: (...args: unknown[]) => mockListCategories(...args),
 }));
 
 vi.mock('../../storage/imageFiles', () => ({ UPLOADS_DIR: '/uploads' }));
@@ -62,6 +67,7 @@ const sampleContent: TripContent = {
           name: 'Attraction',
           googleMapUrl: null,
           notes: null,
+          categoryId: null,
           nearbyAttractions: null,
           startTime: null,
           endTime: null,
@@ -133,6 +139,7 @@ describe('buildTripBackupData', () => {
       },
       content: sampleContent,
       checklist: sampleChecklist,
+      categories: [],
     });
   });
 
@@ -194,6 +201,26 @@ describe('buildBackupZip', () => {
       expect(entry).not.toBeNull();
       expect(entry?.getData().toString()).toBe('fake-image-bytes');
     }
+  });
+
+  it.each([
+    { name: 'omits categories.json by default', include: false },
+    { name: 'adds every category when asked', include: true },
+  ])('$name', async ({ include }) => {
+    const category = { id: 1, name: '餐廳', emoji: '🍜' };
+    mockListCategories.mockResolvedValueOnce([]);
+    mockListCategories.mockResolvedValueOnce([{ ...category, sortOrder: 0 }]);
+
+    const zip = new AdmZip(
+      await buildBackupZip([1], { includeCategories: include }),
+    );
+
+    const manifest = JSON.parse(zip.readAsText('manifest.json'));
+    expect(manifest.includesCategories).toBe(include ? true : undefined);
+    expect(
+      include ? JSON.parse(zip.readAsText('categories.json')) : null,
+    ).toEqual(include ? { categories: [category] } : null);
+    mockListCategories.mockReset().mockResolvedValue([]);
   });
 
   it('de-duplicates repeated trip IDs', async () => {

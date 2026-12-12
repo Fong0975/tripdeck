@@ -20,6 +20,11 @@ export interface BackupManifest {
    * system-wide backup, never by a manual per-trip export).
    */
   includesTemplate?: boolean;
+  /**
+   * True when the zip's root also contains a `categories.json` with every
+   * attraction category (only set by the automatic system-wide backup).
+   */
+  includesCategories?: boolean;
 }
 
 export interface BackupManifestTripEntry {
@@ -36,6 +41,14 @@ export interface BackupManifestTripEntry {
 export type TripBackupContent = Omit<TripContent, 'unscheduledAttractions'> & {
   unscheduledAttractions?: Attraction[];
 };
+
+/** An attraction category as stored in a backup. */
+export interface BackupCategory {
+  /** The id `Attraction.categoryId` refers to inside the same backup. */
+  id: number;
+  name: string;
+  emoji: string;
+}
 
 /**
  * Everything needed to recreate one trip as a new trip on import.
@@ -62,4 +75,9 @@ export interface TripBackupData {
   content: TripBackupContent;
   /** Null when the trip has no checklist (no occasions) yet. */
   checklist: TripChecklist | null;
+  /**
+   * The categories the trip's attractions use. Backups made before
+   * categories existed have none.
+   */
+  categories?: BackupCategory[];
 }

@@ -17,6 +17,12 @@ export const importTripsBackup = vi.fn();
 export const listAutoBackups = vi.fn();
 export const getAutoBackupDownloadUrl = vi.fn();
 
+export const getAttractionCategories = vi.fn();
+export const addAttractionCategory = vi.fn();
+export const updateAttractionCategory = vi.fn();
+export const deleteAttractionCategory = vi.fn();
+export const reorderAttractionCategories = vi.fn();
+
 export const getLocationLabels = vi.fn();
 export const addLocationLabel = vi.fn();
 export const updateLocationLabel = vi.fn();

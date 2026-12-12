@@ -12,11 +12,18 @@ import {
   type TripBackupData,
 } from '../../types/backup';
 import { mapWithConcurrency } from '../../utils/mapWithConcurrency';
+import * as categoryRepo from '../attractionCategory/attractionCategoryRepository';
 import * as templateRepo from '../checklist/template';
 import * as checklistRepo from '../checklist/trip';
 import * as tripRepo from '../trip';
 
-import { collectTripImages, tripDataPath, tripImagePath } from './backupLayout';
+import {
+  collectTripImages,
+  collectUsedCategories,
+  toBackupCategory,
+  tripDataPath,
+  tripImagePath,
+} from './backupLayout';
 import { TripNotFoundError } from './errors';
 
 const logger = createLogger('backup');
@@ -26,7 +33,8 @@ const IMAGE_READ_CONCURRENCY = 8;
 
 /**
  * Assembles the full backup payload for one trip: its own fields/images,
- * the full day/attraction/connection content tree, and its checklist
+ * the full day/attraction/connection content tree, the categories its
+ * attractions use, and its checklist
  * (null when the trip has no checklist yet, e.g. it was created before
  * checklists were built at trip creation and never synced from the template).
  */
@@ -39,10 +47,16 @@ export async function buildTripBackupData(
     throw new TripNotFoundError(tripId);
   }
 
-  const [content, checklist] = await Promise.all([
+  const [content, checklist, categories] = await Promise.all([
     tripRepo.findContent(tripId),
     checklistRepo.findChecklist(tripId),
+    categoryRepo.listCategories(),
   ]);
+  const tripContent = content ?? {
+    tripId,
+    days: [],
+    unscheduledAttractions: [],
+  };
 
   return {
     trip: {
@@ -55,8 +69,9 @@ export async function buildTripBackupData(
       images: trip.images,
       cover: trip.cover,
     },
-    content: content ?? { tripId, days: [], unscheduledAttractions: [] },
+    content: tripContent,
     checklist,
+    categories: collectUsedCategories(tripContent, categories),
   };
 }
 
@@ -165,10 +180,14 @@ async function addTripsToZip(
  * global packing checklist template is also added to the zip's root and
  * `manifest.includesTemplate` is set, so the same file can later be
  * imported with "restore template" enabled.
+ *
+ * When `options.includeCategories` is set, every attraction category is
+ * added as `categories.json` and `manifest.includesCategories` is set, so
+ * that categories no attraction uses are backed up too.
  */
 export async function buildBackupZip(
   tripIds: number[],
-  options: { includeTemplate?: boolean } = {},
+  options: { includeTemplate?: boolean; includeCategories?: boolean } = {},
 ): Promise<Buffer> {
   const zip = new AdmZip();
   const manifestTrips = await addTripsToZip(zip, tripIds);
@@ -187,6 +206,17 @@ export async function buildBackupZip(
       Buffer.from(JSON.stringify(template, null, 2), 'utf-8'),
     );
     manifest.includesTemplate = true;
+  }
+
+  if (options.includeCategories) {
+    const categories = (await categoryRepo.listCategories()).map(
+      toBackupCategory,
+    );
+    zip.addFile(
+      'categories.json',
+      Buffer.from(JSON.stringify({ categories }, null, 2), 'utf-8'),
+    );
+    manifest.includesCategories = true;
   }
 
   zip.addFile(

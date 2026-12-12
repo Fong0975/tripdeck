@@ -8,12 +8,14 @@ import type { Request, Response } from 'express';
 
 import { createLogger } from '../../logger';
 import * as attractionRepo from '../../repositories/attraction';
+import * as categoryRepo from '../../repositories/attractionCategory/attractionCategoryRepository';
 import * as tripRepo from '../../repositories/trip';
 import { parseId } from '../../utils/parseId';
 import { idParam } from '../params';
 
 import {
   findAttractionBodyError,
+  INVALID_CATEGORY_ERROR,
   isIntegerAtLeast,
   ORDERED_IDS_MISMATCH_ERROR,
   resolveOrderedIds,
@@ -50,6 +52,31 @@ function readCreateBody(
   return body;
 }
 
+/**
+ * Answers 400 when an attraction body names a category that does not exist.
+ * A missing or null `categoryId` is always accepted.
+ *
+ * @returns True once the error response has been sent.
+ */
+async function rejectUnknownCategory(
+  res: Response,
+  categoryId: number | null | undefined,
+  logContext: Record<string, unknown>,
+): Promise<boolean> {
+  if (categoryId === undefined || categoryId === null) {
+    return false;
+  }
+  if (await categoryRepo.getCategory(categoryId)) {
+    return false;
+  }
+  logger.warn('Rejected attraction request: unknown category', {
+    ...logContext,
+    categoryId,
+  });
+  res.status(400).json({ error: INVALID_CATEGORY_ERROR });
+  return true;
+}
+
 export async function addAttraction(
   req: Request,
   res: Response,
@@ -65,6 +92,7 @@ export async function addAttraction(
              properties: {
                id: { type: 'integer', example: 1 },
                name: { type: 'string', example: '伏見稻荷大社' },
+               categoryId: { type: 'integer', nullable: true, example: 1 },
                googleMapUrl: { type: 'string', nullable: true, example: null },
                notes: { type: 'string', nullable: true, example: '建議早上前往' },
                nearbyAttractions: { type: 'string', nullable: true, example: '伏見夢百衆' },
@@ -77,7 +105,7 @@ export async function addAttraction(
          }
        }
      }
-     #swagger.responses[400] = { description: 'Missing name, malformed referenceWebsites, or a field exceeding its maximum length' } */
+     #swagger.responses[400] = { description: 'Missing name, malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length' } */
   const tripId = idParam(req, 'tripId');
   const dayId = idParam(req, 'dayId');
 
@@ -93,6 +121,9 @@ export async function addAttraction(
       dayId,
     });
     res.status(404).json({ error: 'Day not found' });
+    return;
+  }
+  if (await rejectUnknownCategory(res, body.categoryId, { tripId, dayId })) {
     return;
   }
 
@@ -113,7 +144,7 @@ export async function addUnscheduledAttraction(
      #swagger.summary = 'Add an attraction that is not scheduled on any day'
      #swagger.description = 'The attraction is appended to the trip\'s unscheduled list.'
      #swagger.responses[201] = { description: 'Attraction created' }
-     #swagger.responses[400] = { description: 'Missing name, malformed referenceWebsites, or a field exceeding its maximum length' }
+     #swagger.responses[400] = { description: 'Missing name, malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length' }
      #swagger.responses[404] = { description: 'Trip not found' } */
   const tripId = idParam(req, 'tripId');
 
@@ -125,6 +156,9 @@ export async function addUnscheduledAttraction(
   if (!(await tripRepo.tripExists(tripId))) {
     logger.warn('Add-attraction rejected: trip not found', { tripId });
     res.status(404).json({ error: 'Trip not found' });
+    return;
+  }
+  if (await rejectUnknownCategory(res, body.categoryId, { tripId })) {
     return;
   }
 
@@ -151,6 +185,7 @@ export async function updateAttraction(
              properties: {
                id: { type: 'integer', example: 1 },
                name: { type: 'string', example: '伏見稻荷大社' },
+               categoryId: { type: 'integer', nullable: true, example: 1 },
                googleMapUrl: { type: 'string', nullable: true, example: null },
                notes: { type: 'string', nullable: true, example: '建議早上前往' },
                nearbyAttractions: { type: 'string', nullable: true, example: '伏見夢百衆' },
@@ -163,7 +198,7 @@ export async function updateAttraction(
          }
        }
      }
-     #swagger.responses[400] = { description: 'Malformed referenceWebsites, or a field exceeding its maximum length' } */
+     #swagger.responses[400] = { description: 'Malformed referenceWebsites, unknown categoryId, or a field exceeding its maximum length' } */
   const tripId = idParam(req, 'tripId');
   const attractionId = idParam(req, 'attractionId');
 
@@ -189,6 +224,11 @@ export async function updateAttraction(
       attractionId,
     });
     res.status(404).json({ error: 'Attraction not found' });
+    return;
+  }
+  if (
+    await rejectUnknownCategory(res, body.categoryId, { tripId, attractionId })
+  ) {
     return;
   }
 

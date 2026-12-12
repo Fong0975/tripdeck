@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { AttractionCategoriesContext } from '@/components/AttractionCategories/AttractionCategoriesContext';
 import { makeAttraction } from '@/test-utils/fixtures';
 import type { Attraction } from '@/types';
 
@@ -185,5 +186,57 @@ describe('UnscheduledPanel', () => {
       disabled,
     });
     expect(dnd.sortableDisabled).toHaveBeenCalledWith({ droppable: disabled });
+  });
+});
+
+describe('UnscheduledPanel with categories', () => {
+  const value = {
+    categories: [{ id: 1, name: '餐廳', emoji: '🍜', sortOrder: 0 }],
+    reload: vi.fn(),
+  };
+  const attractions = [
+    makeAttraction({ id: 1 }),
+    makeAttraction({ id: 2, categoryId: 1 }),
+  ];
+
+  function renderGrouped(activeAttractionId: number | null = null) {
+    const panel = (activeId: number | null) => (
+      <AttractionCategoriesContext.Provider value={value}>
+        <DndContext>
+          <UnscheduledPanel
+            attractions={attractions}
+            activeAttractionId={activeId}
+            onAdd={vi.fn()}
+            onEdit={vi.fn()}
+            onDelete={vi.fn()}
+            onDuplicate={vi.fn()}
+          />
+        </DndContext>
+      </AttractionCategoriesContext.Provider>
+    );
+    const view = render(panel(activeAttractionId));
+    return {
+      drag: (activeId: number | null) => view.rerender(panel(activeId)),
+    };
+  }
+
+  it('lists each category group with the uncategorized one last', () => {
+    renderGrouped();
+
+    expect(
+      screen.getAllByRole('group').map(g => g.getAttribute('aria-label')),
+    ).toEqual(['餐廳', '未分類']);
+  });
+
+  it('collapses a group, reopening it while its card is dragged', async () => {
+    const user = userEvent.setup();
+    const { drag } = renderGrouped();
+
+    await user.click(screen.getByRole('button', { name: /餐廳/ }));
+    expect(screen.queryByText('attraction-2')).not.toBeInTheDocument();
+    expect(screen.getByText('attraction-1')).toBeInTheDocument();
+
+    drag(2);
+    expect(screen.getByText('attraction-2')).toBeInTheDocument();
   });
 });

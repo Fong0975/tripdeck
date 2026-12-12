@@ -4,15 +4,15 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 
 import AboutMenu from './AboutMenu';
-import SettingsMenu from './SettingsMenu';
+import SettingsMenu, { type SettingsMenuProps } from './SettingsMenu';
 import IconButton from './ui/IconButton';
 
 interface Props {
-  /** When provided, a settings menu with an import/export entry is shown. */
-  onImportExport?: () => void;
+  /** When provided, a settings menu with these actions is shown. */
+  settings?: SettingsMenuProps;
 }
 
-export default function Navbar({ onImportExport }: Props) {
+export default function Navbar({ settings }: Props) {
   const { theme, toggle } = useTheme();
 
   return (
@@ -50,7 +50,7 @@ export default function Navbar({ onImportExport }: Props) {
             )}
           </IconButton>
 
-          {onImportExport && <SettingsMenu onImportExport={onImportExport} />}
+          {settings && <SettingsMenu {...settings} />}
 
           <AboutMenu />
         </div>
