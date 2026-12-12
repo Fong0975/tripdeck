@@ -194,6 +194,18 @@ describe('AttractionModal', () => {
     },
   );
 
+  it.each([
+    { label: '景點名稱 *', placeholder: '例：淺草寺' },
+    { label: 'Google Maps 連結', placeholder: 'https://maps.google.com/...' },
+  ])('names the input "$label"', ({ label, placeholder }) => {
+    renderModal();
+
+    expect(screen.getByLabelText(label)).toHaveAttribute(
+      'placeholder',
+      placeholder,
+    );
+  });
+
   it('shows the Google Maps external link when a URL is set', () => {
     renderModal({
       attraction: makeAttraction({
@@ -269,24 +281,14 @@ describe('AttractionModal', () => {
   );
 
   it.each([
-    { field: 'startTime', index: 0 },
-    { field: 'endTime', index: 1 },
+    { field: 'startTime', label: '開始時間' },
+    { field: 'endTime', label: '結束時間' },
   ])(
     'sets $field to the typed time, and to null when cleared',
-    async ({ field, index }) => {
+    async ({ field, label }) => {
       const onSave = vi.fn();
-      const { container } = renderModal({
-        attraction: editingAttraction,
-        onSave,
-      });
-      // The start/end time <input type="time"> fields have no <label htmlFor>
-      // association in the source, so they can't be reached via
-      // getByLabelText — querying by their type attribute is the most
-      // reliable option available.
-      // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
-      const timeInput = container.querySelectorAll('input[type="time"]')[
-        index
-      ] as HTMLInputElement;
+      renderModal({ attraction: editingAttraction, onSave });
+      const timeInput = screen.getByLabelText(label);
 
       fireEvent.change(timeInput, { target: { value: '10:30' } });
       fireEvent.click(screen.getByRole('button', { name: '儲存' }));

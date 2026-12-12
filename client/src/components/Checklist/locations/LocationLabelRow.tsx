@@ -1,6 +1,8 @@
 import type { LocationLabel } from '@tripdeck/shared';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
+import IconButton from '@/components/ui/IconButton';
+
 interface Props {
   label: LocationLabel;
   isFirst: boolean;
@@ -9,9 +11,6 @@ interface Props {
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
 }
-
-const ICON_BUTTON_CLS =
-  'rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent';
 
 /** One location label with its group toggle, order buttons and delete button. */
 export default function LocationLabelRow({
@@ -27,7 +26,7 @@ export default function LocationLabelRow({
       <span className='min-w-0 flex-1 truncate font-medium text-foreground'>
         {label.name}
       </span>
-      <label className='flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground'>
+      <label className='flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:-my-2 pointer-coarse:min-h-10'>
         <input
           type='checkbox'
           aria-label={`${label.name} 獨立分組`}
@@ -36,32 +35,33 @@ export default function LocationLabelRow({
         />
         獨立分組
       </label>
-      <button
-        type='button'
-        aria-label={`上移 ${label.name}`}
+      <IconButton
+        label={`上移 ${label.name}`}
+        size='sm'
         disabled={isFirst}
         onClick={() => onMove(-1)}
-        className={ICON_BUTTON_CLS}
+        className='pointer-coarse:-my-2'
       >
         <ArrowUp size={14} />
-      </button>
-      <button
-        type='button'
-        aria-label={`下移 ${label.name}`}
+      </IconButton>
+      <IconButton
+        label={`下移 ${label.name}`}
+        size='sm'
         disabled={isLast}
         onClick={() => onMove(1)}
-        className={ICON_BUTTON_CLS}
+        className='pointer-coarse:-my-2'
       >
         <ArrowDown size={14} />
-      </button>
-      <button
-        type='button'
-        aria-label={`刪除 ${label.name}`}
+      </IconButton>
+      <IconButton
+        label={`刪除 ${label.name}`}
+        tone='danger'
+        size='sm'
         onClick={onDelete}
-        className={`${ICON_BUTTON_CLS} hover:text-destructive`}
+        className='pointer-coarse:-my-2'
       >
         <Trash2 size={14} />
-      </button>
+      </IconButton>
     </li>
   );
 }

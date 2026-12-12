@@ -48,7 +48,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
         {hasSummary && (
           <div
             {...hoverHandlers}
-            className='relative flex items-center gap-1.5 text-xs text-muted-foreground'
+            className='relative flex items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:min-h-10'
           >
             <LeadingDivider />
             {hasNotes && <FileText size={12} aria-label='含備註文字' />}

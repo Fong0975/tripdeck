@@ -48,7 +48,7 @@ export default function HoverMenu({
         type='button'
         aria-label={ariaLabel}
         aria-haspopup='menu'
-        className={`text-muted-foreground transition-colors group-focus-within:bg-accent group-focus-within:text-foreground hover:bg-accent hover:text-foreground focus:outline-hidden ${triggerClassName}`}
+        className={`text-muted-foreground transition-colors group-focus-within:bg-accent group-focus-within:text-foreground hover:bg-accent hover:text-foreground focus:outline-hidden pointer-coarse:flex pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:items-center pointer-coarse:justify-center ${triggerClassName}`}
       >
         {trigger}
       </button>
@@ -71,7 +71,7 @@ export default function HoverMenu({
               title={item.title}
               disabled={item.disabled}
               onClick={() => handleSelect(item.onSelect)}
-              className='flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors enabled:hover:bg-accent disabled:opacity-50'
+              className='flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors enabled:hover:bg-accent disabled:opacity-50 pointer-coarse:min-h-10'
             >
               {item.icon}
               {item.label}

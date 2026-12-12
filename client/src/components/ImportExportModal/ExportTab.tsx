@@ -70,7 +70,7 @@ export default function ExportTab({ trips, onClose }: Props) {
 
   return (
     <form onSubmit={handleExportSubmit} className='space-y-4'>
-      <label className='flex cursor-pointer items-center gap-2 rounded-lg border border-border px-2 py-1.5 hover:bg-accent'>
+      <label className='flex cursor-pointer items-center gap-2 rounded-lg border border-border px-2 py-1.5 hover:bg-accent pointer-coarse:min-h-10'>
         <input
           type='checkbox'
           checked={includeTemplate}
@@ -96,7 +96,7 @@ export default function ExportTab({ trips, onClose }: Props) {
             <button
               type='button'
               onClick={toggleAll}
-              className='text-sm text-primary hover:underline'
+              className='text-sm text-primary hover:underline pointer-coarse:min-h-10 pointer-coarse:min-w-10'
             >
               {allSelected ? '取消全選' : '全選'}
             </button>
@@ -106,7 +106,7 @@ export default function ExportTab({ trips, onClose }: Props) {
             {trips.map(trip => (
               <label
                 key={trip.id}
-                className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent'
+                className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent pointer-coarse:min-h-10'
               >
                 <input
                   type='checkbox'

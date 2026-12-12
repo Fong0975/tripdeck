@@ -81,7 +81,7 @@ export default function ViewSettingsMenu({
         aria-haspopup='true'
         aria-expanded={open}
         onClick={() => setOpen(current => !current)}
-        className='flex items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent'
+        className='flex items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-10'
       >
         <SlidersHorizontal size={14} />
         檢視設定
@@ -116,7 +116,7 @@ export default function ViewSettingsMenu({
                   type='button'
                   disabled={hiddenTotal === 0}
                   onClick={onClearFilter}
-                  className='text-xs text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline'
+                  className='text-xs text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline pointer-coarse:-my-1.5 pointer-coarse:min-h-10'
                 >
                   清除篩選
                 </button>

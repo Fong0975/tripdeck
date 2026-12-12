@@ -1,7 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { zhTW } from 'date-fns/locale/zh-TW';
 
-import { LABEL_CLS } from '@/components/ui/formStyles';
 import { showToast } from '@/components/ui/toast';
 import { imageCountOf, useDateShrinkImpact } from '@/hooks/useDateShrinkImpact';
 import { useEntityImages } from '@/hooks/useEntityImages';
@@ -18,6 +17,7 @@ import ImageUploadSection from './ImageUploadSection';
 import TripFormFields from './TripForm/TripFormFields';
 import { useTripForm } from './TripForm/useTripForm';
 import ConfirmDialog from './ui/ConfirmDialog';
+import FieldGroup from './ui/FieldGroup';
 import Modal from './ui/Modal';
 import ModalFooterActions from './ui/ModalFooterActions';
 
@@ -109,14 +109,13 @@ export default function EditTripModal({
         <form onSubmit={handleSubmit} className='space-y-4'>
           <TripFormFields values={form} onChange={handleChange} />
 
-          <div>
-            <label className={LABEL_CLS}>圖片</label>
+          <FieldGroup label='圖片'>
             <ImageUploadSection
               images={images}
               onUpload={handleUploadImage}
               onDelete={handleDeleteImage}
             />
-          </div>
+          </FieldGroup>
 
           {error && <p className='text-sm text-destructive'>{error}</p>}
 

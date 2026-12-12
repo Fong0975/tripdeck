@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import MarkdownContent from './MarkdownContent';
-import { INPUT_CLS } from './ui/formStyles';
+import { TEXTAREA_CLS } from './ui/formStyles';
 
 interface Props {
   label: string;
@@ -27,17 +27,25 @@ export default function MarkdownField({
   previewMinHeight = 'min-h-24',
 }: Props) {
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
+  const id = useId();
+  const labelId = useId();
 
   return (
     <div>
       <div className='mb-1.5 flex items-center justify-between'>
-        <label className='text-sm font-medium text-foreground'>{label}</label>
+        <label
+          id={labelId}
+          htmlFor={id}
+          className='text-sm font-medium text-foreground'
+        >
+          {label}
+        </label>
         <div className='flex overflow-hidden rounded-md border border-border text-xs'>
           <button
             type='button'
             aria-pressed={tab === 'edit'}
             onClick={() => setTab('edit')}
-            className={`px-2.5 py-0.5 transition-colors ${
+            className={`px-2.5 py-0.5 transition-colors pointer-coarse:min-h-10 ${
               tab === 'edit'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-foreground'
@@ -49,7 +57,7 @@ export default function MarkdownField({
             type='button'
             aria-pressed={tab === 'preview'}
             onClick={() => setTab('preview')}
-            className={`px-2.5 py-0.5 transition-colors ${
+            className={`px-2.5 py-0.5 transition-colors pointer-coarse:min-h-10 ${
               tab === 'preview'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-foreground'
@@ -61,14 +69,17 @@ export default function MarkdownField({
       </div>
       {tab === 'edit' ? (
         <textarea
+          id={id}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           rows={rows}
-          className={`${INPUT_CLS} resize-none font-mono text-sm`}
+          className={`${TEXTAREA_CLS} font-mono text-sm`}
         />
       ) : (
         <div
+          role='group'
+          aria-labelledby={labelId}
           className={`border-border bg-background text-foreground ${previewMinHeight} rounded-lg border px-3 py-2 text-sm`}
         >
           {value.trim() ? (

@@ -13,6 +13,8 @@ import ImageUploadSection from '../ImageUploadSection';
 import MarkdownField from '../MarkdownField';
 import StagedImageUploader from '../StagedImageUploader';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import FieldGroup from '../ui/FieldGroup';
+import FormField from '../ui/FormField';
 import Modal from '../ui/Modal';
 import ModalFooterActions from '../ui/ModalFooterActions';
 
@@ -117,75 +119,78 @@ export default function AttractionModal({
         maxWidth='max-w-lg'
       >
         <form onSubmit={handleSubmit} className='space-y-4'>
-          <div>
-            <label className='mb-1.5 block text-sm font-medium text-foreground'>
-              景點名稱 *
-            </label>
-            <input
-              value={form.name}
-              onChange={e => {
-                set('name', e.target.value);
-                setError('');
-              }}
-              placeholder='例：淺草寺'
-              maxLength={FIELD_LIMITS.name}
-              className={INPUT_CLS}
-            />
-          </div>
+          <FormField label='景點名稱 *'>
+            {id => (
+              <input
+                id={id}
+                value={form.name}
+                onChange={e => {
+                  set('name', e.target.value);
+                  setError('');
+                }}
+                placeholder='例：淺草寺'
+                maxLength={FIELD_LIMITS.name}
+                className={INPUT_CLS}
+              />
+            )}
+          </FormField>
 
           <div className='flex gap-3'>
-            <div className='flex-1'>
-              <label className='mb-1.5 block text-sm font-medium text-foreground'>
-                開始時間
-              </label>
-              <input
-                type='time'
-                value={form.startTime ?? ''}
-                onChange={e => set('startTime', e.target.value || null)}
-                className={INPUT_CLS}
-              />
-            </div>
-            <div className='flex-1'>
-              <label className='mb-1.5 block text-sm font-medium text-foreground'>
-                結束時間
-              </label>
-              <input
-                type='time'
-                value={form.endTime ?? ''}
-                onChange={e => set('endTime', e.target.value || null)}
-                className={INPUT_CLS}
-              />
-            </div>
+            <FormField label='開始時間' className='flex-1'>
+              {id => (
+                <input
+                  id={id}
+                  type='time'
+                  value={form.startTime ?? ''}
+                  onChange={e => set('startTime', e.target.value || null)}
+                  className={INPUT_CLS}
+                />
+              )}
+            </FormField>
+            <FormField label='結束時間' className='flex-1'>
+              {id => (
+                <input
+                  id={id}
+                  type='time'
+                  value={form.endTime ?? ''}
+                  onChange={e => set('endTime', e.target.value || null)}
+                  className={INPUT_CLS}
+                />
+              )}
+            </FormField>
           </div>
 
-          <div>
-            <label className='mb-1.5 block text-sm font-medium text-foreground'>
-              Google Maps 連結
-            </label>
-            <div className='flex gap-2'>
-              <input
-                value={form.googleMapUrl ?? ''}
-                onChange={e => set('googleMapUrl', e.target.value)}
-                placeholder='https://maps.google.com/...'
-                className={`${INPUT_CLS} flex-1`}
-              />
-              {form.googleMapUrl && (
-                <a
-                  href={form.googleMapUrl}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  aria-label='開啟 Google Maps 連結'
-                  className='rounded-lg p-2 text-primary transition-colors hover:bg-primary/10'
-                >
-                  <ExternalLink size={18} />
-                </a>
-              )}
-            </div>
-            <p className='mt-1 text-xs text-muted-foreground'>
-              地圖會優先從連結取得座標，支援含座標的完整連結與 maps.app.goo.gl
-              短網址；留空或無法解析時，會改用景點名稱查詢位置。
-            </p>
-          </div>
+          <FormField label='Google Maps 連結'>
+            {id => (
+              <>
+                <div className='flex gap-2'>
+                  <input
+                    id={id}
+                    value={form.googleMapUrl ?? ''}
+                    onChange={e => set('googleMapUrl', e.target.value)}
+                    placeholder='https://maps.google.com/...'
+                    className={`${INPUT_CLS} flex-1`}
+                  />
+                  {form.googleMapUrl && (
+                    <a
+                      href={form.googleMapUrl}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      aria-label='開啟 Google Maps 連結'
+                      className='rounded-lg p-2 text-primary transition-colors hover:bg-primary/10 pointer-coarse:flex pointer-coarse:min-w-10 pointer-coarse:items-center pointer-coarse:justify-center'
+                    >
+                      <ExternalLink size={18} />
+                    </a>
+                  )}
+                </div>
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  地圖會優先從連結取得座標，支援含座標的完整連結與
+                  maps.app.goo.gl
+                  短網址；留空或無法解析時，會改用景點名稱查詢位置。
+                </p>
+              </>
+            )}
+          </FormField>
 
           <MarkdownField
             label='補充資訊'
@@ -211,10 +216,7 @@ export default function AttractionModal({
             onDraftChange={setHasWebsiteDraft}
           />
 
-          <div>
-            <label className='mb-1.5 block text-sm font-medium text-foreground'>
-              圖片
-            </label>
+          <FieldGroup label='圖片'>
             {isEditing ? (
               <ImageUploadSection
                 images={images}
@@ -224,7 +226,7 @@ export default function AttractionModal({
             ) : (
               <StagedImageUploader onImagesChange={setStagedImages} />
             )}
-          </div>
+          </FieldGroup>
 
           {error && <p className='text-sm text-destructive'>{error}</p>}
 

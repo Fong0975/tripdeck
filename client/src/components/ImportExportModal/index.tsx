@@ -18,7 +18,7 @@ interface Props {
 type Tab = 'export' | 'import' | 'auto';
 
 function tabButtonClass(active: boolean): string {
-  return `border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+  return `border-b-2 px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-10 ${
     active
       ? 'border-primary text-primary'
       : 'text-muted-foreground hover:text-foreground border-transparent'

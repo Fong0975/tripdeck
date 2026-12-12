@@ -11,6 +11,8 @@ interface Props {
   backdropClassName?: string;
   /** Stops wheel events from reaching scroll handlers behind the dialog. */
   isolateWheel?: boolean;
+  /** Set to false when the dialog must be answered with one of its buttons. */
+  closeOnBackdrop?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export default function ModalOverlay({
   children,
   backdropClassName = '',
   isolateWheel = false,
+  closeOnBackdrop = true,
 }: Props) {
   useEscapeToClose(onClose);
 
@@ -33,7 +36,7 @@ export default function ModalOverlay({
     >
       <div
         className={`absolute inset-0 bg-black/50 ${backdropClassName}`}
-        onClick={onClose}
+        onClick={closeOnBackdrop ? onClose : undefined}
       />
       {children}
     </div>

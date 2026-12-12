@@ -191,4 +191,21 @@ describe('EditDayNoteModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    { role: 'group', name: '地區' },
+    { role: 'textbox', name: '備註' },
+    { role: 'group', name: '圖片' },
+  ])('exposes the $role named "$name"', ({ role, name }) => {
+    render(
+      <EditDayNoteModal
+        tripId={1}
+        day={day}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole(role, { name })).toBeInTheDocument();
+  });
 });

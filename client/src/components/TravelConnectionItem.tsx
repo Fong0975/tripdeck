@@ -9,14 +9,13 @@ import ClampedTextSection from './ClampedTextSection';
 import ImageLightbox from './ImageLightbox';
 import ImageStrip from './ImageStrip';
 import ConfirmDialog from './ui/ConfirmDialog';
+import IconButton from './ui/IconButton';
 
 /**
  * Outer spacing of the text sections: the gap above their top divider equals
  * the gap below their text, counting the item's own vertical padding.
  */
 const SECTION_SPACING = 'mt-2 mb-1';
-
-const ACTION_CLS = 'rounded-sm p-0.5 text-muted-foreground transition-colors';
 
 interface Props {
   connection: TravelConnection;
@@ -64,29 +63,29 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
             )}
           </span>
           <div className='flex shrink-0 items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'>
-            <button
-              type='button'
+            <IconButton
+              label='編輯交通方式'
+              size='xs'
               onClick={e => {
                 e.stopPropagation();
                 onEdit(connection);
               }}
-              className={`${ACTION_CLS} hover:text-foreground`}
-              aria-label='編輯交通方式'
-              title='編輯交通方式'
+              className='-my-0.5 pointer-coarse:-my-2.5'
             >
               <Pencil size={12} />
-            </button>
-            <button
-              type='button'
+            </IconButton>
+            <IconButton
+              label='刪除'
+              tone='danger'
+              size='xs'
               onClick={e => {
                 e.stopPropagation();
                 setShowDeleteConfirm(true);
               }}
-              className={`${ACTION_CLS} hover:text-destructive`}
-              title='刪除'
+              className='-my-0.5 pointer-coarse:-my-2.5'
             >
               <Trash2 size={12} />
-            </button>
+            </IconButton>
           </div>
         </div>
 

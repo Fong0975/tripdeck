@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
+import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import type { AutoBackupFileInfo } from '@/types';
 import { getAutoBackupDownloadUrl, listAutoBackups } from '@/utils/storage';
@@ -54,15 +55,16 @@ export default function AutoBackupsTab() {
         <p className='text-xs text-muted-foreground'>
           系統每隔一段時間自動建立的完整備份（所有旅程、打包清單範本與圖片），只保留最新幾份。下載後可至「匯入旅程」分頁上傳還原。
         </p>
-        <button
-          type='button'
+        <Button
+          variant='ghost'
+          size='sm'
           onClick={() => void loadAutoBackups()}
           disabled={autoBackupsLoading}
-          className='flex shrink-0 items-center gap-1 pl-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50'
+          className='shrink-0'
         >
           <RefreshCw size={12} />
           重新整理
-        </button>
+        </Button>
       </div>
 
       {!autoBackupsError && autoBackupsLoading && <LoadingIndicator />}
@@ -89,7 +91,7 @@ export default function AutoBackupsTab() {
               <a
                 href={getAutoBackupDownloadUrl(file.filename)}
                 download={file.filename}
-                className='shrink-0 text-sm text-primary hover:underline'
+                className='shrink-0 text-sm text-primary hover:underline pointer-coarse:flex pointer-coarse:min-h-10 pointer-coarse:items-center'
               >
                 下載
               </a>

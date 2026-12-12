@@ -2,6 +2,7 @@ import { FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
+import Button from '@/components/ui/Button';
 import { showToast } from '@/components/ui/toast';
 import { ToastList } from '@/components/ui/toast/ToastList';
 import type { ImportBackupErrorDetails } from '@/types';
@@ -129,23 +130,24 @@ export default function ImportTab({ onClose, onImported }: Props) {
           <span className='truncate text-sm text-foreground'>
             {importFile.name}
           </span>
-          <button
-            type='button'
+          <Button
+            variant='ghost'
+            size='sm'
             onClick={clearImportFile}
-            className='shrink-0 text-xs text-muted-foreground hover:text-destructive'
+            className='shrink-0'
           >
             移除
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
-          type='button'
+        <Button
+          variant='dashed'
           onClick={() => importFileInputRef.current?.click()}
-          className='flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary'
+          className='w-full'
         >
           <FileUp size={16} />
           選擇備份檔案
-        </button>
+        </Button>
       )}
       <input
         ref={importFileInputRef}
@@ -155,7 +157,7 @@ export default function ImportTab({ onClose, onImported }: Props) {
         className='hidden'
       />
 
-      <label className='flex cursor-pointer items-start gap-2'>
+      <label className='flex cursor-pointer items-start gap-2 pointer-coarse:min-h-10'>
         <input
           type='checkbox'
           checked={restoreTemplate}

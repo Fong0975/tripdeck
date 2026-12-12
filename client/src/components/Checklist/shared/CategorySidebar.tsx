@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react';
 
+import Button from '@/components/ui/Button';
+
 import SortableList from './SortableList';
 import SortableRow from './SortableRow';
 
@@ -38,7 +40,7 @@ export default function CategorySidebar({
         type='button'
         onClick={() => onSelect(cat.id)}
         aria-current={selected ? 'true' : undefined}
-        className={`flex min-w-0 flex-1 shrink-0 items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm transition-colors ${
+        className={`flex min-w-0 flex-1 shrink-0 items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm transition-colors pointer-coarse:min-h-10 ${
           selected
             ? 'bg-primary font-semibold text-primary-foreground'
             : 'text-foreground hover:bg-accent'
@@ -59,14 +61,10 @@ export default function CategorySidebar({
   };
 
   const addButton = (
-    <button
-      type='button'
-      onClick={onAdd}
-      className='flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3.5 py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary'
-    >
+    <Button variant='dashed' onClick={onAdd} className='shrink-0'>
       <Plus size={15} />
       新增分類
-    </button>
+    </Button>
   );
 
   const list = onReorder ? (

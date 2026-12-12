@@ -404,4 +404,20 @@ describe('TravelConnectionModal', () => {
 
     expect(onSave).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    { role: 'group', name: '交通方式' },
+    { role: 'group', name: '所需時間' },
+    { role: 'textbox', name: '備註' },
+    { role: 'group', name: '圖片' },
+  ])('exposes the $role named "$name"', ({ role, name }) => {
+    render(
+      <TravelConnectionModal
+        {...baseProps}
+        connection={makeFormConnection()}
+      />,
+    );
+
+    expect(screen.getByRole(role, { name })).toBeInTheDocument();
+  });
 });

@@ -53,7 +53,7 @@ export default function ClampedTextSection({
             e.stopPropagation();
             toggle();
           }}
-          className='mt-0.5 text-sm text-primary transition-colors hover:underline'
+          className='mt-0.5 text-sm text-primary transition-colors hover:underline pointer-coarse:min-h-10'
         >
           {expanded ? '收起' : '展開'}
         </button>

@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 
+import Button from '@/components/ui/Button';
 import LoadingIndicator from '@/components/ui/LoadingIndicator';
 import RetryableError from '@/components/ui/RetryableError';
 
@@ -115,13 +116,14 @@ export default function TripChecklistPanel({ tripId, onDirtyChange }: Props) {
             <span className='text-sm text-muted-foreground'>
               共 {totalItems} 項
             </span>
-            <button
+            <Button
+              variant='ghost'
+              size='sm'
               onClick={() => setShowEditModal(true)}
-              className='flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
             >
               <Pencil size={14} />
               編輯清單
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -129,24 +131,20 @@ export default function TripChecklistPanel({ tripId, onDirtyChange }: Props) {
       {incomplete.allFinished ? (
         <div className='flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center'>
           <p className='text-sm text-muted-foreground'>所有項目都已完成 🎉</p>
-          <button
-            type='button'
+          <Button
+            variant='secondary'
+            size='sm'
             onClick={() => view.setIncompleteOnly(false)}
-            className='rounded-lg border border-border px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted'
           >
             顯示全部項目
-          </button>
+          </Button>
         </div>
       ) : view.allHidden ? (
         <div className='flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center'>
           <p className='text-sm text-muted-foreground'>沒有符合篩選的項目</p>
-          <button
-            type='button'
-            onClick={view.clearFilter}
-            className='rounded-lg border border-border px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted'
-          >
+          <Button variant='secondary' size='sm' onClick={view.clearFilter}>
             清除篩選
-          </button>
+          </Button>
         </div>
       ) : (
         <ChecklistTable

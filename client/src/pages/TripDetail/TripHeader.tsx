@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 
 import HoverMenu from '@/components/ui/HoverMenu';
+import IconButton from '@/components/ui/IconButton';
 import useHoverTapDisclosure from '@/hooks/useHoverTapDisclosure';
 import type { Trip } from '@/types';
 
@@ -47,13 +48,13 @@ export default function TripHeader({
       {...boundaryProps}
     >
       <div className='mx-auto flex max-w-7xl items-center gap-2 px-3 py-5 sm:gap-4 sm:p-4'>
-        <button
+        <IconButton
+          label='返回首頁'
           onClick={onBack}
-          className='flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-          aria-label='返回首頁'
+          className='pointer-coarse:-my-0.5'
         >
           <ArrowLeft size={20} />
-        </button>
+        </IconButton>
 
         <TripHeaderSummary
           trip={trip}
@@ -62,22 +63,21 @@ export default function TripHeader({
           onEdit={onEdit}
         />
 
-        <button
-          type='button'
+        <IconButton
+          label={exportLabel}
+          title={exportTitle}
           onClick={onExport}
           disabled={exporting}
-          className='-ml-2 flex size-9 shrink-0 items-center justify-center self-start rounded-lg text-muted-foreground transition-colors enabled:hover:bg-accent enabled:hover:text-foreground disabled:opacity-50 max-sm:hidden'
-          aria-label={exportLabel}
-          title={exportTitle}
+          className='-ml-2 self-start max-sm:hidden pointer-coarse:-my-0.5'
         >
           <ExportIcon size={18} className={exportIconClassName} />
-        </button>
+        </IconButton>
 
         <div className='sm:hidden' data-testid='trip-menu'>
           <HoverMenu
             ariaLabel='行程選單'
             trigger={<Ellipsis size={20} />}
-            triggerClassName='flex size-9 shrink-0 items-center justify-center rounded-lg'
+            triggerClassName='flex size-9 shrink-0 items-center justify-center rounded-lg pointer-coarse:-my-0.5'
             items={[
               {
                 label: '編輯',
@@ -102,7 +102,7 @@ export default function TripHeader({
         onClick={toggle}
         aria-label={expanded ? '收合旅程詳細資訊' : '展開旅程詳細資訊'}
         title={expanded ? '收合旅程詳細資訊' : '展開旅程詳細資訊'}
-        className='absolute bottom-0 left-1/2 z-10 flex size-7 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:text-foreground'
+        className='absolute bottom-0 left-1/2 z-10 flex size-7 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5'
       >
         <ChevronDown
           size={14}

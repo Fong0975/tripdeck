@@ -39,7 +39,7 @@ export default function ChecklistFilterList({
         const state = groupState(hidden, group);
         return (
           <div key={group.key} role='group' aria-label={group.label}>
-            <label className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-foreground hover:bg-accent'>
+            <label className='flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-foreground hover:bg-accent pointer-coarse:min-h-10'>
               <input
                 type='checkbox'
                 aria-label={`${group.label}（全部項目）`}
@@ -57,7 +57,7 @@ export default function ChecklistFilterList({
             {group.items.map(item => (
               <label
                 key={item.id}
-                className='flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-7 text-sm text-foreground hover:bg-accent'
+                className='flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-7 text-sm text-foreground hover:bg-accent pointer-coarse:min-h-10'
               >
                 <input
                   type='checkbox'

@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react';
 
+import IconButton from '@/components/ui/IconButton';
 import type { MapsAvailability } from '@/utils/mapsApi';
 
 import DayMapButton from './DayMapButton';
@@ -24,15 +25,9 @@ export default function DayActions({
 }: Props) {
   return (
     <div className='flex items-center gap-1'>
-      <button
-        type='button'
-        onClick={onEdit}
-        aria-label='編輯當日設定'
-        title='編輯當日設定'
-        className='flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-      >
+      <IconButton label='編輯當日設定' size='sm' onClick={onEdit}>
         <Pencil size={14} />
-      </button>
+      </IconButton>
 
       {onOpenMap && (
         <DayMapButton availability={mapAvailability} onClick={onOpenMap} />

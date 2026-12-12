@@ -8,6 +8,7 @@ import type { Trip } from '@/types';
 import { getTripTotalDays } from '@/utils/date';
 
 import ConfirmDialog from './ui/ConfirmDialog';
+import IconButton from './ui/IconButton';
 
 interface Props {
   trip: Trip;
@@ -36,7 +37,7 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
 
       <div className='relative'>
         <div className='mb-3 flex items-start justify-between'>
-          <h3 className='pr-8 text-lg leading-tight font-bold text-foreground'>
+          <h3 className='pr-8 text-lg leading-tight font-bold text-foreground pointer-coarse:pr-20'>
             {/* The pseudo element stretches the link over the card, past its p-6. */}
             <Link
               to={`/trip/${trip.id}`}
@@ -45,23 +46,24 @@ export default function TripCard({ trip, onDelete, onEdit }: Props) {
               {trip.title}
             </Link>
           </h3>
-          <div className='absolute top-0 right-0 z-10 flex gap-1'>
-            <button
-              type='button'
+          <div className='absolute top-0 right-0 z-10 flex gap-1 pointer-coarse:-top-2 pointer-coarse:-right-2'>
+            <IconButton
+              label='編輯旅程'
+              size='sm'
               onClick={() => onEdit(trip)}
-              className='rounded-lg p-1.5 text-muted-foreground transition-all group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-accent hover:text-foreground can-hover:opacity-0'
-              title='編輯旅程'
+              className='group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'
             >
               <Pencil size={16} />
-            </button>
-            <button
-              type='button'
+            </IconButton>
+            <IconButton
+              label='刪除旅程'
+              tone='danger'
+              size='sm'
               onClick={() => setShowDeleteConfirm(true)}
-              className='rounded-lg p-1.5 text-muted-foreground transition-all group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive can-hover:opacity-0'
-              title='刪除旅程'
+              className='group-focus-within:opacity-100 group-hover:opacity-100 can-hover:opacity-0'
             >
               <Trash2 size={16} />
-            </button>
+            </IconButton>
           </div>
         </div>
 

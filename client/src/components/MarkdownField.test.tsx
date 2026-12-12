@@ -72,4 +72,16 @@ describe('MarkdownField', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('hello');
   });
+
+  it.each([
+    { view: '編輯', role: 'textbox' },
+    { view: '預覽', role: 'group' },
+  ])('names the $view view with the field label', async ({ view, role }) => {
+    const user = userEvent.setup();
+    render(<MarkdownField label='Notes' value='hello' onChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: view }));
+
+    expect(screen.getByRole(role, { name: 'Notes' })).toBeInTheDocument();
+  });
 });

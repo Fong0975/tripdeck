@@ -316,4 +316,16 @@ describe('ReferenceWebsitesEditor', () => {
       expect(screen.getByPlaceholderText('標題 *')).toHaveValue(expected);
     },
   );
+
+  it.each([
+    { name: '參考網站網址', placeholder: 'https://...' },
+    { name: '參考網站標題', placeholder: '標題 *' },
+  ])('names the "$name" input', ({ name, placeholder }) => {
+    render(<ReferenceWebsitesEditor websites={[]} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('textbox', { name })).toHaveAttribute(
+      'placeholder',
+      placeholder,
+    );
+  });
 });

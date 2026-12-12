@@ -6,6 +6,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
+import Button from '@/components/ui/Button';
 import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
@@ -210,7 +211,7 @@ export default function DayPlanner({
                             nextAttraction.id,
                           )
                         }
-                        className='py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary'
+                        className='py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary pointer-coarse:-my-1 pointer-coarse:min-h-10'
                       >
                         + 新增移動資訊
                       </button>
@@ -221,13 +222,14 @@ export default function DayPlanner({
           })}
         </SortableContext>
 
-        <button
+        <Button
+          variant='dashed'
           onClick={() => onAddAttraction(selectedIndex)}
-          className='mt-2 flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border py-2 text-sm text-muted-foreground transition-all hover:border-primary/50 hover:bg-primary/5 hover:text-primary'
+          className='mt-2'
         >
           <Plus size={15} />
           新增景點
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import IconButton from '@/components/ui/IconButton';
+
 interface Props {
   id: number;
   className?: string;
@@ -25,15 +27,15 @@ export default function SortableRow({ id, className, children }: Props) {
   } = useSortable({ id });
 
   const dragHandle = (
-    <button
-      type='button'
+    <IconButton
       {...attributes}
       {...listeners}
-      className='shrink-0 cursor-grab touch-none rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing'
-      aria-label='拖曳排序'
+      label='拖曳排序'
+      size='xs'
+      className='cursor-grab touch-none active:cursor-grabbing pointer-coarse:-my-2'
     >
       <GripVertical size={16} />
-    </button>
+    </IconButton>
   );
 
   return (

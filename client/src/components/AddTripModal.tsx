@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { LABEL_CLS } from '@/components/ui/formStyles';
 import { showToast } from '@/components/ui/toast';
 import { useSubmitting } from '@/hooks/useSubmitting';
 import type { Trip } from '@/types';
@@ -15,6 +14,7 @@ import StagedImageUploader from './StagedImageUploader';
 import TripFormFields from './TripForm/TripFormFields';
 import { useTripForm } from './TripForm/useTripForm';
 import type { TripFormValues } from './TripForm/validateTripForm';
+import FieldGroup from './ui/FieldGroup';
 import Modal from './ui/Modal';
 import ModalFooterActions from './ui/ModalFooterActions';
 import ProgressDialog from './ui/ProgressDialog';
@@ -76,10 +76,9 @@ export default function AddTripModal({ onClose, onAdded }: Props) {
         <form onSubmit={handleSubmit} className='space-y-4'>
           <TripFormFields values={form} onChange={handleChange} />
 
-          <div>
-            <label className={LABEL_CLS}>圖片</label>
+          <FieldGroup label='圖片'>
             <StagedImageUploader onImagesChange={setStagedImages} />
-          </div>
+          </FieldGroup>
 
           {error && <p className='text-sm text-destructive'>{error}</p>}
 

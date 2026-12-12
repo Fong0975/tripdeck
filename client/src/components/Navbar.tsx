@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 import SettingsMenu from './SettingsMenu';
 import GithubIcon from './ui/GithubIcon';
+import IconButton from './ui/IconButton';
 
 const GITHUB_URL = 'https://github.com/Fong0975/tripdeck';
 
@@ -38,7 +39,7 @@ export default function Navbar({ onImportExport }: Props) {
       <div className='mx-auto flex h-16 max-w-7xl items-center justify-between px-4'>
         <Link
           to='/'
-          className='flex items-center gap-3 transition-opacity hover:opacity-80'
+          className='flex items-center gap-3 transition-opacity hover:opacity-80 pointer-coarse:min-h-10'
         >
           <img
             src='/logo.svg'
@@ -51,11 +52,7 @@ export default function Navbar({ onImportExport }: Props) {
         </Link>
 
         <div className='flex items-center gap-1'>
-          <button
-            onClick={toggle}
-            aria-label='切換主題'
-            className='group rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-          >
+          <IconButton label='切換主題' onClick={toggle} className='group'>
             {theme === 'dark' ? (
               <Sun
                 size={20}
@@ -67,7 +64,7 @@ export default function Navbar({ onImportExport }: Props) {
                 className='transition-transform duration-300 ease-out group-hover:-rotate-12'
               />
             )}
-          </button>
+          </IconButton>
 
           {onImportExport && <SettingsMenu onImportExport={onImportExport} />}
 
@@ -75,7 +72,7 @@ export default function Navbar({ onImportExport }: Props) {
             <button
               aria-label='關於'
               aria-haspopup='true'
-              className='rounded-lg p-2 text-muted-foreground transition-colors group-focus-within:bg-accent group-focus-within:text-foreground hover:bg-accent hover:text-foreground focus:outline-hidden'
+              className='rounded-lg p-2 text-muted-foreground transition-colors group-focus-within:bg-accent group-focus-within:text-foreground hover:bg-accent hover:text-foreground focus:outline-hidden pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center'
             >
               <Info
                 size={20}
@@ -101,7 +98,7 @@ export default function Navbar({ onImportExport }: Props) {
                   target='_blank'
                   rel='noopener noreferrer'
                   role='menuitem'
-                  className='mt-2 flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
+                  className='mt-2 flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-10'
                 >
                   <GithubIcon size={14} />
                   GitHub

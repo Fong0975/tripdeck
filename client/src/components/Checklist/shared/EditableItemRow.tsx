@@ -60,8 +60,9 @@ export default function EditableItemRow({
             maxLength={FIELD_LIMITS.name}
             onFocus={e => e.target.select()}
             onChange={e => onUpdateItem(item.id, { name: e.target.value })}
-            className='w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-base font-medium text-foreground focus:border-primary focus:outline-hidden'
+            className='w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-base font-medium text-foreground focus:border-primary focus:outline-hidden pointer-coarse:min-h-10'
             placeholder='項目名稱'
+            aria-label='項目名稱'
           />
 
           <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
@@ -77,8 +78,9 @@ export default function EditableItemRow({
                     quantity: v === '' ? null : Number(v),
                   });
                 }}
+                aria-label='數量'
                 placeholder='數量'
-                className='w-20 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-muted-foreground focus:border-primary focus:outline-hidden'
+                className='w-20 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-muted-foreground focus:border-primary focus:outline-hidden pointer-coarse:min-h-10'
               />
             </div>
             <input
@@ -86,8 +88,9 @@ export default function EditableItemRow({
               onChange={e =>
                 onUpdateItem(item.id, { notes: e.target.value || null })
               }
+              aria-label='補充說明'
               placeholder='補充說明'
-              className='min-w-0 flex-1 basis-48 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-muted-foreground focus:border-primary focus:outline-hidden'
+              className='min-w-0 flex-1 basis-48 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-muted-foreground focus:border-primary focus:outline-hidden pointer-coarse:min-h-10'
             />
           </div>
 
@@ -133,7 +136,7 @@ export default function EditableItemRow({
             ))}
             <button
               onClick={() => onAddSpec(item.id)}
-              className='flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary'
+              className='flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary pointer-coarse:min-h-10'
             >
               <Plus size={14} />
               新增規格

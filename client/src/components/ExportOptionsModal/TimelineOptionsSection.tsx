@@ -34,7 +34,7 @@ export default function TimelineOptionsSection({ value, onChange }: Props) {
       title='時間軸'
       description='在行程資訊與第一天之間加入時間軸圖片。'
     >
-      <label className='flex cursor-pointer items-center gap-2'>
+      <label className='flex cursor-pointer items-center gap-2 pointer-coarse:min-h-10'>
         <input
           type='checkbox'
           checked={value.enabled}

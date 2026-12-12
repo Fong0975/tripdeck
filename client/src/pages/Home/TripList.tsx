@@ -1,6 +1,7 @@
 import { Briefcase, Plus } from 'lucide-react';
 
 import TripCard from '@/components/TripCard';
+import Button from '@/components/ui/Button';
 import LoadingIndicator from '@/components/ui/LoadingIndicator';
 import RetryableError from '@/components/ui/RetryableError';
 import type { Trip } from '@/types';
@@ -32,20 +33,14 @@ export default function TripList({
       <div className='mb-8 flex flex-wrap items-center justify-between gap-3'>
         <h2 className='text-2xl font-bold text-foreground'>我的旅程</h2>
         <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
-          <button
-            onClick={onOpenTemplate}
-            className='flex items-center gap-2 rounded-xl border border-border px-4 py-2 font-medium text-foreground transition-colors hover:bg-accent'
-          >
+          <Button variant='secondary' onClick={onOpenTemplate}>
             <Briefcase size={18} />
             行李清單模板
-          </button>
-          <button
-            onClick={onAdd}
-            className='flex items-center gap-2 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-95'
-          >
+          </Button>
+          <Button onClick={onAdd}>
             <Plus size={18} />
             新增旅程
-          </button>
+          </Button>
         </div>
       </div>
 

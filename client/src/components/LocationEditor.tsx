@@ -11,7 +11,7 @@ interface Props {
 }
 
 const INPUT_CLS =
-  'w-24 rounded-sm border border-primary bg-transparent px-1.5 py-0.5 text-center text-xs text-foreground focus:outline-hidden';
+  'w-24 rounded-sm border border-primary bg-transparent px-1.5 py-0.5 text-center text-xs text-foreground focus:outline-hidden pointer-coarse:min-h-10';
 
 /** The name being typed: `index` is null while adding a new one. */
 interface Draft {
@@ -85,14 +85,14 @@ export default function LocationEditor({ names, onChange }: Props) {
             <button
               type='button'
               onClick={() => setDraft({ index: i, value: name })}
-              className='max-w-25 truncate transition-colors hover:text-foreground'
+              className='max-w-25 truncate transition-colors hover:text-foreground pointer-coarse:-my-0.5 pointer-coarse:min-h-10 pointer-coarse:min-w-10'
             >
               {name}
             </button>
             <button
               type='button'
               onClick={() => onChange(names.filter((_, j) => j !== i))}
-              className='shrink-0 transition-colors hover:text-destructive'
+              className='shrink-0 transition-colors hover:text-destructive pointer-coarse:-my-0.5 pointer-coarse:-mr-2 pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center'
               aria-label={`刪除地區 ${name}`}
             >
               <X size={10} />
@@ -107,7 +107,7 @@ export default function LocationEditor({ names, onChange }: Props) {
         <button
           type='button'
           onClick={() => setDraft({ index: null, value: '' })}
-          className='flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary'
+          className='flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-primary pointer-coarse:min-h-10 pointer-coarse:px-3'
         >
           <Plus size={10} />
           地區

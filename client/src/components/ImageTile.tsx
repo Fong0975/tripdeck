@@ -1,5 +1,7 @@
 import { Trash2 } from 'lucide-react';
 
+import IconButton from '@/components/ui/IconButton';
+
 interface Props {
   src: string;
   title: string;
@@ -44,16 +46,16 @@ export default function ImageTile({
       <div className='pointer-events-none absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/60 to-transparent p-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'>
         <p className='truncate text-xs font-medium text-white'>{title}</p>
       </div>
-      <button
-        type='button'
+      <IconButton
+        label={removeLabel}
+        tone='overlay'
+        size='xs'
         onClick={onRemove}
         disabled={removeDisabled}
-        aria-label={removeLabel}
-        title={removeLabel}
-        className='absolute top-1 right-1 rounded-md bg-black/50 p-1 text-white transition-opacity group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100 disabled:opacity-50 can-hover:opacity-0'
+        className='absolute top-1 right-1 group-hover:opacity-100 focus-visible:opacity-100 can-hover:opacity-0'
       >
         <Trash2 size={12} />
-      </button>
+      </IconButton>
     </div>
   );
 }

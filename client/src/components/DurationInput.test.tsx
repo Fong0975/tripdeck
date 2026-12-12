@@ -55,4 +55,16 @@ describe('DurationInput', () => {
       expect(onChange).toHaveBeenCalledWith(expected);
     },
   );
+
+  it.each([
+    { name: '小時', value: 1 },
+    { name: '分鐘', value: 30 },
+  ])('names the $name input within the labelled group', ({ name, value }) => {
+    renderInput(90);
+
+    expect(screen.getByRole('group', { name: '所需時間' })).toContainElement(
+      screen.getByRole('spinbutton', { name }),
+    );
+    expect(screen.getByRole('spinbutton', { name })).toHaveValue(value);
+  });
 });

@@ -1,3 +1,4 @@
+import FieldGroup from '@/components/ui/FieldGroup';
 import { INPUT_CLS } from '@/components/ui/formStyles';
 
 interface Props {
@@ -30,15 +31,13 @@ export default function DurationInput({
   const minutes = value % 60;
 
   return (
-    <div>
-      <label className='mb-1.5 block text-sm font-medium text-foreground'>
-        {label}
-      </label>
+    <FieldGroup label={label}>
       <div className='flex items-center gap-2'>
         <input
           type='number'
           inputMode='numeric'
           min={0}
+          aria-label='小時'
           value={hours}
           onChange={e => onChange(toNonNegative(e.target.value) * 60 + minutes)}
           className={INPUT_CLS}
@@ -49,6 +48,7 @@ export default function DurationInput({
           inputMode='numeric'
           min={0}
           max={59}
+          aria-label='分鐘'
           value={minutes}
           onChange={e =>
             onChange(hours * 60 + Math.min(59, toNonNegative(e.target.value)))
@@ -57,6 +57,6 @@ export default function DurationInput({
         />
         <span className='shrink-0 text-sm text-muted-foreground'>分鐘</span>
       </div>
-    </div>
+    </FieldGroup>
   );
 }

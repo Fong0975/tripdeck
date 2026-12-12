@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { imageUrl } from '@/api/images';
+import IconButton from '@/components/ui/IconButton';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import { usePointerSwipe } from '@/hooks/usePointerSwipe';
 import type { UploadedImage } from '@/types';
@@ -31,6 +33,7 @@ export default function ImageLightbox({
   const next = () => setIndex(i => i + 1);
 
   useEscapeToClose(onClose);
+  const panelRef = useDialogFocus<HTMLDivElement>();
 
   const swipeHandlers = usePointerSwipe({
     enabled: images.length > 1,
@@ -62,7 +65,14 @@ export default function ImageLightbox({
   const current = images[index];
 
   return createPortal(
-    <div className='fixed inset-0 z-60 flex items-center justify-center'>
+    <div
+      ref={panelRef}
+      role='dialog'
+      aria-modal='true'
+      aria-label='圖片檢視'
+      tabIndex={-1}
+      className='fixed inset-0 z-60 flex items-center justify-center focus:outline-hidden'
+    >
       {/* Backdrop */}
       <div
         className='absolute inset-0 bg-black/85 backdrop-blur-xs'
@@ -70,24 +80,28 @@ export default function ImageLightbox({
       />
 
       {/* Close */}
-      <button
+      <IconButton
+        label='關閉圖片檢視'
+        tone='overlay'
         onClick={onClose}
-        className='absolute top-4 right-4 z-10 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20'
+        className='absolute top-4 right-4 z-10'
       >
         <X size={20} />
-      </button>
+      </IconButton>
 
       {/* Prev */}
       {hasPrev && (
-        <button
+        <IconButton
+          label='上一張'
+          tone='overlay'
           onClick={e => {
             e.stopPropagation();
             prev();
           }}
-          className='absolute left-4 z-20 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70'
+          className='absolute left-4 z-20'
         >
           <ChevronLeft size={24} />
-        </button>
+        </IconButton>
       )}
 
       {/* Image */}
@@ -116,15 +130,17 @@ export default function ImageLightbox({
 
       {/* Next */}
       {hasNext && (
-        <button
+        <IconButton
+          label='下一張'
+          tone='overlay'
           onClick={e => {
             e.stopPropagation();
             next();
           }}
-          className='absolute right-4 z-20 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70'
+          className='absolute right-4 z-20'
         >
           <ChevronRight size={24} />
-        </button>
+        </IconButton>
       )}
     </div>,
     document.body,

@@ -37,7 +37,7 @@ export default function OccasionFilter({ occasions, hidden, onToggle }: Props) {
           return (
             <label
               key={occasion.id}
-              className='flex cursor-pointer items-center gap-1.5 text-sm text-foreground has-disabled:cursor-not-allowed'
+              className='flex cursor-pointer items-center gap-1.5 text-sm text-foreground has-disabled:cursor-not-allowed pointer-coarse:min-h-10'
             >
               <input
                 type='checkbox'

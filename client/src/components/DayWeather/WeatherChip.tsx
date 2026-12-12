@@ -73,7 +73,7 @@ export default function WeatherChip({ locationName, date }: Props) {
         }}
         onClick={handleClick}
         onBlur={close}
-        className={`${CHIP_CLS} gap-2! px-2.5! py-1! transition-colors hover:text-foreground`}
+        className={`${CHIP_CLS} gap-2! px-2.5! py-1! transition-colors hover:text-foreground pointer-coarse:min-h-10`}
       >
         <span className='flex items-center gap-1'>
           <MapPin size={10} className='shrink-0' />

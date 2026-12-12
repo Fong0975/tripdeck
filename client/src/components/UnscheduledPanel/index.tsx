@@ -6,6 +6,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
 
+import Button from '@/components/ui/Button';
 import type { Attraction } from '@/types';
 import { UNSCHEDULED_DROPPABLE_ID } from '@/utils/dndIds';
 
@@ -88,13 +89,10 @@ export default function UnscheduledPanel({
           </p>
         )}
 
-        <button
-          onClick={onAdd}
-          className='mt-2 flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border py-2 text-sm text-muted-foreground transition-all hover:border-primary/50 hover:bg-primary/5 hover:text-primary'
-        >
+        <Button variant='dashed' onClick={onAdd} className='mt-2'>
           <Plus size={15} />
           新增景點
-        </button>
+        </Button>
       </div>
     </section>
   );

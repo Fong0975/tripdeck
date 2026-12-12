@@ -77,7 +77,11 @@ export default function UnscheduledTab({
               ? '收合未排程景點'
               : '展開未排程景點'
         }
-        className={`${DRAWER_TAB_BUTTON_CLASS} ${
+        // The expanded tab sits against the clipped right edge, so the wider
+        // touch size has to grow leftwards.
+        className={`${DRAWER_TAB_BUTTON_CLASS} pointer-coarse:min-w-10 ${
+          expanded ? 'pointer-coarse:-ml-1' : ''
+        } ${
           /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
           isOver || highlighted
             ? `border-primary bg-card text-primary ${alwaysOpen ? 'relative z-10 -ml-px' : ''}`
