@@ -49,9 +49,9 @@ export default function TripHeaderSummary({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <div className='flex min-h-9 items-center gap-2'>
-        <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <h1 className='min-w-0 shrink truncate text-xl font-bold text-foreground'>
+      <div className='flex min-h-9 items-center gap-2 max-sm:min-h-0'>
+        <div className='flex min-w-0 flex-1 flex-col items-start gap-0 sm:flex-row sm:items-center sm:gap-3'>
+          <h1 className='max-w-full min-w-0 shrink truncate text-base font-bold text-foreground sm:text-xl'>
             {trip.title}
           </h1>
 
@@ -60,12 +60,12 @@ export default function TripHeaderSummary({
             aria-label='旅程摘要資訊'
             aria-hidden={expanded}
             className={`grid min-w-0 overflow-hidden transition-[grid-template-columns] duration-300 ease-in-out ${
-              expanded ? 'grid-cols-[0fr]' : 'grid-cols-[1fr]'
+              expanded ? 'grid-cols-[0fr] max-sm:hidden' : 'grid-cols-[1fr]'
             }`}
           >
             <div className='min-w-0 overflow-hidden'>
               <div
-                className={`flex min-w-0 shrink flex-col justify-center gap-0.5 border-l border-border pl-3 text-xs leading-tight text-muted-foreground transition-opacity duration-200 ${
+                className={`flex min-w-0 shrink flex-col justify-center gap-0.5 border-border text-xs leading-tight text-muted-foreground transition-opacity duration-200 sm:border-l sm:pl-3 ${
                   expanded ? 'opacity-0' : 'opacity-100 delay-100'
                 }`}
               >
@@ -74,7 +74,7 @@ export default function TripHeaderSummary({
                   {!trip.description && imageCountBadge}
                 </span>
                 {trip.description && (
-                  <span className='flex min-w-0 items-center gap-1'>
+                  <span className='flex min-w-0 items-center gap-1 max-sm:hidden'>
                     <span className='truncate'>{trip.description}</span>
                     {imageCountBadge}
                   </span>
@@ -86,7 +86,7 @@ export default function TripHeaderSummary({
 
         <button
           onClick={onEdit}
-          className='flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+          className='flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-sm:hidden'
           aria-label='編輯旅程資訊'
           title='編輯旅程資訊'
         >

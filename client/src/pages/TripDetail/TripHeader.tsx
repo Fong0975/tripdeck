@@ -5,6 +5,7 @@ import {
   Download,
   Ellipsis,
   Loader2,
+  Pencil,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -22,6 +23,10 @@ interface Props {
   exporting?: boolean;
 }
 
+/**
+ * Top bar of the trip page: back button, title/summary and the trip menu. On
+ * narrow screens the edit action moves from the summary into the menu.
+ */
 export default function TripHeader({
   trip,
   onBack,
@@ -34,7 +39,7 @@ export default function TripHeader({
 
   return (
     <div className='relative border-b border-border bg-card/50'>
-      <div className='mx-auto flex max-w-7xl items-center gap-4 p-4'>
+      <div className='mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:p-4'>
         <button
           onClick={onBack}
           className='flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
@@ -56,6 +61,13 @@ export default function TripHeader({
           trigger={<Ellipsis size={20} />}
           triggerClassName='flex size-9 shrink-0 items-center justify-center rounded-lg'
           items={[
+            {
+              label: '編輯',
+              icon: <Pencil size={16} />,
+              onSelect: onEdit,
+              title: '編輯旅程資訊',
+              className: 'sm:hidden',
+            },
             {
               label: '時間軸',
               icon: <ChartGantt size={16} />,
