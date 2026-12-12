@@ -7,13 +7,18 @@ export default defineConfig({
     alias: {
       // Resolve the shared package from source so tests don't depend on a
       // prior `npm run build -w shared`; tsc and tsx still use its dist.
-      '@tripdeck/shared': path.resolve(__dirname, '../shared/src/index.ts'),
+      '@tripdeck/shared': path.resolve(
+        import.meta.dirname,
+        '../shared/src/index.ts',
+      ),
     },
   },
   test: {
     environment: 'node',
     globals: true,
     pool: 'threads',
+    isolate: false,
+    setupFiles: ['./src/test-utils/resetModules.ts'],
     clearMocks: true,
     include: ['src/**/*.test.ts'],
     reporters: process.env.CI ? ['default', 'json'] : ['default'],
