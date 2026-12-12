@@ -69,6 +69,17 @@ export function byAriaLabel(label: string) {
 }
 
 /**
+ * Returns a modal's overlay wrapper, the `fixed` element around the backdrop
+ * and the panel.
+ *
+ * @param container - The render container holding the modal.
+ * @returns The overlay element.
+ */
+export function getOverlay(container: HTMLElement): HTMLElement {
+  return container.querySelector('.fixed') as HTMLElement;
+}
+
+/**
  * Returns a modal's decorative backdrop. It has no accessible role or name;
  * `.absolute` uniquely identifies it (the modal wrapper itself is `fixed`).
  *

@@ -13,6 +13,8 @@ interface Props {
   isolateWheel?: boolean;
   /** Set to false when the dialog must be answered with one of its buttons. */
   closeOnBackdrop?: boolean;
+  /** Set to false for a panel that fills the whole screen. */
+  padded?: boolean;
 }
 
 /**
@@ -26,12 +28,13 @@ export default function ModalOverlay({
   backdropClassName = '',
   isolateWheel = false,
   closeOnBackdrop = true,
+  padded = true,
 }: Props) {
   useEscapeToClose(onClose);
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-center justify-center p-4'
+      className={`fixed inset-0 z-50 flex items-center justify-center ${padded ? 'p-4' : ''}`}
       onWheel={isolateWheel ? e => e.stopPropagation() : undefined}
     >
       <div

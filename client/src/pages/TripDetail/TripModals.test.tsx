@@ -108,7 +108,7 @@ vi.mock('@/components/EditDayNoteModal', () => ({
   ),
 }));
 
-vi.mock('@/components/DayMapModal', () => ({
+vi.mock('@/components/DayMap', () => ({
   default: ({
     tripId,
     days,

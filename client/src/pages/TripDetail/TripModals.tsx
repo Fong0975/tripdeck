@@ -1,7 +1,7 @@
 import type { UpdateDayBody } from '@tripdeck/shared';
 
 import AttractionModal from '@/components/AttractionModal';
-import DayMapModal from '@/components/DayMapModal';
+import DayMapModal from '@/components/DayMap';
 import EditDayNoteModal from '@/components/EditDayNoteModal';
 import EditTripModal from '@/components/EditTripModal';
 import ExportOptionsModal from '@/components/ExportOptionsModal';

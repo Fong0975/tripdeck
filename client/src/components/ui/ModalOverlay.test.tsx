@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getBackdrop } from '@/test-utils/queries';
+import { getBackdrop, getOverlay } from '@/test-utils/queries';
 
 import ModalOverlay from './ModalOverlay';
 
@@ -35,6 +35,22 @@ describe('ModalOverlay', () => {
       act(container);
 
       expect(onClose).toHaveBeenCalledTimes(expectedCalls);
+    },
+  );
+
+  it.each([
+    { padded: undefined, hasPadding: true },
+    { padded: false, hasPadding: false },
+  ])(
+    'pads around the panel: $hasPadding when padded is $padded',
+    ({ padded, hasPadding }) => {
+      const { container } = render(
+        <ModalOverlay onClose={vi.fn()} padded={padded}>
+          <p>panel</p>
+        </ModalOverlay>,
+      );
+
+      expect(getOverlay(container).matches('.p-4')).toBe(hasPadding);
     },
   );
 
