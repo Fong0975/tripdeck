@@ -168,4 +168,46 @@ describe('ImageLightbox', () => {
 
     expect(parentOnClick).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      description: 'a leftward drag shows the next image',
+      initialIndex: 1,
+      endX: 100,
+      expectedAlt: 'Image 3',
+    },
+    {
+      description: 'a rightward drag shows the previous image',
+      initialIndex: 1,
+      endX: 300,
+      expectedAlt: 'Image 1',
+    },
+    {
+      description: 'a short drag changes nothing',
+      initialIndex: 1,
+      endX: 180,
+      expectedAlt: 'Image 2',
+    },
+    {
+      description: 'a leftward drag stops at the last image',
+      initialIndex: 2,
+      endX: 100,
+      expectedAlt: 'Image 3',
+    },
+    {
+      description: 'a rightward drag stops at the first image',
+      initialIndex: 0,
+      endX: 300,
+      expectedAlt: 'Image 1',
+    },
+  ])('$description', ({ initialIndex, endX, expectedAlt }) => {
+    const { onClose } = renderLightbox(makeImages(3), initialIndex);
+    const image = screen.getByRole('img');
+
+    fireEvent.pointerDown(image, { clientX: 200, pointerId: 1 });
+    fireEvent.pointerUp(image, { clientX: endX, pointerId: 1 });
+
+    expect(screen.getByRole('img')).toHaveAttribute('alt', expectedAlt);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
