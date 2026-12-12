@@ -133,6 +133,24 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /*
+   * iOS sizes native date and time fields from their content, ignoring `width`,
+   * so they overflow their column. The query limits this to iOS, leaving the
+   * picker controls of desktop browsers as they are.
+   */
+  @supports (-webkit-touch-callout: none) {
+    input:where(
+        [type='date'],
+        [type='time'],
+        [type='datetime-local'],
+        [type='month'],
+        [type='week']
+      ) {
+      appearance: none;
+      min-width: 0;
+    }
+  }
 }
 
 @utility glass {
