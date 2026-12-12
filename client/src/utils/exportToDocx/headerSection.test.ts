@@ -2,7 +2,7 @@ import type { Paragraph } from 'docx';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { textRuns } from '@/test-utils/docx';
-import { makeTrip } from '@/test-utils/fixtures';
+import { makeImage, makeTrip } from '@/test-utils/fixtures';
 
 import { makeHeaderSection } from './headerSection';
 import { makeImageParagraphs } from './imageHelpers';
@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe('makeHeaderSection', () => {
-  it('always includes a HEADING_1 paragraph with the trip title', async () => {
+  it('always includes a TITLE paragraph with the trip title', async () => {
     const paragraphs = await makeHeaderSection(
       makeTrip({ title: '東京行' }),
       3,
@@ -25,7 +25,7 @@ describe('makeHeaderSection', () => {
     const heading = paragraphs.find(
       p =>
         (p as unknown as { options: { heading?: string } }).options.heading ===
-        'Heading1',
+        'Title',
     );
     expect(heading).toBeDefined();
     expect(textRuns()).toContain('東京行');
@@ -113,12 +113,20 @@ describe('makeHeaderSection', () => {
     expect(paragraphs).toContain(sentinelB);
   });
 
-  it('ends with a divider paragraph', async () => {
-    const paragraphs = await makeHeaderSection(makeTrip(), 3);
+  it.each([
+    { description: 'the chosen image', cover: 2, expectedOrder: [2, 1, 3] },
+    { description: 'the first image', cover: 'auto', expectedOrder: [1, 2, 3] },
+    { description: 'no image', cover: 'random', expectedOrder: [1, 2, 3] },
+  ] as const)(
+    'puts $description first when the cover is $cover',
+    async ({ cover, expectedOrder }) => {
+      const images = [1, 2, 3].map(id => makeImage({ id }));
 
-    const last = paragraphs[paragraphs.length - 1] as unknown as {
-      options: { border?: unknown };
-    };
-    expect(last.options.border).toBeDefined();
-  });
+      await makeHeaderSection(makeTrip({ images, cover }), 3);
+
+      expect(
+        vi.mocked(makeImageParagraphs).mock.calls.map(([img]) => img.id),
+      ).toEqual(expectedOrder);
+    },
+  );
 });

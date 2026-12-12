@@ -277,6 +277,26 @@ describe('makeImageParagraphs', () => {
   );
 
   it.each([
+    { maxWidth: 452, expectedWidth: 452 },
+    { maxWidth: 200, expectedWidth: 200 },
+  ])(
+    'limits the picture to a maxWidth of $maxWidth',
+    async ({ maxWidth, expectedWidth }) => {
+      vi.mocked(fetch).mockResolvedValue(
+        makeResponse(true, new ArrayBuffer(4), 'image/jpeg'),
+      );
+
+      const result = await makeImageParagraphs(makeImage(), maxWidth);
+
+      expect(result[0]).toMatchObject({
+        options: {
+          children: [{ options: { transformation: { width: expectedWidth } } }],
+        },
+      });
+    },
+  );
+
+  it.each([
     { description: 'a title is present', title: '夕陽', expectCaption: true },
     { description: 'no title is present', title: '', expectCaption: false },
   ])(

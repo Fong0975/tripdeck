@@ -12,10 +12,10 @@ vi.mock('docx');
 describe('parseMarkdownContent', () => {
   describe('block structure', () => {
     it.each([
-      { input: '# Title', size: 28 },
-      { input: '## Title', size: 26 },
-      { input: '### Title', size: 24 },
-      { input: '#### Title', size: 24 },
+      { input: '# Title', size: 24 },
+      { input: '## Title', size: 24 },
+      { input: '### Title', size: 22 },
+      { input: '#### Title', size: 22 },
       { input: '##### Title', size: 22 },
       { input: '###### Title', size: 22 },
     ])('renders $input as a bold heading run', ({ input, size }) => {

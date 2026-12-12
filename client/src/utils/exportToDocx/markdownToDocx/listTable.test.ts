@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { textRun } from '@/test-utils/docx';
 
+import { BULLET_REFERENCE } from '../bulletNumbering';
 import { QUOTE_BORDER, TABLE_HEADER_SHADING } from '../constants';
 import { parseMarkdownContent } from '../markdownToDocx';
 
@@ -15,18 +16,23 @@ import {
 
 vi.mock('docx');
 
+/** Paragraph options of a bulleted item at `level`. */
+function bulletAt(level: number) {
+  return { numbering: { reference: BULLET_REFERENCE, level } };
+}
+
 describe('parseMarkdownContent', () => {
   describe('lists', () => {
     it.each([
       {
         description: 'a dash bullet',
         input: '- Item',
-        expected: [paragraph([textRun('Item')], { bullet: { level: 0 } })],
+        expected: [paragraph([textRun('Item')], bulletAt(0))],
       },
       {
         description: 'an asterisk bullet',
         input: '* Item',
-        expected: [paragraph([textRun('Item')], { bullet: { level: 0 } })],
+        expected: [paragraph([textRun('Item')], bulletAt(0))],
       },
       {
         description: 'an ordered item with a literal prefix and indent',
@@ -49,30 +55,26 @@ describe('parseMarkdownContent', () => {
       {
         description: 'a checked task list item',
         input: '- [x] done',
-        expected: [
-          paragraph([textRun('☑ '), textRun('done')], { bullet: { level: 0 } }),
-        ],
+        expected: [paragraph([textRun('☑ '), textRun('done')], bulletAt(0))],
       },
       {
         description: 'an unchecked task list item',
         input: '- [ ] todo',
-        expected: [
-          paragraph([textRun('☐ '), textRun('todo')], { bullet: { level: 0 } }),
-        ],
+        expected: [paragraph([textRun('☐ '), textRun('todo')], bulletAt(0))],
       },
       {
         description: 'a nested bullet one level deeper',
         input: '- outer\n  - inner',
         expected: [
-          paragraph([textRun('outer')], { bullet: { level: 0 } }),
-          paragraph([textRun('inner')], { bullet: { level: 1 } }),
+          paragraph([textRun('outer')], bulletAt(0)),
+          paragraph([textRun('inner')], bulletAt(1)),
         ],
       },
       {
         description: 'a nested ordered list indented one step further',
         input: '- outer\n  1. inner',
         expected: [
-          paragraph([textRun('outer')], { bullet: { level: 0 } }),
+          paragraph([textRun('outer')], bulletAt(0)),
           paragraph([textRun('1. '), textRun('inner')], {
             indent: { left: 720 },
           }),
@@ -85,7 +87,7 @@ describe('parseMarkdownContent', () => {
     it('carries the blockquote border onto list items inside it', () => {
       expect(parseMarkdownContent('> - item')).toEqual([
         paragraph([textRun('item', { italics: true })], {
-          bullet: { level: 0 },
+          ...bulletAt(0),
           border: { left: QUOTE_BORDER },
         }),
       ]);
@@ -93,7 +95,7 @@ describe('parseMarkdownContent', () => {
 
     it('indents a bullet item that opens with a non-paragraph block', () => {
       expect(parseMarkdownContent('- # Heading')).toEqual([
-        paragraph([textRun('Heading', { bold: true, size: 28 })], {
+        paragraph([textRun('Heading', { bold: true, size: 24 })], {
           spacing: HEADING_SPACING,
           indent: { left: 360 },
         }),
@@ -103,7 +105,7 @@ describe('parseMarkdownContent', () => {
     it('keeps the ordinal on its own line when an ordered item opens with a non-paragraph block', () => {
       expect(parseMarkdownContent('1. # Heading')).toEqual([
         paragraph([textRun('1. ')], { indent: { left: 360 } }),
-        paragraph([textRun('Heading', { bold: true, size: 28 })], {
+        paragraph([textRun('Heading', { bold: true, size: 24 })], {
           spacing: HEADING_SPACING,
           indent: { left: 360 },
         }),

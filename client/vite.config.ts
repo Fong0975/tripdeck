@@ -18,7 +18,7 @@ const NODE_TEST_FILES = [
   'src/utils/mapsApi/**/*.test.ts',
   'src/utils/googleMaps/mapPoints.test.ts',
   'src/utils/exportToDocx/dayMapImage/{mapProjection,labelLayout,tileLayer}.test.ts',
-  'src/utils/exportToDocx/{attractionTable,constants,dayNotesSection,headerSection,index,markdownToDocx,transportTable}.test.ts',
+  'src/utils/exportToDocx/{attractionRows,bulletNumbering,constants,dayHeading,dayNotesSection,dayScheduleTable,documentSetup,headerSection,index,markdownToDocx,overviewSection,timeRange,timeTable,transportRow}.test.ts',
 ];
 
 const ENV_DIR = path.resolve(import.meta.dirname, '..');

@@ -23,13 +23,23 @@ export const AlignmentType = {
   RIGHT: 'right',
 };
 export const BorderStyle = { NONE: 'none', SINGLE: 'single' };
-export const HeadingLevel = { HEADING_1: 'Heading1' };
-export const ShadingType = { SOLID: 'solid' };
+export const HeadingLevel = {
+  TITLE: 'Title',
+  HEADING_1: 'Heading1',
+  HEADING_2: 'Heading2',
+};
+export const LevelFormat = { BULLET: 'bullet' };
+export const PageNumber = { CURRENT: 'CURRENT', TOTAL_PAGES: 'TOTAL_PAGES' };
+export const ShadingType = { CLEAR: 'clear' };
 export const WidthType = { DXA: 'dxa', PERCENTAGE: 'pct' };
 
+export const Bookmark = mockComponent('Bookmark');
 export const Document = mockComponent('Document');
 export const ExternalHyperlink = mockComponent('ExternalHyperlink');
+export const Footer = mockComponent('Footer');
+export const Header = mockComponent('Header');
 export const ImageRun = mockComponent('ImageRun');
+export const InternalHyperlink = mockComponent('InternalHyperlink');
 export const Paragraph = mockComponent('Paragraph');
 export const Table = mockComponent('Table');
 export const TableCell = mockComponent('TableCell');
