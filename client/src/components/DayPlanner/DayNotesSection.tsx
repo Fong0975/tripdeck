@@ -76,7 +76,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
         >
           <div className='overflow-hidden'>
             <div
-              className={`mt-2 space-y-2 rounded-xl border border-border bg-muted/60 p-3 text-left shadow-inner transition-opacity duration-200 ${
+              className={`mt-2 space-y-2 rounded-xl border border-border bg-muted/60 p-2 text-left shadow-inner transition-opacity duration-200 ${
                 expanded ? 'opacity-100 delay-100' : 'opacity-0'
               }`}
             >
@@ -87,6 +87,7 @@ export default function DayNotesSection({ day, actions, children }: Props) {
               )}
               {images.length > 0 && (
                 <ImageStrip
+                  size='lg'
                   images={images}
                   onOpenLightbox={() => setLightboxIndex(0)}
                 />

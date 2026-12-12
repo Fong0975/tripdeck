@@ -26,6 +26,18 @@ describe('ImageStrip', () => {
     expect(screen.getByText('+2')).toBeInTheDocument();
   });
 
+  it.each([
+    { name: 'by default', size: undefined, expected: 'size-7' },
+    { name: 'when size is sm', size: 'sm', expected: 'size-7' },
+    { name: 'when size is lg', size: 'lg', expected: 'size-24' },
+  ] as const)('sizes the thumbnails $name', ({ size, expected }) => {
+    const images: UploadedImage[] = [{ id: 1, filename: 'a.jpg', title: 'A' }];
+
+    render(<ImageStrip images={images} onOpenLightbox={vi.fn()} size={size} />);
+
+    expect(screen.getByAltText('A')).toHaveClass(expected);
+  });
+
   it('does not show an overflow count for 3 or fewer images', () => {
     const images: UploadedImage[] = [
       { id: 1, filename: 'a.jpg', title: 'Img 1' },

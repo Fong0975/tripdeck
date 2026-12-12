@@ -122,6 +122,7 @@ export default function TripHeaderSummary({
             )}
             {imageCount > 0 && (
               <ImageStrip
+                size='lg'
                 images={trip.images ?? []}
                 onOpenLightbox={() => setLightboxIndex(0)}
               />
