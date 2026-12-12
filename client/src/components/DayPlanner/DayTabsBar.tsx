@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 
+import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
 import type { DayPlan } from '@/types';
 import { formatDayDate } from '@/utils/dayLabel';
 import { dayTabDroppableId } from '@/utils/dndIds';
@@ -26,7 +27,7 @@ function DayTab({ day, dayIndex, selected, onSelect }: TabProps) {
       className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
         /* v8 ignore next 5 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
         isOver
-          ? 'border-primary bg-primary/20 text-primary ring-2 ring-primary/40'
+          ? `${DROP_TARGET_ACTIVE_CLASS} text-primary`
           : selected
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'

@@ -48,20 +48,64 @@ describe('tabFirstCollisionDetection', () => {
     expect(dnd.rectIntersection).not.toHaveBeenCalled();
   });
 
+  it.each([{ name: 'nothing under the pointer', pointer: [] }])(
+    'falls back to rect intersection for $name',
+    ({ pointer }) => {
+      dnd.pointerWithin.mockReturnValue(pointer);
+
+      expect(tabFirstCollisionDetection(args)).toEqual([hit('rect-result')]);
+      expect(dnd.rectIntersection).toHaveBeenCalledWith(args);
+    },
+  );
+
+  const rect = (left: number, top: number, right: number, bottom: number) => ({
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+  });
+  const withRects = {
+    droppableRects: new Map<string | number, ReturnType<typeof rect>>([
+      ['unscheduled', rect(0, 0, 300, 800)],
+      [5, rect(10, 10, 290, 60)],
+      ['day-0', rect(0, 0, 900, 800)],
+      [3, rect(100, 100, 800, 160)],
+      [9, rect(1000, 0, 1100, 50)],
+    ]),
+  } as unknown as Args;
+
   it.each([
     {
-      name: 'only lists and cards under the pointer',
-      pointer: [hit('day-0'), hit(101)],
+      name: 'the panel and the cards inside it, dropping the day list beneath',
+      pointer: [hit(5), hit('day-0'), hit('unscheduled')],
+      expected: [hit(5), hit('unscheduled')],
     },
     {
-      name: 'the unscheduled panel under the pointer',
-      pointer: [hit('unscheduled')],
+      name: 'only the panel when the pointer is in a gap between cards',
+      pointer: [hit('unscheduled'), hit('day-0')],
+      expected: [hit('unscheduled')],
     },
-    { name: 'nothing under the pointer', pointer: [] },
-  ])('falls back to rect intersection for $name', ({ pointer }) => {
+    {
+      name: 'the day list and its cards when the pointer is over the day',
+      pointer: [hit(3), hit('day-0')],
+      expected: [hit(3), hit('day-0')],
+    },
+    {
+      name: 'only the day list in an empty part of it',
+      pointer: [hit('day-0')],
+      expected: [hit('day-0')],
+    },
+    {
+      name: 'cards outside the list dropped even when under the pointer',
+      pointer: [hit('day-0'), hit(9)],
+      expected: [hit('day-0')],
+    },
+  ])('keeps $name', ({ pointer, expected }) => {
     dnd.pointerWithin.mockReturnValue(pointer);
 
-    expect(tabFirstCollisionDetection(args)).toEqual([hit('rect-result')]);
-    expect(dnd.rectIntersection).toHaveBeenCalledWith(args);
+    expect(tabFirstCollisionDetection(withRects)).toEqual(expected);
+    expect(dnd.rectIntersection).not.toHaveBeenCalled();
   });
 });

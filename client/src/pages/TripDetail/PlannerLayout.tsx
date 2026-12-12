@@ -20,6 +20,7 @@ import DesktopTimelinePanel from './DesktopTimelinePanel';
 import DrawerTab from './DrawerTab';
 import PlannerDrawer from './PlannerDrawer';
 import type { BoardCallbacks } from './useBoardHandlers';
+import { useDropHighlight } from './useDropHighlight';
 import { usePlannerDrawers } from './usePlannerDrawers';
 
 const noop = () => {};
@@ -107,9 +108,32 @@ export default function PlannerLayout({
   } = usePlannerDrawers(isDesktop);
   const panelCollapsed = !isDesktop && !unscheduledOpen;
 
+  const unscheduledIds = useMemo(
+    () => content.unscheduledAttractions.map(a => a.id),
+    [content.unscheduledAttractions],
+  );
+  const dayIds = useMemo(
+    () => content.days[selectedDayIndex]?.attractions.map(a => a.id) ?? [],
+    [content.days, selectedDayIndex],
+  );
+  const {
+    highlight,
+    onDragOver: handleDragOver,
+    clear: clearDropHighlight,
+  } = useDropHighlight({
+    unscheduledIds,
+    dayIndex: selectedDayIndex,
+    dayIds,
+  });
+  const dropHighlighted = highlight === 'unscheduled';
+
   const handleDragStart = (event: DragStartEvent) => {
     closeAll();
     onDragStart(event);
+  };
+  const handleDragEnd = (event: DragEndEvent) => {
+    clearDropHighlight();
+    onDragEnd(event);
   };
 
   const activeAttraction = useMemo(
@@ -140,7 +164,9 @@ export default function PlannerLayout({
       collisionDetection={tabFirstCollisionDetection}
       measuring={DROPPABLE_MEASURING}
       onDragStart={handleDragStart}
-      onDragEnd={onDragEnd}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={clearDropHighlight}
     >
       <div className={GRID_CLASSES}>
         <PlannerDrawer
@@ -151,7 +177,7 @@ export default function PlannerLayout({
             (isDesktop && timelineOpen)
           }
           columnFromLg
-          panelClassName={`overflow-y-auto p-4 ${timelineOpen ? 'lg:hidden' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:border-border lg:bg-card lg:shadow-none`}
+          panelClassName={`flex flex-col overflow-y-auto ${timelineOpen ? 'lg:hidden' : ''} ${dropHighlighted ? 'max-lg:ring-1 max-lg:ring-primary max-lg:ring-inset' : ''} lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-l-none lg:rounded-r-2xl lg:border lg:border-l-0 lg:shadow-none ${dropHighlighted ? 'lg:border-primary lg:bg-primary/5' : 'lg:border-border lg:bg-card'}`}
           tab={
             !isDesktop && (
               <UnscheduledTab
@@ -172,6 +198,7 @@ export default function PlannerLayout({
             onDelete={deleteUnscheduled}
             onDuplicate={duplicateUnscheduled}
             dropDisabled={panelCollapsed}
+            compactCards={activeAttractionId !== null}
           />
         </PlannerDrawer>
 
@@ -184,6 +211,7 @@ export default function PlannerLayout({
             selectedIndex={selectedDayIndex}
             onSelectDay={onSelectDay}
             compactCards={activeAttractionId !== null}
+            dropHighlighted={highlight === 'day'}
             onAddAttraction={onAddAttraction}
             onEditAttraction={onEditAttraction}
             onDeleteAttraction={onDeleteAttraction}
@@ -201,7 +229,8 @@ export default function PlannerLayout({
               controlsId={UNSCHEDULED_PANEL_ID}
               expanded={false}
               onToggle={toggleUnscheduled}
-              dropDisabled
+              dropDisabled={false}
+              highlighted={dropHighlighted && !timelineOpen}
               alwaysOpen={!timelineOpen}
               showChevrons={false}
               className='h-auto'

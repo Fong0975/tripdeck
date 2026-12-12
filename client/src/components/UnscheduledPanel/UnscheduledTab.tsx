@@ -24,6 +24,12 @@ interface Props {
   alwaysOpen?: boolean;
   /** Whether the chevrons are shown; hide them when the tab does not expand or collapse anything. */
   showChevrons?: boolean;
+  /**
+   * A dragged card is over the unscheduled area (the list or this tab), so the
+   * tab is outlined to match the list. On large screens it is also pulled over
+   * the list's edge so the two outlines read as one shape.
+   */
+  highlighted?: boolean;
   /** Size and placement classes of the tab's touch area. */
   className: string;
 }
@@ -45,6 +51,7 @@ export default function UnscheduledTab({
   dropDisabled,
   alwaysOpen = false,
   showChevrons = true,
+  highlighted = false,
   className,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
@@ -72,8 +79,8 @@ export default function UnscheduledTab({
         }
         className={`${DRAWER_TAB_BUTTON_CLASS} ${
           /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
-          isOver
-            ? 'border-primary bg-primary/20 text-primary ring-2 ring-primary/40'
+          isOver || highlighted
+            ? `border-primary bg-card text-primary ${alwaysOpen ? 'relative z-10 -ml-px' : ''}`
             : alwaysOpen
               ? DRAWER_TAB_TONE.selected
               : DRAWER_TAB_TONE.idle

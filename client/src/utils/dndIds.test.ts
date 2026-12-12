@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dayListDroppableId,
   dayTabDroppableId,
+  isListDroppableId,
   isTabDroppableId,
   UNSCHEDULED_DROPPABLE_ID,
   UNSCHEDULED_TAB_DROPPABLE_ID,
@@ -53,5 +54,17 @@ describe('dndIds', () => {
     { id: 100, expected: false },
   ])('isTabDroppableId($id) is $expected', ({ id, expected }) => {
     expect(isTabDroppableId(id)).toBe(expected);
+  });
+
+  it.each([
+    { id: 'unscheduled', expected: true },
+    { id: 'day-0', expected: true },
+    { id: 'day-12', expected: true },
+    { id: 'unscheduled-tab', expected: false },
+    { id: 'day-tab-0', expected: false },
+    { id: 'day-', expected: false },
+    { id: 100, expected: false },
+  ])('isListDroppableId($id) is $expected', ({ id, expected }) => {
+    expect(isListDroppableId(id)).toBe(expected);
   });
 });

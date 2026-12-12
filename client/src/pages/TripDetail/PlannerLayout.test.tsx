@@ -1,5 +1,7 @@
 import {
   type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
   MeasuringStrategy,
 } from '@dnd-kit/core';
@@ -27,6 +29,9 @@ import PlannerLayout from './PlannerLayout';
 // without real pointer events.
 const dndContext = vi.hoisted(() => ({
   onDragStart: undefined as ((event: DragStartEvent) => void) | undefined,
+  onDragOver: undefined as ((event: DragOverEvent) => void) | undefined,
+  onDragEnd: undefined as ((event: DragEndEvent) => void) | undefined,
+  onDragCancel: undefined as (() => void) | undefined,
   collisionDetection: undefined as CollisionDetection | undefined,
   measuring: undefined as unknown,
 }));
@@ -38,15 +43,24 @@ vi.mock('@dnd-kit/core', async importOriginal => {
     DndContext: ({
       children,
       onDragStart,
+      onDragOver,
+      onDragEnd,
+      onDragCancel,
       collisionDetection,
       measuring,
     }: {
       children: ReactNode;
       onDragStart: (event: DragStartEvent) => void;
+      onDragOver: (event: DragOverEvent) => void;
+      onDragEnd: (event: DragEndEvent) => void;
+      onDragCancel: () => void;
       collisionDetection: CollisionDetection;
       measuring: unknown;
     }) => {
       dndContext.onDragStart = onDragStart;
+      dndContext.onDragOver = onDragOver;
+      dndContext.onDragEnd = onDragEnd;
+      dndContext.onDragCancel = onDragCancel;
       dndContext.collisionDetection = collisionDetection;
       dndContext.measuring = measuring;
       return children;
@@ -68,9 +82,11 @@ vi.mock('@/components/DayPlanner', () => ({
     onAddAttraction: (d: number | null) => void;
     onEditDayNote: (d: number) => void;
     compactCards?: boolean;
+    dropHighlighted?: boolean;
   }) => (
     <div>
       <span>day-planner-{props.selectedIndex}</span>
+      <span>day-drop-highlighted-{String(props.dropHighlighted)}</span>
       <span>compact-cards-{String(props.compactCards)}</span>
       <button onClick={() => props.onSelectDay(1)}>select-day</button>
       <button onClick={() => props.onAddAttraction(props.selectedIndex)}>
@@ -97,10 +113,12 @@ vi.mock('@/components/UnscheduledPanel', () => ({
     onDelete: (id: number) => void;
     onDuplicate: (a: { id: number }) => void;
     dropDisabled?: boolean;
+    compactCards?: boolean;
   }) => (
     <div>
       <span>unscheduled-count-{props.attractions.length}</span>
       <span>drop-disabled-{String(props.dropDisabled)}</span>
+      <span>unscheduled-compact-{String(Boolean(props.compactCards))}</span>
       <button onClick={props.onAdd}>add-unscheduled</button>
       <button onClick={() => props.onEdit(props.attractions[0])}>
         edit-unscheduled
@@ -124,6 +142,7 @@ vi.mock('@/components/UnscheduledPanel/UnscheduledTab', () => ({
     dropDisabled: boolean;
     alwaysOpen?: boolean;
     showChevrons?: boolean;
+    highlighted?: boolean;
     className: string;
   }) => (
     <button
@@ -143,6 +162,7 @@ vi.mock('@/components/UnscheduledPanel/UnscheduledTab', () => ({
       tab-count-{props.count}
       <span>tab-drop-disabled-{String(props.dropDisabled)}</span>
       <span>tab-always-open-{String(Boolean(props.alwaysOpen))}</span>
+      <span>tab-highlighted-{String(Boolean(props.highlighted))}</span>
       <span>tab-chevrons-{String(props.showChevrons ?? true)}</span>
     </button>
   ),
@@ -304,6 +324,9 @@ describe('PlannerLayout', () => {
       });
 
       expect(screen.getByText(`compact-cards-${expected}`)).toBeInTheDocument();
+      expect(
+        screen.getByText(`unscheduled-compact-${expected}`),
+      ).toBeInTheDocument();
     },
   );
 
@@ -547,7 +570,7 @@ describe('PlannerLayout', () => {
 
       expect(getPanel()).not.toHaveAttribute('inert');
       expect(screen.getByText('drop-disabled-false')).toBeInTheDocument();
-      expect(screen.getByText('tab-drop-disabled-true')).toBeInTheDocument();
+      expect(screen.getByText('tab-drop-disabled-false')).toBeInTheDocument();
     });
 
     it('shows the unscheduled label tab and the timeline tab in one tab strip', () => {
@@ -818,4 +841,117 @@ describe('PlannerLayout', () => {
       ).not.toBeInTheDocument();
     },
   );
+
+  describe('drop highlight', () => {
+    const overEvent = (activeId: number, overId: string | number) =>
+      ({
+        active: { id: activeId },
+        over: { id: overId },
+      }) as unknown as DragOverEvent;
+    const expectHighlighted = (on: boolean) => {
+      const panel = expect(getPanel());
+      (on ? panel : panel.not).toHaveClass('lg:border-primary');
+      expect(screen.queryByText('tab-highlighted-true') !== null).toBe(on);
+    };
+
+    it.each([
+      { name: 'the panel', overId: 'unscheduled' },
+      { name: 'the tab', overId: 'unscheduled-tab' },
+      { name: 'an unscheduled card', overId: 90 },
+    ])('outlines the panel and its tab together over $name', ({ overId }) => {
+      mockDesktop(true);
+      renderLayout();
+      expectHighlighted(false);
+
+      act(() => dndContext.onDragOver?.(overEvent(10, overId)));
+
+      expectHighlighted(true);
+    });
+
+    it('does not frame it over a day or for an unscheduled card itself', () => {
+      mockDesktop(true);
+      renderLayout();
+
+      act(() => dndContext.onDragOver?.(overEvent(10, 'day-0')));
+      expectHighlighted(false);
+
+      act(() => dndContext.onDragOver?.(overEvent(90, 'unscheduled')));
+      expectHighlighted(false);
+    });
+
+    it.each([
+      {
+        name: 'the drag ends',
+        finish: () => dndContext.onDragEnd?.({} as DragEndEvent),
+      },
+      {
+        name: 'the drag is cancelled',
+        finish: () => dndContext.onDragCancel?.(),
+      },
+    ])('removes the frame when $name', ({ finish }) => {
+      mockDesktop(true);
+      renderLayout();
+      act(() => dndContext.onDragOver?.(overEvent(10, 'unscheduled')));
+      expectHighlighted(true);
+
+      act(() => finish());
+
+      expectHighlighted(false);
+    });
+
+    it('forwards the drag end to the handler it was given', () => {
+      mockDesktop(true);
+      const { props } = renderLayout();
+      const event = { active: { id: 10 } } as unknown as DragEndEvent;
+
+      act(() => dndContext.onDragEnd?.(event));
+
+      expect(props.onDragEnd).toHaveBeenCalledWith(event);
+    });
+
+    it('rings the drawer instead on a small screen', () => {
+      mockDesktop(false);
+      renderLayout();
+
+      act(() => dndContext.onDragOver?.(overEvent(10, 'unscheduled')));
+
+      expect(getPanel()).toHaveClass('max-lg:ring-1', 'max-lg:ring-primary');
+    });
+
+    it.each([
+      { name: 'the day list', active: 90, over: 'day-1', expected: true },
+      { name: 'another day list', active: 90, over: 'day-0', expected: false },
+      {
+        name: 'the unscheduled panel',
+        active: 90,
+        over: 'unscheduled',
+        expected: false,
+      },
+    ])('frames the shown day only over $name', ({ active, over, expected }) => {
+      mockDesktop(true);
+      renderLayout();
+      expect(
+        screen.getByText('day-drop-highlighted-false'),
+      ).toBeInTheDocument();
+
+      act(() => dndContext.onDragOver?.(overEvent(active, over)));
+
+      expect(screen.queryByText('day-drop-highlighted-true') !== null).toBe(
+        expected,
+      );
+    });
+
+    it('stops framing the day when the drag ends', () => {
+      mockDesktop(true);
+      renderLayout();
+      act(() => dndContext.onDragOver?.(overEvent(90, 'day-1')));
+      expect(screen.getByText('day-drop-highlighted-true')).toBeInTheDocument();
+
+      act(() => dndContext.onDragEnd?.({} as DragEndEvent));
+
+      expect(
+        screen.getByText('day-drop-highlighted-false'),
+      ).toBeInTheDocument();
+    });
+  });
 });

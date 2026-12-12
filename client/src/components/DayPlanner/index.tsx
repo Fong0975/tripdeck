@@ -6,6 +6,7 @@ import {
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
+import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
 import type { Attraction, DayPlan, TravelConnection } from '@/types';
@@ -29,6 +30,8 @@ interface Props {
   onSelectDay: (dayIndex: number) => void;
   /** Shows the day's cards as titles only, e.g. while one is being dragged. */
   compactCards?: boolean;
+  /** Frames the day's list as the target of the card being dragged. */
+  dropHighlighted?: boolean;
   onEditDayNote: (dayIndex: number) => void;
   onOpenDayMap: (dayIndex: number) => void;
   onAddAttraction: (dayIndex: number) => void;
@@ -68,6 +71,7 @@ export default function DayPlanner({
   selectedIndex,
   onSelectDay,
   compactCards = false,
+  dropHighlighted = false,
   onEditDayNote,
   onOpenDayMap,
   onAddAttraction,
@@ -82,7 +86,7 @@ export default function DayPlanner({
   onDeleteLocation,
 }: Props) {
   const day = days[selectedIndex];
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: dayListDroppableId(selectedIndex),
   });
   const isWeatherEnabled = useWeatherEnabled();
@@ -133,7 +137,7 @@ export default function DayPlanner({
   }
 
   return (
-    <div className='flex flex-1 flex-col gap-3 pt-6 lg:pt-0'>
+    <div className='flex min-h-full flex-1 flex-col gap-3 pt-6 lg:pt-0'>
       <DayTabsBar
         days={days}
         selectedIndex={selectedIndex}
@@ -176,11 +180,8 @@ export default function DayPlanner({
 
       <div
         ref={setNodeRef}
-        className={`flex min-h-50 flex-1 flex-col rounded-2xl p-3 transition-colors ${
-          /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
-          isOver
-            ? 'border-2 border-dashed border-primary/30 bg-primary/5'
-            : 'border-2 border-transparent'
+        className={`flex min-h-50 flex-1 flex-col rounded-2xl border p-3 transition-colors ${
+          dropHighlighted ? DROP_TARGET_ACTIVE_CLASS : 'border-transparent'
         }`}
       >
         <SortableContext

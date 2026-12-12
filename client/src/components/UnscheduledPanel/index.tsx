@@ -19,6 +19,8 @@ interface Props {
   onDuplicate: (attraction: Attraction) => void;
   /** Stops the panel from accepting drops, e.g. while it is collapsed away. */
   dropDisabled?: boolean;
+  /** Shows the cards as titles only, e.g. while one is being dragged. */
+  compactCards?: boolean;
 }
 
 /**
@@ -33,8 +35,9 @@ export default function UnscheduledPanel({
   onDelete,
   onDuplicate,
   dropDisabled = false,
+  compactCards = false,
 }: Props) {
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: UNSCHEDULED_DROPPABLE_ID,
     disabled: dropDisabled,
   });
@@ -45,8 +48,9 @@ export default function UnscheduledPanel({
 
   return (
     <section
+      ref={setNodeRef}
       aria-label='未排程景點'
-      className='flex min-h-0 flex-1 flex-col gap-3'
+      className='flex min-h-full flex-1 flex-col gap-3 p-4'
     >
       <div className='flex items-center justify-between px-1'>
         <h2 className='text-sm font-semibold text-foreground'>
@@ -57,15 +61,7 @@ export default function UnscheduledPanel({
         </h2>
       </div>
 
-      <div
-        ref={setNodeRef}
-        className={`flex min-h-50 flex-1 flex-col rounded-2xl p-3 transition-colors ${
-          /* v8 ignore next 3 -- isOver drag-over styling requires simulating an active dnd-kit drag state */
-          isOver
-            ? 'border-2 border-dashed border-primary/30 bg-primary/5'
-            : 'border-2 border-transparent bg-muted/30'
-        }`}
-      >
+      <div className='flex min-h-50 flex-1 flex-col'>
         <SortableContext
           items={attractionIds}
           strategy={verticalListSortingStrategy}
@@ -77,6 +73,7 @@ export default function UnscheduledPanel({
                 key={attraction.id}
                 attraction={attraction}
                 collapsible
+                compact={compactCards}
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onDuplicate={onDuplicate}

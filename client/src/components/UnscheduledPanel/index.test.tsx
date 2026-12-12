@@ -44,13 +44,18 @@ vi.mock('../AttractionCard', () => ({
     onDelete: (id: number) => void;
     onDuplicate: (a: Attraction) => void;
     collapsible?: boolean;
+    compact?: boolean;
   }) => {
-    const { attraction, onEdit, onDelete, onDuplicate, collapsible } = props;
+    const { attraction, onEdit, onDelete, onDuplicate, collapsible, compact } =
+      props;
     return (
       <div>
         <span>attraction-{attraction.id}</span>
         <span>
           collapsible-{attraction.id}-{String(Boolean(collapsible))}
+        </span>
+        <span>
+          compact-{attraction.id}-{String(Boolean(compact))}
         </span>
         <button onClick={() => onEdit(attraction)}>edit-{attraction.id}</button>
         <button onClick={() => onDelete(attraction.id)}>
@@ -87,6 +92,23 @@ function setup(
 }
 
 describe('UnscheduledPanel', () => {
+  it.each([
+    { name: 'omitted', extra: {}, expected: false },
+    { name: 'false', extra: { compactCards: false }, expected: false },
+    { name: 'true', extra: { compactCards: true }, expected: true },
+  ])(
+    'passes compact=$expected to every card when compactCards is $name',
+    ({ extra, expected }) => {
+      setup([makeAttraction({ id: 1 }), makeAttraction({ id: 2 })], extra);
+
+      [1, 2].forEach(id =>
+        expect(
+          screen.getByText(`compact-${id}-${expected}`),
+        ).toBeInTheDocument(),
+      );
+    },
+  );
+
   it.each([
     { count: 0, showsEmpty: true },
     { count: 1, showsEmpty: false },

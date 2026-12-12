@@ -24,3 +24,11 @@ export function isTabDroppableId(id: string | number): boolean {
     (typeof id === 'string' && id.startsWith('day-tab-'))
   );
 }
+
+/** Whether a droppable id is a card list: the unscheduled panel or a day's list. */
+export function isListDroppableId(id: string | number): boolean {
+  return (
+    id === UNSCHEDULED_DROPPABLE_ID ||
+    (typeof id === 'string' && /^day-\d+$/.test(id))
+  );
+}
