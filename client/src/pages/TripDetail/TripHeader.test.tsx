@@ -57,34 +57,29 @@ describe('TripHeader', () => {
     ).toEqual(['編輯', '匯出']);
   });
 
-  it.each([
-    { entry: '編輯', hiddenOnDesktop: true },
-    { entry: '匯出', hiddenOnDesktop: false },
-  ])(
-    'shows the "$entry" menu entry only on small screens: $hiddenOnDesktop',
-    ({ entry, hiddenOnDesktop }) => {
-      renderHeader();
+  it('shows the export button on wide screens and the menu on narrow ones', () => {
+    renderHeader();
 
-      const item = screen.getByRole('menuitem', { name: entry });
-      if (hiddenOnDesktop) {
-        expect(item).toHaveClass('sm:hidden');
-      } else {
-        expect(item).not.toHaveClass('sm:hidden');
-      }
-    },
-  );
+    expect(screen.getByRole('button', { name: '匯出' })).toHaveClass(
+      'max-sm:hidden',
+    );
+    const menu = screen.getByTestId('trip-menu');
+    expect(menu).toHaveClass('sm:hidden');
+    expect(menu).toContainElement(screen.getByRole('menu'));
+  });
 
   it.each([
-    { entry: '編輯', handler: 'onEdit' },
-    { entry: '匯出', handler: 'onExport' },
+    { role: 'menuitem', entry: '編輯', handler: 'onEdit' },
+    { role: 'menuitem', entry: '匯出', handler: 'onExport' },
+    { role: 'button', entry: '匯出', handler: 'onExport' },
   ] as const)(
-    'calls $handler once when "$entry" is chosen',
-    async ({ entry, handler }) => {
+    'calls $handler once when the "$entry" $role is chosen',
+    async ({ role, entry, handler }) => {
       const callback = vi.fn();
       const user = userEvent.setup();
       renderHeader({ [handler]: callback });
 
-      await user.click(screen.getByRole('menuitem', { name: entry }));
+      await user.click(screen.getByRole(role, { name: entry }));
 
       expect(callback).toHaveBeenCalledTimes(1);
     },
@@ -98,12 +93,13 @@ describe('TripHeader', () => {
     ({ exporting, expectedLabel, expectedDisabled }) => {
       renderHeader({ exporting });
 
-      expect(screen.getByText(expectedLabel)).toBeInTheDocument();
-      const exportButton = screen.getByTitle('匯出行程');
-      if (expectedDisabled) {
-        expect(exportButton).toBeDisabled();
-      } else {
-        expect(exportButton).toBeEnabled();
+      for (const role of ['button', 'menuitem']) {
+        const exportControl = screen.getByRole(role, { name: expectedLabel });
+        if (expectedDisabled) {
+          expect(exportControl).toBeDisabled();
+        } else {
+          expect(exportControl).toBeEnabled();
+        }
       }
     },
   );
