@@ -13,6 +13,7 @@ vi.mock('../../repositories/attraction', () => ({
 }));
 vi.mock('../../repositories/trip', () => ({
   findDayByIdAndTripId: vi.fn(),
+  tripExists: vi.fn(),
 }));
 
 import * as attractionRepo from '../../repositories/attraction';
@@ -26,10 +27,12 @@ import {
 
 import {
   addAttraction,
+  addUnscheduledAttraction,
   deleteAttraction,
   duplicateAttraction,
   moveAttraction,
   reorderAttractions,
+  reorderUnscheduledAttractions,
   updateAttraction,
 } from './attractionController';
 
@@ -157,7 +160,7 @@ describe('Attractions', () => {
 
       await addAttraction(req, res);
 
-      expect(attractionRepo.create).toHaveBeenCalledWith(10, body);
+      expect(attractionRepo.create).toHaveBeenCalledWith(1, 10, body);
       expectJsonStatus(res, 201, sampleAttraction);
     });
 
@@ -183,7 +186,66 @@ describe('Attractions', () => {
 
       await addAttraction(req, res);
 
-      expect(attractionRepo.create).toHaveBeenCalledWith(10, {
+      expect(attractionRepo.create).toHaveBeenCalledWith(1, 10, {
+        name: 'Fushimi Inari',
+      });
+      expectJsonStatus(res, 201, sampleAttraction);
+    });
+  });
+
+  describe('addUnscheduledAttraction', () => {
+    it('returns 400 when name is missing', async () => {
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: {},
+      });
+
+      await addUnscheduledAttraction(req, res);
+
+      expectJsonStatus(res, 400, { error: 'name is required' });
+      expect(tripRepo.tripExists).not.toHaveBeenCalled();
+    });
+
+    it.each(invalidBodyCases)(
+      'returns 400 when $name',
+      async ({ body, error }) => {
+        const { req, res } = createMockReqRes({
+          params: { tripId: '1' },
+          body: { name: 'Fushimi Inari', ...body },
+        });
+
+        await addUnscheduledAttraction(req, res);
+
+        expectJsonStatus(res, 400, { error });
+        expect(tripRepo.tripExists).not.toHaveBeenCalled();
+        expect(attractionRepo.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 when the trip is not found', async () => {
+      vi.mocked(tripRepo.tripExists).mockResolvedValue(false);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { name: 'Fushimi Inari' },
+      });
+
+      await addUnscheduledAttraction(req, res);
+
+      expectJsonStatus(res, 404, { error: 'Trip not found' });
+      expect(attractionRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('creates an unscheduled attraction and responds with 201', async () => {
+      vi.mocked(tripRepo.tripExists).mockResolvedValue(true);
+      vi.mocked(attractionRepo.create).mockResolvedValue(sampleAttraction);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { name: 'Fushimi Inari' },
+      });
+
+      await addUnscheduledAttraction(req, res);
+
+      expect(attractionRepo.create).toHaveBeenCalledWith(1, null, {
         name: 'Fushimi Inari',
       });
       expectJsonStatus(res, 201, sampleAttraction);
@@ -300,6 +362,20 @@ describe('Attractions', () => {
       expect(attractionRepo.duplicate).toHaveBeenCalledWith(100, 10);
       expectJsonStatus(res, 201, sampleAttraction);
     });
+
+    it('duplicates an unscheduled attraction into the unscheduled list', async () => {
+      vi.mocked(attractionRepo.verifyBelongsToTrip).mockResolvedValue(true);
+      vi.mocked(attractionRepo.getDayIdForAttraction).mockResolvedValue(null);
+      vi.mocked(attractionRepo.duplicate).mockResolvedValue(sampleAttraction);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1', attractionId: '100' },
+      });
+
+      await duplicateAttraction(req, res);
+
+      expect(attractionRepo.duplicate).toHaveBeenCalledWith(100, null);
+      expectJsonStatus(res, 201, sampleAttraction);
+    });
   });
 
   describe('reorderAttractions', () => {
@@ -357,7 +433,7 @@ describe('Attractions', () => {
 
       await reorderAttractions(req, res);
 
-      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(10, [100]);
+      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(1, 10, [100]);
       expectJsonStatus(res, 400, {
         error: 'orderedIds must list every attraction of the day exactly once',
       });
@@ -385,7 +461,73 @@ describe('Attractions', () => {
 
       await reorderAttractions(req, res);
 
-      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(10, [100, 101]);
+      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(
+        1,
+        10,
+        [100, 101],
+      );
+      expectNoContent(res);
+    });
+  });
+
+  describe('reorderUnscheduledAttractions', () => {
+    it('returns 400 when orderedIds is not an array', async () => {
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { orderedIds: 'nope' },
+      });
+
+      await reorderUnscheduledAttractions(req, res);
+
+      expectJsonStatus(res, 400, { error: 'orderedIds array is required' });
+      expect(tripRepo.tripExists).not.toHaveBeenCalled();
+      expect(attractionRepo.updateOrder).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the trip is not found', async () => {
+      vi.mocked(tripRepo.tripExists).mockResolvedValue(false);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { orderedIds: [100] },
+      });
+
+      await reorderUnscheduledAttractions(req, res);
+
+      expectJsonStatus(res, 404, { error: 'Trip not found' });
+      expect(attractionRepo.updateOrder).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when the ids do not match the unscheduled attractions', async () => {
+      vi.mocked(tripRepo.tripExists).mockResolvedValue(true);
+      vi.mocked(attractionRepo.updateOrder).mockResolvedValue('invalid_order');
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { orderedIds: [100] },
+      });
+
+      await reorderUnscheduledAttractions(req, res);
+
+      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(1, null, [100]);
+      expectJsonStatus(res, 400, {
+        error: 'orderedIds must list every attraction of the day exactly once',
+      });
+    });
+
+    it('reorders the unscheduled attractions and responds with 204', async () => {
+      vi.mocked(tripRepo.tripExists).mockResolvedValue(true);
+      vi.mocked(attractionRepo.updateOrder).mockResolvedValue('reordered');
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { orderedIds: [100, 101] },
+      });
+
+      await reorderUnscheduledAttractions(req, res);
+
+      expect(attractionRepo.updateOrder).toHaveBeenCalledWith(
+        1,
+        null,
+        [100, 101],
+      );
       expectNoContent(res);
     });
   });
@@ -403,6 +545,16 @@ describe('Attractions', () => {
         name: 'dayId is not a positive integer',
         params: validParams,
         body: { dayId: -3, index: 0 },
+      },
+      {
+        name: 'dayId is zero',
+        params: validParams,
+        body: { dayId: 0, index: 0 },
+      },
+      {
+        name: 'dayId is a non-numeric string',
+        params: validParams,
+        body: { dayId: 'x', index: 0 },
       },
       {
         name: 'index is missing',
@@ -436,7 +588,7 @@ describe('Attractions', () => {
 
       expectJsonStatus(res, 400, {
         error:
-          'dayId must be a positive integer and index a non-negative integer',
+          'dayId must be a positive integer or null and index a non-negative integer',
       });
       expect(attractionRepo.moveToDay).not.toHaveBeenCalled();
     });
@@ -473,6 +625,19 @@ describe('Attractions', () => {
       await moveAttraction(req, res);
 
       expect(attractionRepo.moveToDay).toHaveBeenCalledWith(1, 100, 20, 0);
+      expectNoContent(res);
+    });
+
+    it('moves the attraction to the unscheduled list when dayId is null', async () => {
+      vi.mocked(attractionRepo.moveToDay).mockResolvedValue('moved');
+      const { req, res } = createMockReqRes({
+        params: validParams,
+        body: { dayId: null, index: 1 },
+      });
+
+      await moveAttraction(req, res);
+
+      expect(attractionRepo.moveToDay).toHaveBeenCalledWith(1, 100, null, 1);
       expectNoContent(res);
     });
   });
@@ -523,6 +688,24 @@ describe('unexpected errors', () => {
       },
       arrange: error =>
         vi.mocked(tripRepo.findDayByIdAndTripId).mockRejectedValue(error),
+    },
+    {
+      name: 'addUnscheduledAttraction',
+      handler: addUnscheduledAttraction,
+      req: {
+        params: { tripId: '1' },
+        body: { name: 'Fushimi Inari' },
+      },
+      arrange: error => vi.mocked(tripRepo.tripExists).mockRejectedValue(error),
+    },
+    {
+      name: 'reorderUnscheduledAttractions',
+      handler: reorderUnscheduledAttractions,
+      req: {
+        params: { tripId: '1' },
+        body: { orderedIds: [100, 101] },
+      },
+      arrange: error => vi.mocked(tripRepo.tripExists).mockRejectedValue(error),
     },
     {
       name: 'moveAttraction',

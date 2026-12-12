@@ -65,6 +65,17 @@ function makeContentWithConnection(): TripContent {
   ]);
 }
 
+/** Two-day content plus unscheduled attractions 300 'U1' and 301 'U2'. */
+function makeContentWithUnscheduled(): TripContent {
+  return {
+    ...makeTwoDayContent(),
+    unscheduledAttractions: [
+      makeAttraction({ id: 300, name: 'U1' }),
+      makeAttraction({ id: 301, name: 'U2' }),
+    ],
+  };
+}
+
 function makeDragEndEvent(
   activeId: number,
   overId: number | string | null,
@@ -401,6 +412,102 @@ describe('useDragAndDrop', () => {
       expect(result.current.showMoveConfirm).toBe(false);
     });
 
+    describe('with unscheduled attractions', () => {
+      it('reorders the unscheduled list with a null day id and reloads', async () => {
+        const onReload = vi.fn();
+        const { result } = renderHook(() =>
+          useDragAndDrop(1, makeContentWithUnscheduled(), onReload),
+        );
+
+        act(() => {
+          result.current.handleDragEnd(makeDragEndEvent(300, 301));
+        });
+
+        await vi.waitFor(() => {
+          expect(onReload).toHaveBeenCalled();
+        });
+        expect(reorderAttractions).toHaveBeenCalledWith(1, null, [301, 300]);
+        expect(moveAttraction).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        {
+          description: 'a day tab, appended to the day',
+          activeId: 300,
+          overId: 'day-tab-1' as number | string,
+          expected: [1, 300, 20, 1],
+        },
+        {
+          description: "an attraction of a day, at that attraction's index",
+          activeId: 301,
+          overId: 101,
+          expected: [1, 301, 10, 1],
+        },
+        {
+          description: 'the unscheduled panel from a day, appended',
+          activeId: 200,
+          overId: 'unscheduled',
+          expected: [1, 200, null, 2],
+        },
+        {
+          description: 'an unscheduled card from a day, at its index',
+          activeId: 200,
+          overId: 300,
+          expected: [1, 200, null, 0],
+        },
+      ])(
+        'moves an attraction dropped on $description and reloads',
+        async ({ activeId, overId, expected }) => {
+          const onReload = vi.fn();
+          const { result } = renderHook(() =>
+            useDragAndDrop(1, makeContentWithUnscheduled(), onReload),
+          );
+
+          act(() => {
+            result.current.handleDragEnd(makeDragEndEvent(activeId, overId));
+          });
+
+          await vi.waitFor(() => {
+            expect(onReload).toHaveBeenCalled();
+          });
+          expect(moveAttraction).toHaveBeenCalledWith(...expected);
+          expect(reorderAttractions).not.toHaveBeenCalled();
+        },
+      );
+
+      it('asks for confirmation before sending a connected card back to the unscheduled list', async () => {
+        const onReload = vi.fn();
+        const { result } = renderHook(() => ({
+          dnd: useDragAndDrop(
+            1,
+            {
+              ...makeContentWithConnection(),
+              unscheduledAttractions: [makeAttraction({ id: 300 })],
+            },
+            onReload,
+          ),
+        }));
+
+        act(() => {
+          result.current.dnd.handleDragEnd(
+            makeDragEndEvent(100, 'unscheduled'),
+          );
+        });
+
+        expect(moveAttraction).not.toHaveBeenCalled();
+        expect(result.current.dnd.showMoveConfirm).toBe(true);
+
+        act(() => {
+          result.current.dnd.confirmMove();
+        });
+
+        await vi.waitFor(() => {
+          expect(onReload).toHaveBeenCalled();
+        });
+        expect(moveAttraction).toHaveBeenCalledWith(1, 100, null, 1);
+      });
+    });
+
     it('clears the active attraction id', () => {
       const { result } = renderHook(() =>
         useDragAndDrop(1, makeTwoDayContent(), vi.fn()),
@@ -453,11 +560,17 @@ describe('useDragAndDrop', () => {
         activeId: 200,
         expectedName: 'C',
       },
+      {
+        description: 'the active id is an unscheduled attraction',
+        setActive: true,
+        activeId: 301,
+        expectedName: 'U2',
+      },
     ])(
       'returns the expected result when $description',
       ({ setActive, activeId, expectedName }) => {
         const { result } = renderHook(() =>
-          useDragAndDrop(1, makeTwoDayContent(), vi.fn()),
+          useDragAndDrop(1, makeContentWithUnscheduled(), vi.fn()),
         );
 
         if (setActive) {

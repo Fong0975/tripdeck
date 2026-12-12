@@ -24,10 +24,14 @@ type CardProps = ComponentProps<typeof AttractionCard>;
 const memoAttraction = makeAttraction({ notes: 'memo notes' });
 const memoSortableItems = [memoAttraction.id];
 
-function renderCard(options: { attraction?: Attraction } = {}) {
-  const attraction = options.attraction ?? makeAttraction();
+interface CardOptions {
+  attraction?: Attraction;
+  collapsible?: boolean;
+  compact?: boolean;
+}
 
-  render(
+function cardElement(attraction: Attraction, options: CardOptions) {
+  return (
     <DndContext>
       <SortableContext
         items={[attraction.id]}
@@ -37,12 +41,24 @@ function renderCard(options: { attraction?: Attraction } = {}) {
           attraction={attraction}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
+          collapsible={options.collapsible}
+          compact={options.compact}
         />
       </SortableContext>
-    </DndContext>,
+    </DndContext>
   );
+}
 
-  return { attraction };
+function renderCard(options: CardOptions = {}) {
+  const attraction = options.attraction ?? makeAttraction();
+  const { rerender } = render(cardElement(attraction, options));
+
+  return {
+    attraction,
+    /** Re-renders the same card with changed options, keeping its state. */
+    rerenderCard: (next: CardOptions) =>
+      rerender(cardElement(attraction, { ...options, ...next })),
+  };
 }
 
 const conditionalRenderingCases: {
@@ -135,6 +151,16 @@ describe('AttractionCard', () => {
     },
   );
 
+  it('shows the attraction thumbnails at the large size', () => {
+    renderCard({
+      attraction: makeAttraction({
+        images: [makeImage({ filename: 'a.jpg', title: 'Img 1' })],
+      }),
+    });
+
+    expect(screen.getByRole('img', { name: 'Img 1' })).toHaveClass('size-24');
+  });
+
   it('opens the lightbox when the thumbnail stack is clicked and closes it on Escape', async () => {
     const user = userEvent.setup();
     const images: UploadedImage[] = [
@@ -174,6 +200,144 @@ describe('AttractionCard', () => {
       );
     },
   );
+
+  describe('collapsible mode', () => {
+    const detailed = makeAttraction({
+      notes: '這是一段備註內容',
+      startTime: '09:00',
+      endTime: '18:00',
+      nearbyAttractions: '附近有一間博物館',
+      referenceWebsites: [{ url: 'https://example.com', title: 'Ref Site' }],
+      images: [makeImage({ filename: 'a.jpg', title: 'Photo A' })],
+    });
+    const detailQueries = [
+      () => screen.queryByText('這是一段備註內容'),
+      () => screen.queryByText('～', { exact: false }),
+      () => screen.queryByText('附近景點'),
+      () => screen.queryByText('Ref Site'),
+      () => screen.queryByAltText('Photo A'),
+    ];
+
+    /**
+     * Details stay mounted so they can animate; visibility is carried by the
+     * wrapper's aria-hidden/inert attributes and grid-rows class.
+     */
+    const expectDetails = (state: 'shown' | 'hidden') => {
+      detailQueries.forEach(query => expect(query()).toBeInTheDocument());
+      const notes = screen.getByText('這是一段備註內容');
+      // The wrapper has no role or text of its own to query by.
+      // eslint-disable-next-line testing-library/no-node-access
+      const wrapper = notes.closest('[aria-hidden]');
+      const hidden = state === 'hidden';
+      expect(wrapper).toHaveAttribute('aria-hidden', String(hidden));
+      if (hidden) {
+        expect(wrapper).toHaveAttribute('inert');
+      } else {
+        expect(wrapper).not.toHaveAttribute('inert');
+      }
+      expect(wrapper).toHaveClass(
+        hidden ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
+      );
+      expect(wrapper).not.toHaveClass(
+        hidden ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+      );
+    };
+
+    it.each([
+      { description: 'collapsible is omitted', collapsible: undefined },
+      { description: 'collapsible is false', collapsible: false },
+    ])(
+      'shows all details without a toggle when $description',
+      ({ collapsible }) => {
+        renderCard({ attraction: detailed, collapsible });
+
+        expectDetails('shown');
+        expect(
+          screen.queryByRole('button', { name: /景點詳情/ }),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('hides details by default and toggles them with the button', async () => {
+      const user = userEvent.setup();
+      renderCard({ attraction: detailed, collapsible: true });
+
+      expectDetails('hidden');
+      const expand = screen.getByRole('button', { name: '展開景點詳情' });
+      expect(expand).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(expand);
+
+      expectDetails('shown');
+      const collapse = screen.getByRole('button', { name: '收合景點詳情' });
+      expect(collapse).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(collapse);
+
+      expectDetails('hidden');
+      expect(
+        screen.getByRole('button', { name: '展開景點詳情' }),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      {
+        description: 'not collapsible',
+        collapsible: false,
+        expandFirst: false,
+      },
+      {
+        description: 'collapsible and collapsed',
+        collapsible: true,
+        expandFirst: false,
+      },
+      {
+        description: 'collapsible and expanded',
+        collapsible: true,
+        expandFirst: true,
+      },
+    ])(
+      'shows only the title without a toggle when compact and $description',
+      async ({ collapsible, expandFirst }) => {
+        const user = userEvent.setup();
+        const { rerenderCard } = renderCard({
+          attraction: detailed,
+          collapsible,
+        });
+        if (expandFirst) {
+          await user.click(
+            screen.getByRole('button', { name: '展開景點詳情' }),
+          );
+        }
+
+        rerenderCard({ compact: true });
+
+        expect(screen.getByText(detailed.name)).toBeInTheDocument();
+        expectDetails('hidden');
+        expect(
+          screen.queryByRole('button', { name: /景點詳情/ }),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('does not render the toggle when the attraction has no details', () => {
+      renderCard({
+        attraction: makeAttraction({
+          notes: null,
+          startTime: null,
+          endTime: null,
+          nearbyAttractions: null,
+          referenceWebsites: [],
+          images: [],
+        }),
+        collapsible: true,
+      });
+
+      expect(
+        screen.queryByRole('button', { name: /景點詳情/ }),
+      ).not.toBeInTheDocument();
+    });
+  });
 
   describe('the nearby-attractions section divider', () => {
     it.each([

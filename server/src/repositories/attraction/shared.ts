@@ -13,7 +13,9 @@ import pool from '../../config/database';
 
 export interface TripAttractionRow extends RowDataPacket {
   id: number;
-  trip_day_id: number;
+  trip_id: number;
+  /** NULL while the attraction is not scheduled on any day. */
+  trip_day_id: number | null;
   name: string;
   google_map_url: string | null;
   notes: string | null;

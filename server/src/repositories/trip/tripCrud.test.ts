@@ -515,7 +515,11 @@ describe('tripCrud', () => {
         destination: 'Kyoto',
       });
 
-      expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(db.conn, []);
+      expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
+        db.conn,
+        10,
+        [],
+      );
       const dayInserts = mockConnExecute.mock.calls.filter(([sql]) =>
         (sql as string).includes('INSERT INTO trip_days'),
       );
@@ -571,7 +575,11 @@ describe('tripCrud', () => {
 
       await update(10, { endDate: '2026-09-05' });
 
-      expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(db.conn, []);
+      expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
+        db.conn,
+        10,
+        [],
+      );
       const dayInserts = mockConnExecute.mock.calls.filter(([sql]) =>
         (sql as string).includes('INSERT INTO trip_days'),
       );
@@ -587,6 +595,7 @@ describe('tripCrud', () => {
 
       expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
         db.conn,
+        10,
         [404, 405],
       );
       const cleanupOrder =
@@ -664,6 +673,7 @@ describe('tripCrud', () => {
 
       expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
         db.conn,
+        10,
         [501, 502],
       );
       const renumbers = mockConnExecute.mock.calls
@@ -708,6 +718,7 @@ describe('tripCrud', () => {
 
       expect(mockDeleteTripDaysWithContents).toHaveBeenCalledWith(
         db.conn,
+        10,
         [601, 602],
       );
       const dayInserts = mockConnExecute.mock.calls.filter(([sql]) =>

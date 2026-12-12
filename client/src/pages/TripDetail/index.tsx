@@ -9,7 +9,7 @@ import RetryableError from '@/components/ui/RetryableError';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { TravelConnection } from '@/types';
 
-import ItineraryBoard from './ItineraryBoard';
+import PlannerLayout from './PlannerLayout';
 import TripHeader from './TripHeader';
 import TripModals from './TripModals';
 import TripTabs from './TripTabs';
@@ -42,6 +42,7 @@ export default function TripDetail() {
     retryLoad,
   } = useTripData(id);
 
+  const [selectedDayIndexRaw, setSelectedDayIndex] = useState(0);
   const [modal, setModal] = useState<ModalState>({ type: 'none' });
   const closeModal = useCallback(() => setModal({ type: 'none' }), []);
   const openConnectionModal = useCallback(
@@ -95,6 +96,11 @@ export default function TripDetail() {
     deleteLocation: locationActions.handleDeleteLocation,
   });
 
+  const selectedDayIndex = Math.min(
+    selectedDayIndexRaw,
+    Math.max((content?.days.length ?? 1) - 1, 0),
+  );
+
   if (loadError) {
     return (
       <RetryableError
@@ -121,7 +127,6 @@ export default function TripDetail() {
         trip={trip}
         onBack={guardedLeave}
         onExport={() => setModal({ type: 'export' })}
-        onOpenTimeline={() => setModal({ type: 'timeline' })}
         onEdit={() => setModal({ type: 'editTrip' })}
         exporting={exporting}
       />
@@ -136,17 +141,21 @@ export default function TripDetail() {
           />
         </div>
       ) : (
-        <div className='min-h-0 flex-1 overflow-auto'>
-          <div className='px-4 py-6 sm:px-8 xl:px-16'>
-            <ItineraryBoard
-              days={content.days}
-              sensors={dnd.sensors}
-              onDragStart={dnd.handleDragStart}
-              onDragEnd={dnd.handleDragEnd}
-              activeAttractionId={dnd.activeAttractionId}
-              getActiveAttraction={dnd.getActiveAttraction}
-              {...boardHandlers}
-            />
+        <div className='relative min-h-0 flex-1 overflow-hidden [--planner-pr:1rem] sm:[--planner-pr:2rem] xl:[--planner-pr:4rem]'>
+          <div className='h-full overflow-auto overscroll-contain [overflow-anchor:none] lg:overflow-hidden'>
+            <div className='pr-(--planner-pr) pb-6 pl-12 lg:h-full lg:px-0 lg:py-6'>
+              <PlannerLayout
+                content={content}
+                selectedDayIndex={selectedDayIndex}
+                onSelectDay={setSelectedDayIndex}
+                sensors={dnd.sensors}
+                onDragStart={dnd.handleDragStart}
+                onDragEnd={dnd.handleDragEnd}
+                activeAttractionId={dnd.activeAttractionId}
+                getActiveAttraction={dnd.getActiveAttraction}
+                {...boardHandlers}
+              />
+            </div>
           </div>
         </div>
       )}

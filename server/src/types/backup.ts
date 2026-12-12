@@ -1,4 +1,5 @@
 import type {
+  Attraction,
   TripChecklist,
   TripContent,
   UploadedImage,
@@ -28,6 +29,14 @@ export interface BackupManifestTripEntry {
 }
 
 /**
+ * A trip's content as stored in a backup. Backups made before attractions
+ * could be unscheduled have no `unscheduledAttractions`.
+ */
+export type TripBackupContent = Omit<TripContent, 'unscheduledAttractions'> & {
+  unscheduledAttractions?: Attraction[];
+};
+
+/**
  * Everything needed to recreate one trip as a new trip on import.
  * Reuses the existing API response shapes verbatim (rather than a
  * backup-specific structure) since they already carry every entity's
@@ -44,7 +53,7 @@ export interface TripBackupData {
     description: string | null;
     images: UploadedImage[];
   };
-  content: TripContent;
+  content: TripBackupContent;
   /** Null when the trip has no checklist (no occasions) yet. */
   checklist: TripChecklist | null;
 }

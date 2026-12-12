@@ -260,7 +260,7 @@ export async function getTripContent(
   res: Response,
 ): Promise<void> {
   /* #swagger.tags = ['Trips']
-     #swagger.summary = 'Get full trip content (days, attractions, connections)'
+     #swagger.summary = 'Get full trip content (days, attractions, connections, unscheduled attractions)'
      #swagger.responses[200] = {
        description: 'Full trip content',
        content: {
@@ -312,6 +312,20 @@ export async function getTripContent(
                          }
                        }
                      }
+                   }
+                 }
+               },
+               unscheduledAttractions: {
+                 type: 'array',
+                 description: 'Attractions not scheduled on any day, ordered by sortOrder',
+                 items: {
+                   type: 'object',
+                   properties: {
+                     id: { type: 'integer', example: 7 },
+                     name: { type: 'string', example: '嵐山竹林' },
+                     googleMapUrl: { type: 'string', nullable: true, example: null },
+                     notes: { type: 'string', nullable: true, example: null },
+                     sortOrder: { type: 'integer', example: 0 }
                    }
                  }
                }

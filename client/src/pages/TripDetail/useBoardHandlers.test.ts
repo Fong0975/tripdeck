@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeAttraction, makeConnection } from '@/test-utils/fixtures';
 
-import type { BoardCallbacks } from './ItineraryBoard';
-import { useBoardHandlers, type BoardActions } from './useBoardHandlers';
+import {
+  useBoardHandlers,
+  type BoardActions,
+  type BoardCallbacks,
+} from './useBoardHandlers';
 
 const attraction = makeAttraction({ id: 10 });
 const connection = makeConnection({ id: 100 });
@@ -41,9 +44,19 @@ describe('useBoardHandlers', () => {
       modal: { type: 'addAttraction', dayIndex: 1 },
     },
     {
+      name: 'onAddAttraction for the unscheduled list',
+      call: h => h.onAddAttraction(null),
+      modal: { type: 'addAttraction', dayIndex: null },
+    },
+    {
       name: 'onEditAttraction',
       call: h => h.onEditAttraction(1, attraction),
       modal: { type: 'editAttraction', dayIndex: 1, attraction },
+    },
+    {
+      name: 'onEditAttraction for the unscheduled list',
+      call: h => h.onEditAttraction(null, attraction),
+      modal: { type: 'editAttraction', dayIndex: null, attraction },
     },
     {
       name: 'onEditConnection',
@@ -76,8 +89,20 @@ describe('useBoardHandlers', () => {
       args: [10],
     },
     {
+      name: 'onDeleteAttraction for the unscheduled list',
+      call: h => h.onDeleteAttraction(null, 10),
+      action: 'deleteAttraction',
+      args: [10],
+    },
+    {
       name: 'onDuplicateAttraction',
       call: h => h.onDuplicateAttraction(1, attraction),
+      action: 'duplicateAttraction',
+      args: [attraction],
+    },
+    {
+      name: 'onDuplicateAttraction for the unscheduled list',
+      call: h => h.onDuplicateAttraction(null, attraction),
       action: 'duplicateAttraction',
       args: [attraction],
     },

@@ -10,6 +10,8 @@ interface ClampedTextSectionProps {
   showBottomDivider: boolean;
   /** Whether to render content as markdown, or as plain preformatted text. Defaults to true. */
   markdown?: boolean;
+  /** Outer spacing classes; defaults to `my-3`. */
+  className?: string;
 }
 
 /**
@@ -23,11 +25,12 @@ export default function ClampedTextSection({
   label,
   showBottomDivider,
   markdown = true,
+  className = 'my-3',
 }: ClampedTextSectionProps) {
   const { ref, expanded, clamped, toggle } = useClampedText(content);
 
   return (
-    <div className='my-3'>
+    <div className={className}>
       <hr className='mb-3 border-border' />
       {label && (
         <p className='mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>

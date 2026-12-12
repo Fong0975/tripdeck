@@ -91,6 +91,53 @@ describe('useAttractionActions', () => {
       });
     });
 
+    it('creates an unscheduled attraction when the day index is null', async () => {
+      vi.mocked(addAttraction).mockResolvedValue(makeAttraction({ id: 99 }));
+      const reloadContent = vi.fn();
+      const closeModal = vi.fn();
+      const { handleSaveAttraction } = useAttractionActions(
+        makeTrip(),
+        makeContent(),
+        reloadContent,
+        closeModal,
+      );
+
+      await handleSaveAttraction(
+        null,
+        makeAttraction({ id: 0, name: 'Loose Spot' }),
+      );
+
+      expect(addAttraction).toHaveBeenCalledWith(
+        1,
+        null,
+        expect.objectContaining({ name: 'Loose Spot' }),
+      );
+      expect(reloadContent).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledTimes(1);
+    });
+
+    it('updates an unscheduled attraction when the day index is null', async () => {
+      vi.mocked(updateAttraction).mockResolvedValue(makeAttraction({ id: 5 }));
+      const { handleSaveAttraction } = useAttractionActions(
+        makeTrip(),
+        makeContent(),
+        vi.fn(),
+        vi.fn(),
+      );
+
+      await handleSaveAttraction(
+        null,
+        makeAttraction({ id: 5, name: 'Loose' }),
+      );
+
+      expect(updateAttraction).toHaveBeenCalledWith(
+        1,
+        5,
+        expect.objectContaining({ name: 'Loose' }),
+      );
+      expect(addAttraction).not.toHaveBeenCalled();
+    });
+
     it('shows an error toast and does not reload or close the modal when saving fails', async () => {
       vi.mocked(updateAttraction).mockRejectedValue(new Error('network error'));
       const reloadContent = vi.fn();

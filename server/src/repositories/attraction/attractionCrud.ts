@@ -11,7 +11,7 @@ import { deleteImageFromDisk } from '../../storage/imageFiles';
 import { withTransaction } from '../../utils/withTransaction';
 import * as connectionRepo from '../connection';
 import * as imageRepo from '../image';
-import { nextSortOrderInDay } from '../shared/daySortOrder';
+import { nextAttractionSortOrder } from '../shared/daySortOrder';
 
 import {
   getWebsites,
@@ -24,32 +24,33 @@ import {
 const logger = createLogger('attraction');
 
 /**
- * Appends an attraction to the given day.
- * sort_order is one past the day's highest (computed under a lock on the
- * day row) so the new item appears last without colliding with an existing one.
+ * Appends an attraction to the given day, or to the trip's unscheduled list
+ * when `dayId` is null.
+ * sort_order is one past the list's highest (computed under a lock on the
+ * day or trip row) so the new item appears last without colliding with an
+ * existing one.
  *
- * @param dayId - Day to append to.
+ * @param tripId - Trip the attraction belongs to.
+ * @param dayId - Day to append to, or null to leave it unscheduled.
  * @param data - New attraction fields.
  * @returns The created attraction (without images or coordinates).
  */
 export async function create(
-  dayId: number,
+  tripId: number,
+  dayId: number | null,
   data: CreateAttractionBody,
 ): Promise<Attraction> {
   const websites = data.referenceWebsites ?? [];
   try {
     return await withTransaction(async conn => {
-      const sortOrder = await nextSortOrderInDay(
-        conn,
-        'trip_attractions',
-        dayId,
-      );
+      const sortOrder = await nextAttractionSortOrder(conn, tripId, dayId);
 
       const [result] = await conn.execute<ResultSetHeader>(
         `INSERT INTO trip_attractions
-           (trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (trip_id, trip_day_id, name, google_map_url, notes, nearby_attractions, start_time, end_time, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
+          tripId,
           dayId,
           data.name,
           data.googleMapUrl ?? null,
@@ -82,7 +83,7 @@ export async function create(
   } catch (err) {
     logger.error(
       'Failed to create attraction, rolled back',
-      { dayId, name: data.name },
+      { tripId, dayId, name: data.name },
       err,
     );
     throw err;

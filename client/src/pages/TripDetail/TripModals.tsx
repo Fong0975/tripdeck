@@ -4,7 +4,6 @@ import EditDayNoteModal from '@/components/EditDayNoteModal';
 import EditTripModal from '@/components/EditTripModal';
 import ExportOptionsModal from '@/components/ExportOptionsModal';
 import TravelConnectionModal from '@/components/TravelConnectionModal';
-import TripTimelineModal from '@/components/TripTimelineModal';
 import type {
   AttractionDraft,
   DayPlan,
@@ -23,7 +22,7 @@ interface Props {
   modal: ModalState;
   onClose: () => void;
   onSaveAttraction: (
-    dayIndex: number,
+    dayIndex: number | null,
     attraction: AttractionDraft,
     stagedImages?: StagedImage[],
   ) => Promise<void>;
@@ -116,12 +115,11 @@ export default function TripModals({
         <DayMapModal
           tripId={trip.id}
           days={content.days}
+          unscheduledAttractions={content.unscheduledAttractions}
           initialDayIndex={modal.dayIndex}
           onClose={onClose}
         />
       );
-    case 'timeline':
-      return <TripTimelineModal days={content.days} onClose={onClose} />;
     case 'export':
       return (
         <ExportOptionsModal onClose={onClose} onConfirm={onConfirmExport} />

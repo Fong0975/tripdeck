@@ -6,6 +6,7 @@ import type {
   TravelConnection,
   TripContent,
 } from '@tripdeck/shared';
+import type { RowDataPacket } from 'mysql2';
 
 import pool from '../../config/database';
 import { createLogger } from '../../logger';
@@ -53,8 +54,33 @@ async function getWebsitesByAttractionId(
 }
 
 /**
+ * Selects every row of a day-scoped table that belongs to the given days.
+ * Skips the query when there are no days.
+ *
+ * @param table - Table with a `trip_day_id` column (a fixed name, never user input).
+ * @param dayIds - Days whose rows are selected.
+ * @param orderBy - Optional ORDER BY expression (a fixed string, never user input).
+ * @returns The matching rows.
+ */
+async function selectByDayIds<Row extends RowDataPacket>(
+  table: 'trip_connections' | 'trip_day_locations',
+  dayIds: number[],
+  orderBy?: string,
+): Promise<Row[]> {
+  if (dayIds.length === 0) {
+    return [];
+  }
+  const [rows] = await pool.execute<Row[]>(
+    `SELECT * FROM ${table} WHERE trip_day_id IN (${placeholders(dayIds.length)})${orderBy ? ` ORDER BY ${orderBy}` : ''}`,
+    dayIds,
+  );
+  return rows;
+}
+
+/**
  * Fetches the full trip content: all days with their locations, attractions
- * (including reference websites), connections and images.
+ * (including reference websites), connections and images, plus the
+ * attractions that are not scheduled on any day.
  *
  * Uses batched queries to avoid N+1, and runs the ones that do not depend
  * on each other concurrently.
@@ -74,30 +100,21 @@ export async function findContent(tripId: number): Promise<TripContent | null> {
     return null;
   }
 
-  if (dayRows.length === 0) {
-    return { tripId, days: [] };
-  }
-
   const dayIds = dayRows.map(r => r.id);
-  const dayPh = placeholders(dayIds.length);
-
-  const [[attractionRows], [connectionRows], [locationRows]] =
-    await Promise.all([
-      pool.execute<TripAttractionRow[]>(
-        `SELECT * FROM trip_attractions
-         WHERE trip_day_id IN (${dayPh})
-         ORDER BY trip_day_id, sort_order`,
-        dayIds,
-      ),
-      pool.execute<TripConnectionRow[]>(
-        `SELECT * FROM trip_connections WHERE trip_day_id IN (${dayPh})`,
-        dayIds,
-      ),
-      pool.execute<TripDayLocationRow[]>(
-        `SELECT * FROM trip_day_locations WHERE trip_day_id IN (${dayPh}) ORDER BY trip_day_id, sort_order`,
-        dayIds,
-      ),
-    ]);
+  const [attractionRows, connectionRows, locationRows] = await Promise.all([
+    pool
+      .execute<TripAttractionRow[]>(
+        'SELECT * FROM trip_attractions WHERE trip_id = ? ORDER BY trip_day_id, sort_order',
+        [tripId],
+      )
+      .then(([rows]) => rows),
+    selectByDayIds<TripConnectionRow>('trip_connections', dayIds),
+    selectByDayIds<TripDayLocationRow>(
+      'trip_day_locations',
+      dayIds,
+      'trip_day_id, sort_order',
+    ),
+  ]);
 
   const attrIds = attractionRows.map(r => r.id);
   const connIds = connectionRows.map(r => r.id);
@@ -122,15 +139,19 @@ export async function findContent(tripId: number): Promise<TripContent | null> {
   }
 
   const attractionsByDayId = new Map<number, Attraction[]>();
+  const unscheduledAttractions: Attraction[] = [];
   for (const row of attractionRows) {
-    const list = attractionsByDayId.get(row.trip_day_id) ?? [];
-    list.push(
-      toAttractionResponse(
-        row,
-        websitesByAttractionId.get(row.id) ?? [],
-        imagesByAttractionId.get(row.id) ?? [],
-      ),
+    const attraction = toAttractionResponse(
+      row,
+      websitesByAttractionId.get(row.id) ?? [],
+      imagesByAttractionId.get(row.id) ?? [],
     );
+    if (row.trip_day_id === null) {
+      unscheduledAttractions.push(attraction);
+      continue;
+    }
+    const list = attractionsByDayId.get(row.trip_day_id) ?? [];
+    list.push(attraction);
     attractionsByDayId.set(row.trip_day_id, list);
   }
 
@@ -158,8 +179,9 @@ export async function findContent(tripId: number): Promise<TripContent | null> {
     tripId,
     days: dayRows.length,
     attractions: attractionRows.length,
+    unscheduledAttractions: unscheduledAttractions.length,
     connections: connectionRows.length,
   });
 
-  return { tripId, days };
+  return { tripId, days, unscheduledAttractions };
 }

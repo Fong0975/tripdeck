@@ -47,3 +47,46 @@ export async function nextSortOrderInDay(
   );
   return Number(rows[0]?.next_order ?? 0);
 }
+
+/**
+ * Returns the sort_order an attraction appended to a trip's unscheduled
+ * list should get, serialising concurrent appends to the same trip.
+ *
+ * The parent trips row is locked first (`FOR UPDATE`), so a second
+ * transaction appending to the same trip waits until this one commits.
+ *
+ * @param conn - Transaction connection; the lock is held until it ends.
+ * @param tripId - Trip whose unscheduled attractions are appended to.
+ * @returns One past the highest sort_order among the trip's unscheduled
+ *   attractions, or 0 when there are none.
+ */
+export async function nextSortOrderInUnscheduled(
+  conn: PoolConnection,
+  tripId: number,
+): Promise<number> {
+  await conn.execute('SELECT id FROM trips WHERE id = ? FOR UPDATE', [tripId]);
+  const [rows] = await conn.execute<NextOrderRow[]>(
+    'SELECT COALESCE(MAX(sort_order) + 1, 0) AS next_order FROM trip_attractions WHERE trip_id = ? AND trip_day_id IS NULL',
+    [tripId],
+  );
+  return Number(rows[0]?.next_order ?? 0);
+}
+
+/**
+ * Returns the sort_order an attraction appended to a day, or to the trip's
+ * unscheduled list when `dayId` is null, should get.
+ *
+ * @param conn - Transaction connection; the lock is held until it ends.
+ * @param tripId - Trip the attraction belongs to.
+ * @param dayId - Day to append to, or null for the unscheduled list.
+ * @returns The next free sort_order in that list.
+ */
+export function nextAttractionSortOrder(
+  conn: PoolConnection,
+  tripId: number,
+  dayId: number | null,
+): Promise<number> {
+  return dayId === null
+    ? nextSortOrderInUnscheduled(conn, tripId)
+    : nextSortOrderInDay(conn, 'trip_attractions', dayId);
+}

@@ -132,6 +132,12 @@ describe('attractions API', () => {
       init: { method: 'POST', ...json({ name: 'Spot' }) },
     },
     {
+      name: 'addAttraction POSTs to the trip-scoped endpoint when no day is given',
+      call: () => addAttraction(1, null, { name: 'Spot' }),
+      url: '/api/trips/1/attractions',
+      init: { method: 'POST', ...json({ name: 'Spot' }) },
+    },
+    {
       name: 'updateAttraction PUTs to the attraction endpoint',
       call: () =>
         updateAttraction(1, 5, { name: 'Renamed', googleMapUrl: null }),
@@ -158,6 +164,18 @@ describe('attractions API', () => {
       call: () => reorderAttractions(1, 10, [3, 1, 2]),
       url: '/api/trips/1/days/10/attractions/order',
       init: { method: 'PATCH', ...json({ orderedIds: [3, 1, 2] }) },
+    },
+    {
+      name: 'reorderAttractions PATCHes the unscheduled order endpoint when no day is given',
+      call: () => reorderAttractions(1, null, [3, 1, 2]),
+      url: '/api/trips/1/attractions/unscheduled/order',
+      init: { method: 'PATCH', ...json({ orderedIds: [3, 1, 2] }) },
+    },
+    {
+      name: 'moveAttraction PATCHes the move endpoint with a null day to unschedule',
+      call: () => moveAttraction(1, 5, null, 0),
+      url: '/api/trips/1/attractions/5/move',
+      init: { method: 'PATCH', ...json({ dayId: null, index: 0 }) },
     },
     {
       name: 'moveAttraction PATCHes the move endpoint',

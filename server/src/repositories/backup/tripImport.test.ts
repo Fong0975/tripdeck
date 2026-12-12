@@ -250,6 +250,7 @@ describe('importSingleTrip', () => {
     expect(mockConnExecute).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO trip_attractions'),
       [
+        1000,
         1001,
         'Fushimi Inari',
         null,
@@ -267,6 +268,7 @@ describe('importSingleTrip', () => {
     expect(mockConnExecute).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO trip_attractions'),
       [
+        1000,
         1001,
         'Kyoto Station',
         null,
@@ -340,6 +342,98 @@ describe('importSingleTrip', () => {
       'c',
     );
     expect(mockDeleteImageFromDisk).not.toHaveBeenCalled();
+  });
+
+  describe('unscheduled attractions', () => {
+    const floating = {
+      id: 300,
+      name: 'Floating Cafe',
+      googleMapUrl: null,
+      notes: null,
+      nearbyAttractions: null,
+      startTime: null,
+      endTime: null,
+      referenceWebsites: [{ url: 'https://cafe.example', title: 'Cafe' }],
+      images: [{ id: 9, filename: 'attr1.jpg', title: 'f' }],
+      sortOrder: 2,
+      latitude: null,
+      longitude: null,
+      geoSource: null,
+    } as const;
+
+    it('inserts them with the new trip id, no day, and after every day', async () => {
+      mockNoTitleConflicts();
+      mockSequentialInserts();
+
+      await importSingleTrip(
+        {
+          ...sampleData,
+          content: {
+            ...sampleData.content,
+            unscheduledAttractions: [{ ...floating }],
+          },
+        },
+        sampleImageBuffers(),
+      );
+
+      const attractionCalls = mockConnExecute.mock.calls.filter(([sql]) =>
+        String(sql).includes('INSERT INTO trip_attractions'),
+      );
+      const floatingIndex = attractionCalls.findIndex(
+        ([, params]) => (params as unknown[])[2] === 'Floating Cafe',
+      );
+      expect(floatingIndex).toBe(attractionCalls.length - 1);
+      expect(attractionCalls[floatingIndex][1]).toEqual([
+        1000,
+        null,
+        'Floating Cafe',
+        null,
+        null,
+        null,
+        null,
+        null,
+        2,
+        null,
+        null,
+        null,
+        null,
+      ]);
+      expect(mockConnQuery).toHaveBeenCalledWith(
+        'INSERT INTO trip_attraction_websites (trip_attraction_id, url, title) VALUES ?',
+        [[[2002, 'https://cafe.example', 'Cafe']]],
+      );
+      expect(mockAddAttractionImage).toHaveBeenCalledWith(
+        2002,
+        'new-attr1.jpg',
+        'f',
+      );
+    });
+
+    it.each([
+      { name: 'a backup that predates them', unscheduled: undefined },
+      { name: 'an empty list', unscheduled: [] },
+    ])('inserts none for $name', async ({ unscheduled }) => {
+      mockNoTitleConflicts();
+      mockSequentialInserts();
+
+      await importSingleTrip(
+        {
+          ...sampleData,
+          content: {
+            ...sampleData.content,
+            unscheduledAttractions: unscheduled,
+          },
+        },
+        sampleImageBuffers(),
+      );
+
+      const unscheduledInserts = mockConnExecute.mock.calls.filter(
+        ([sql, params]) =>
+          String(sql).includes('INSERT INTO trip_attractions') &&
+          (params as unknown[])[1] === null,
+      );
+      expect(unscheduledInserts).toHaveLength(0);
+    });
   });
 
   it('uses the de-duplicated title and skips the checklist subtree when checklist is null', async () => {

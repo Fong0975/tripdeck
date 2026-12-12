@@ -56,7 +56,7 @@ describe('attractionOrder', () => {
     it('writes every new position in a single CASE update', async () => {
       arrangeReorderDb([100, 101, 200]);
 
-      const result = await updateOrder(10, [200, 100, 101]);
+      const result = await updateOrder(1, 10, [200, 100, 101]);
 
       expect(result).toBe('reordered');
       expect(sortOrderWrites()).toEqual([
@@ -85,7 +85,7 @@ describe('attractionOrder', () => {
           [{ id: 1, trip_attraction_id_from: 100, trip_attraction_id_to: 101 }],
         );
 
-        const result = await updateOrder(10, orderedIds);
+        const result = await updateOrder(1, 10, orderedIds);
 
         expect(result).toBe('invalid_order');
         expect(sortOrderWrites()).toEqual([]);
@@ -97,11 +97,45 @@ describe('attractionOrder', () => {
     it('accepts an empty list for an empty day without writing any order', async () => {
       arrangeReorderDb([]);
 
-      const result = await updateOrder(10, []);
+      const result = await updateOrder(1, 10, []);
 
       expect(result).toBe('reordered');
       expect(sortOrderWrites()).toEqual([]);
       expect(mockConnCommit).toHaveBeenCalled();
+    });
+
+    it('reorders the unscheduled list scoped by trip and never touches connections', async () => {
+      arrangeReorderDb([300, 301]);
+
+      const result = await updateOrder(5, null, [301, 300]);
+
+      expect(result).toBe('reordered');
+      expect(mockConnExecute).toHaveBeenCalledWith(
+        'SELECT id FROM trip_attractions WHERE trip_id = ? AND trip_day_id IS NULL ORDER BY sort_order, id FOR UPDATE',
+        [5],
+      );
+      expect(sortOrderWrites()).toEqual([
+        [
+          'UPDATE trip_attractions SET sort_order = CASE id WHEN ? THEN ? WHEN ? THEN ? END WHERE trip_id = ? AND trip_day_id IS NULL AND id IN (?, ?)',
+          [301, 0, 300, 1, 5, 301, 300],
+        ],
+      ]);
+      expect(
+        mockConnExecute.mock.calls.some(([sql]) =>
+          (sql as string).includes('trip_connections'),
+        ),
+      ).toBe(false);
+      expect(mockConnQuery).not.toHaveBeenCalled();
+      expect(mockConnCommit).toHaveBeenCalled();
+    });
+
+    it('returns invalid_order for an unscheduled list that does not match', async () => {
+      arrangeReorderDb([300, 301]);
+
+      const result = await updateOrder(5, null, [300]);
+
+      expect(result).toBe('invalid_order');
+      expect(sortOrderWrites()).toEqual([]);
     });
 
     it('deletes trip_connections that are no longer adjacent under the new order, and keeps ones that still are', async () => {
@@ -121,7 +155,7 @@ describe('attractionOrder', () => {
         ]),
       );
 
-      await updateOrder(10, [200, 100, 101]);
+      await updateOrder(1, 10, [200, 100, 101]);
 
       expect(imageRepo.getConnectionImagesBatch).toHaveBeenCalledWith([2, 3]);
       expect(mockConnQuery).toHaveBeenCalledWith(
@@ -140,7 +174,7 @@ describe('attractionOrder', () => {
         [{ id: 1, trip_attraction_id_from: 100, trip_attraction_id_to: 101 }],
       );
 
-      await updateOrder(10, [100, 101]);
+      await updateOrder(1, 10, [100, 101]);
 
       expect(mockConnExecute).toHaveBeenCalledWith(
         expect.stringContaining('trip_connections'),
@@ -162,7 +196,7 @@ describe('attractionOrder', () => {
       );
       mockConnCommit.mockRejectedValueOnce(new Error('commit failed'));
 
-      await expect(updateOrder(10, [100, 101])).rejects.toThrow(
+      await expect(updateOrder(1, 10, [100, 101])).rejects.toThrow(
         'commit failed',
       );
 
@@ -179,10 +213,12 @@ describe('attractionOrder', () => {
     }
 
     interface MoveDb {
-      /** Day the attraction currently sits in; null when not in the trip. */
+      /** Day the attraction currently sits in; null when it is unscheduled. */
       attractionDayId: number | null;
+      /** True when the attraction is not part of the trip at all. */
+      attractionMissing?: boolean;
       targetDayExists: boolean;
-      /** Attraction ids per day, in current sort order. */
+      /** Attraction ids per day, in current sort order; key 0 is the unscheduled list. */
       dayOrders: Record<number, number[]>;
       /** Connections per day. */
       connections?: Record<number, ConnectionRow[]>;
@@ -197,9 +233,9 @@ describe('attractionOrder', () => {
 
     function arrangeDb(state: MoveDb): void {
       mockConnExecute.mockImplementation((sql: string, params: unknown[]) => {
-        if (sql.includes('JOIN trip_days')) {
+        if (sql.startsWith('SELECT trip_day_id FROM trip_attractions')) {
           return Promise.resolve([
-            state.attractionDayId === null
+            state.attractionMissing
               ? []
               : [{ trip_day_id: state.attractionDayId }],
           ]);
@@ -210,7 +246,10 @@ describe('attractionOrder', () => {
           ]);
         }
         if (sql.startsWith('SELECT id FROM trip_attractions')) {
-          const ids = state.dayOrders[params[0] as number] ?? [];
+          const key = sql.includes('trip_day_id IS NULL')
+            ? 0
+            : (params[0] as number);
+          const ids = state.dayOrders[key] ?? [];
           return Promise.resolve([ids.map(id => ({ id }))]);
         }
         if (sql.startsWith('SELECT') && sql.includes('trip_connections')) {
@@ -232,6 +271,24 @@ describe('attractionOrder', () => {
         .map(([, params]) => params as number[])
         .filter(params => params[((params.length - 1) / 3) * 2] === dayId)
         .flatMap(params => params.slice(((params.length - 1) / 3) * 2 + 1));
+    }
+
+    /** Same as `writtenOrder`, for the trip's unscheduled list. */
+    function writtenUnscheduledOrder(): number[] {
+      return mockConnExecute.mock.calls
+        .filter(
+          ([sql]) =>
+            (sql as string).includes('SET sort_order') &&
+            (sql as string).includes('trip_day_id IS NULL'),
+        )
+        .map(([, params]) => params as number[])
+        .flatMap(params => params.slice(((params.length - 1) / 3) * 2 + 1));
+    }
+
+    function connectionLookups(): unknown[][] {
+      return mockConnExecute.mock.calls.filter(([sql]) =>
+        (sql as string).startsWith('SELECT id, trip_attraction_id_from'),
+      );
     }
 
     function dayMoveCalls(): unknown[][] {
@@ -300,7 +357,7 @@ describe('attractionOrder', () => {
     it.each([
       {
         name: 'the attraction is not in the trip',
-        state: { ...baseDb, attractionDayId: null },
+        state: { ...baseDb, attractionMissing: true },
         expected: 'attraction_not_found',
       },
       {
@@ -318,6 +375,65 @@ describe('attractionOrder', () => {
       expect(writtenOrder(10)).toEqual([]);
       expect(writtenOrder(20)).toEqual([]);
       expect(mockConnQuery).not.toHaveBeenCalled();
+    });
+
+    it('moves an attraction out of a day into the unscheduled list without connection work for that list', async () => {
+      arrangeDb({
+        ...baseDb,
+        dayOrders: { 0: [300, 301], 10: [100, 101, 102] },
+      });
+
+      const result = await moveToDay(1, 100, null, 1);
+
+      expect(result).toBe('moved');
+      expect(dayMoveCalls()).toEqual([[expect.any(String), [null, 100]]]);
+      expect(writtenOrder(10)).toEqual([101, 102]);
+      expect(writtenUnscheduledOrder()).toEqual([300, 100, 301]);
+      expect(connectionLookups()).toEqual([[expect.any(String), [10]]]);
+      expect(mockConnExecute).not.toHaveBeenCalledWith(
+        'SELECT id FROM trip_days WHERE id = ? AND trip_id = ? FOR UPDATE',
+        expect.anything(),
+      );
+    });
+
+    it('schedules an unscheduled attraction on a day, cleaning only the day connections', async () => {
+      arrangeDb({
+        attractionDayId: null,
+        targetDayExists: true,
+        dayOrders: { 0: [100, 300], 10: [101, 102] },
+        connections: {
+          10: [
+            { id: 4, trip_attraction_id_from: 101, trip_attraction_id_to: 102 },
+          ],
+        },
+      });
+
+      const result = await moveToDay(1, 100, 10, 1);
+
+      expect(result).toBe('moved');
+      expect(dayMoveCalls()).toEqual([[expect.any(String), [10, 100]]]);
+      expect(writtenUnscheduledOrder()).toEqual([300]);
+      expect(writtenOrder(10)).toEqual([101, 100, 102]);
+      expect(connectionLookups()).toEqual([[expect.any(String), [10]]]);
+      expect(mockConnQuery).toHaveBeenCalledWith(
+        'DELETE FROM trip_connections WHERE id IN (?)',
+        [[4]],
+      );
+    });
+
+    it('treats a move within the unscheduled list as a reorder', async () => {
+      arrangeDb({
+        attractionDayId: null,
+        targetDayExists: true,
+        dayOrders: { 0: [100, 300, 301] },
+      });
+
+      const result = await moveToDay(1, 100, null, 2);
+
+      expect(result).toBe('moved');
+      expect(dayMoveCalls()).toEqual([]);
+      expect(writtenUnscheduledOrder()).toEqual([300, 301, 100]);
+      expect(connectionLookups()).toEqual([]);
     });
 
     it('deletes connections broken in both days and unlinks their images after commit', async () => {

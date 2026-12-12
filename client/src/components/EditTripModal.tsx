@@ -126,15 +126,18 @@ export default function EditTripModal({
 
       {pendingImpact && (
         <ConfirmDialog
-          title='調整日期後將刪除部份行程內容'
+          title='調整日期後將移除部份日期的行程內容'
           message={
             <div className='space-y-2 text-left'>
-              <p>以下日期不在新的旅遊期間內，其行程資料將被永久刪除：</p>
+              <p>
+                以下日期不在新的旅遊期間內，其日期資料（交通紀錄、日備註與圖片）將被永久刪除；景點會保留並移到「未排程景點」：
+              </p>
               <ul className='list-disc space-y-1 pl-5'>
                 {pendingImpact.map(day => (
                   <li key={day.id}>
                     {format(parseISO(day.date), 'M/d', { locale: zhTW })}
-                    （第 {day.day} 天）：{day.attractions.length} 個景點、
+                    （第 {day.day} 天）：{day.attractions.length}{' '}
+                    個景點移至未排程、
                     {imageCountOf(day)} 張圖片、{day.connections.length}{' '}
                     筆交通紀錄
                   </li>
@@ -142,7 +145,7 @@ export default function EditTripModal({
               </ul>
             </div>
           }
-          confirmLabel='確定刪除並儲存'
+          confirmLabel='確定並儲存'
           cancelLabel='返回修改'
           onCancel={dismissImpact}
           onConfirm={() => {

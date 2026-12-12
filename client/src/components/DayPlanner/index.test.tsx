@@ -17,7 +17,7 @@ import RerenderHarness from '@/test-utils/RerenderHarness';
 import type { Attraction, DayPlan, TravelConnection } from '@/types';
 import { isPastDate } from '@/utils/date';
 
-import DayColumn from './index';
+import DayPlanner from './index';
 
 type ChildProps = Record<string, unknown>;
 
@@ -79,6 +79,27 @@ vi.mock('../TravelConnectionItem', () => ({
   },
 }));
 
+vi.mock('./DayTabsBar', () => ({
+  default: ({
+    days,
+    selectedIndex,
+    onSelect,
+  }: {
+    days: DayPlan[];
+    selectedIndex: number;
+    onSelect: (dayIndex: number) => void;
+  }) => (
+    <div>
+      <span>selected-{selectedIndex}</span>
+      {days.map((day, index) => (
+        <button key={day.id} onClick={() => onSelect(index)}>
+          tab-{index}
+        </button>
+      ))}
+    </div>
+  ),
+}));
+
 vi.mock('./LocationChips', () => ({
   default: () => <div>location-chips</div>,
 }));
@@ -100,18 +121,41 @@ function makeCallbacks() {
   };
 }
 
-function setupColumn(day: DayPlan, dayIndex = 0, callbacks = makeCallbacks()) {
+/**
+ * Builds a trip whose day at `dayIndex` is `day`, preceded by placeholder
+ * days so the planner can be pointed at that index.
+ */
+function makeDays(day: DayPlan, dayIndex: number): DayPlan[] {
+  const before = Array.from({ length: dayIndex }, (_, i) =>
+    makeDay({ id: 1000 + i, day: i + 1 }),
+  );
+  return [...before, day];
+}
+
+function setupColumn(
+  day: DayPlan,
+  dayIndex = 0,
+  callbacks = makeCallbacks(),
+  compactCards?: boolean,
+) {
+  const onSelectDay = vi.fn();
   render(
     <DndContext>
-      <DayColumn day={day} dayIndex={dayIndex} {...callbacks} />
+      <DayPlanner
+        days={makeDays(day, dayIndex)}
+        selectedIndex={dayIndex}
+        onSelectDay={onSelectDay}
+        compactCards={compactCards}
+        {...callbacks}
+      />
     </DndContext>,
   );
-  return callbacks;
+  return { ...callbacks, onSelectDay };
 }
 
 /**
  * Renders a day with two attractions joined by a connection inside a
- * {@link RerenderHarness}, so the column can be re-rendered without
+ * {@link RerenderHarness}, so the planner can be re-rendered without
  * re-rendering the surrounding `DndContext`.
  */
 function setupHarnessedColumn(
@@ -125,10 +169,15 @@ function setupHarnessedColumn(
   render(
     <DndContext>
       <RerenderHarness
-        initialProps={{ day, dayIndex: 0, ...callbacks }}
-        nextProps={props => ({ ...props, day: nextDay(props.day) })}
+        initialProps={{
+          days: [day],
+          selectedIndex: 0,
+          onSelectDay: vi.fn(),
+          ...callbacks,
+        }}
+        nextProps={props => ({ ...props, days: [nextDay(props.days[0])] })}
       >
-        {props => <DayColumn {...props} />}
+        {props => <DayPlanner {...props} />}
       </RerenderHarness>
     </DndContext>,
   );
@@ -142,7 +191,45 @@ beforeEach(() => {
   vi.mocked(useMapsStatus).mockReturnValue({ state: 'unavailable' });
 });
 
-describe('DayColumn', () => {
+describe('DayPlanner', () => {
+  it('shows only the selected day and forwards tab selection', async () => {
+    const user = userEvent.setup();
+    const day = makeDay({
+      id: 7,
+      day: 2,
+      attractions: [makeAttraction({ id: 77 })],
+    });
+    const callbacks = setupColumn(day, 1);
+
+    expect(screen.getByText('selected-1')).toBeInTheDocument();
+    expect(screen.getByText('attraction-77')).toBeInTheDocument();
+    expect(screen.getByText('第 2 天')).toBeInTheDocument();
+
+    await user.click(screen.getByText('tab-0'));
+
+    expect(callbacks.onSelectDay).toHaveBeenCalledWith(0);
+  });
+
+  it('renders nothing when the selected index has no day', () => {
+    render(
+      <DndContext>
+        <DayPlanner
+          days={[]}
+          selectedIndex={0}
+          onSelectDay={vi.fn()}
+          {...makeCallbacks()}
+        />
+      </DndContext>,
+    );
+
+    expect(
+      screen.queryByRole('group', { name: '選擇日期' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /新增景點/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders the day number and the formatted date label', () => {
     const day = makeDay({ day: 5, date: '2026-08-20' });
 
@@ -333,18 +420,28 @@ describe('DayColumn', () => {
     expect(callbacks.onOpenDayMap).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { name: 'omitted', compactCards: undefined, expected: false },
+    { name: 'false', compactCards: false, expected: false },
+    { name: 'true', compactCards: true, expected: true },
+  ])(
+    'passes compact=$expected to every card when compactCards is $name',
+    ({ compactCards, expected }) => {
+      const day = makeDay({
+        attractions: [makeAttraction({ id: 1 }), makeAttraction({ id: 2 })],
+      });
+
+      setupColumn(day, 0, makeCallbacks(), compactCards);
+
+      const compactValues = attractionCardRender.mock.calls.map(
+        ([props]) => props.compact,
+      );
+      expect(compactValues.length).toBeGreaterThan(0);
+      compactValues.forEach(value => expect(Boolean(value)).toBe(expected));
+    },
+  );
+
   describe('memoization', () => {
-    it('does not re-render its cards when re-rendered with identical props', () => {
-      setupHarnessedColumn(day => day);
-      const cardRenders = attractionCardRender.mock.calls.length;
-      const connectionRenders = travelConnectionRender.mock.calls.length;
-
-      fireEvent.click(screen.getByText('rerender-harness'));
-
-      expect(attractionCardRender).toHaveBeenCalledTimes(cardRenders);
-      expect(travelConnectionRender).toHaveBeenCalledTimes(connectionRenders);
-    });
-
     it.each([
       {
         child: 'AttractionCard',

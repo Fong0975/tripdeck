@@ -196,7 +196,7 @@ describe('EditTripModal', () => {
     await waitFor(() => expect(onUpdated).toHaveBeenCalled());
     expect(getTripContent).not.toHaveBeenCalled();
     expect(
-      screen.queryByText('調整日期後將刪除部份行程內容'),
+      screen.queryByText('調整日期後將移除部份日期的行程內容'),
     ).not.toBeInTheDocument();
     expect(showToast).toHaveBeenCalledWith('success', '已更新旅程。');
   });
@@ -215,13 +215,22 @@ describe('EditTripModal', () => {
     submitForm(container);
 
     expect(
-      await screen.findByText('調整日期後將刪除部份行程內容'),
+      await screen.findByText('調整日期後將移除部份日期的行程內容'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('1/4（第 4 天）：1 個景點、1 張圖片、0 筆交通紀錄'),
+      screen.getByText(
+        '以下日期不在新的旅遊期間內，其日期資料（交通紀錄、日備註與圖片）將被永久刪除；景點會保留並移到「未排程景點」：',
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('1/5（第 5 天）：0 個景點、1 張圖片、1 筆交通紀錄'),
+      screen.getByText(
+        '1/4（第 4 天）：1 個景點移至未排程、0 張圖片、0 筆交通紀錄',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '1/5（第 5 天）：0 個景點移至未排程、1 張圖片、1 筆交通紀錄',
+      ),
     ).toBeInTheDocument();
     expect(updateTrip).not.toHaveBeenCalled();
   });
@@ -239,12 +248,12 @@ describe('EditTripModal', () => {
 
     fillDateField(container, 'endDate', '2026-01-03');
     submitForm(container);
-    await screen.findByText('調整日期後將刪除部份行程內容');
+    await screen.findByText('調整日期後將移除部份日期的行程內容');
 
     await user.click(screen.getByText('返回修改'));
 
     expect(
-      screen.queryByText('調整日期後將刪除部份行程內容'),
+      screen.queryByText('調整日期後將移除部份日期的行程內容'),
     ).not.toBeInTheDocument();
     expect(updateTrip).not.toHaveBeenCalled();
   });
@@ -266,9 +275,9 @@ describe('EditTripModal', () => {
 
     fillDateField(container, 'endDate', '2026-01-03');
     submitForm(container);
-    await screen.findByText('調整日期後將刪除部份行程內容');
+    await screen.findByText('調整日期後將移除部份日期的行程內容');
 
-    await user.click(screen.getByText('確定刪除並儲存'));
+    await user.click(screen.getByText('確定並儲存'));
 
     await waitFor(() => {
       expect(updateTrip).toHaveBeenCalledWith(trip.id, {
@@ -294,7 +303,7 @@ describe('EditTripModal', () => {
     submitForm(container);
 
     expect(
-      await screen.findByText('調整日期後將刪除部份行程內容'),
+      await screen.findByText('調整日期後將移除部份日期的行程內容'),
     ).toBeInTheDocument();
     expect(getTripContent).toHaveBeenCalledWith(trip.id);
   });

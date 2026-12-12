@@ -10,6 +10,12 @@ import ImageLightbox from './ImageLightbox';
 import ImageStrip from './ImageStrip';
 import ConfirmDialog from './ui/ConfirmDialog';
 
+/**
+ * Outer spacing of the text sections: the gap above their top divider equals
+ * the gap below their text, counting the item's own vertical padding.
+ */
+const SECTION_SPACING = 'mt-2 mb-1';
+
 interface Props {
   connection: TravelConnection;
   onEdit: (connection: TravelConnection) => void;
@@ -17,7 +23,9 @@ interface Props {
 }
 
 /**
- * Travel connection between two consecutive attractions. Memoized so it only
+ * Travel connection between two consecutive attractions, shown as the
+ * transport mode followed by its duration in parentheses. The box background
+ * and border only appear while hovered or focused. Memoized so it only
  * re-renders when its own props change.
  */
 function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
@@ -41,20 +49,18 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
       {/* Connection info */}
       <div
         onClick={() => onEdit(connection)}
-        className='flex flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-transparent bg-muted/50 px-3 py-2 text-sm transition-all hover:border-border hover:bg-muted'
+        className='flex flex-1 cursor-pointer flex-col gap-1 rounded-lg border border-transparent px-3 py-2 text-sm transition-all focus-within:border-border focus-within:bg-muted hover:border-border hover:bg-muted'
       >
         <div className='flex items-center justify-between gap-2'>
-          <div className='flex flex-col'>
-            <span className='flex items-center gap-1'>
-              <span>{mode.icon}</span>
-              <span className='text-muted-foreground'>{mode.label}</span>
-            </span>
+          <span className='flex flex-wrap items-baseline gap-x-1'>
+            <span>{mode.icon}</span>
+            <span className='text-muted-foreground'>{mode.label}</span>
             {durationDisplay && (
-              <span className='text-xs text-muted-foreground'>
+              <span className="text-xs text-muted-foreground before:content-['('] after:content-[')']">
                 {durationDisplay}
               </span>
             )}
-          </div>
+          </span>
           <div className='flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
             <Pencil size={12} className='text-muted-foreground' />
             <button
@@ -75,6 +81,7 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
           <ClampedTextSection
             content={connection.route!}
             label='路線說明'
+            className={SECTION_SPACING}
             showBottomDivider={!hasNotes && hasImages}
           />
         )}
@@ -83,6 +90,7 @@ function TravelConnectionItem({ connection, onEdit, onDelete }: Props) {
           <ClampedTextSection
             content={connection.notes!}
             label='備註'
+            className={SECTION_SPACING}
             markdown={false}
             showBottomDivider={hasImages}
           />

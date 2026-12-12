@@ -12,6 +12,11 @@ interface AttractionCardHeaderProps {
   onDuplicate?: (attraction: Attraction) => void;
 }
 
+/**
+ * Title row of an attraction card with its edit, duplicate and delete
+ * actions. The title wraps onto several lines when narrow, and the actions
+ * drop to their own line below it when they no longer fit beside it.
+ */
 export default function AttractionCardHeader({
   attraction,
   onEdit,
@@ -21,8 +26,8 @@ export default function AttractionCardHeader({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   return (
-    <div className='relative'>
-      <h4 className='text-base font-semibold text-foreground'>
+    <div className='flex flex-wrap items-start justify-between gap-x-2 gap-y-1'>
+      <h4 className='min-w-0 flex-auto text-base font-semibold wrap-anywhere text-foreground'>
         {attraction.name}
         {attraction.googleMapUrl && (
           <a
@@ -30,14 +35,14 @@ export default function AttractionCardHeader({
             target='_blank'
             rel='noopener noreferrer'
             onClick={e => e.stopPropagation()}
-            className='ml-1.5 inline-flex align-middle text-primary/60 transition-colors hover:text-primary'
+            className='ml-1.5 inline-flex h-6 items-center align-top text-primary/60 transition-colors hover:text-primary'
             title='Google Maps'
           >
-            <MapPin size={14} />
+            <MapPin size={16} />
           </a>
         )}
       </h4>
-      <div className='absolute top-0 right-0 flex items-center gap-1 rounded-sm bg-card transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
+      <div className='ml-auto flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 can-hover:opacity-0'>
         <button
           onClick={e => {
             e.stopPropagation();

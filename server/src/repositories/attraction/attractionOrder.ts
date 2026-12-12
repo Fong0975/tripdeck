@@ -13,7 +13,26 @@ import { TripConnectionAdjacencyRow } from './shared';
 const logger = createLogger('attraction');
 
 interface AttractionDayRow extends RowDataPacket {
-  trip_day_id: number;
+  trip_day_id: number | null;
+}
+
+/**
+ * One ordered list of attractions: a single day, or (when `dayId` is null)
+ * the trip's unscheduled attractions.
+ */
+interface OrderScope {
+  tripId: number;
+  dayId: number | null;
+}
+
+/** SQL condition (and its parameters) selecting the attractions of a scope. */
+function scopeCondition(scope: OrderScope): {
+  sql: string;
+  params: number[];
+} {
+  return scope.dayId === null
+    ? { sql: 'trip_id = ? AND trip_day_id IS NULL', params: [scope.tripId] }
+    : { sql: 'trip_day_id = ?', params: [scope.dayId] };
 }
 
 interface IdRow extends RowDataPacket {
@@ -51,13 +70,13 @@ function emptyCleanup(): StaleConnectionCleanup {
 }
 
 /**
- * Writes sort_order 0..n-1 for the given attraction ids within one day in a
- * single `UPDATE ... CASE` statement. IDs not belonging to dayId are ignored
- * by the WHERE clause.
+ * Writes sort_order 0..n-1 for the given attraction ids within one scope in a
+ * single `UPDATE ... CASE` statement. IDs not belonging to the scope are
+ * ignored by the WHERE clause.
  */
 async function writeSortOrder(
   conn: PoolConnection,
-  dayId: number,
+  scope: OrderScope,
   orderedIds: readonly number[],
 ): Promise<void> {
   if (orderedIds.length === 0) {
@@ -65,9 +84,10 @@ async function writeSortOrder(
   }
   const cases = orderedIds.map(() => 'WHEN ? THEN ?').join(' ');
   const caseParams = orderedIds.flatMap((id, i) => [id, i]);
+  const condition = scopeCondition(scope);
   await conn.execute(
-    `UPDATE trip_attractions SET sort_order = CASE id ${cases} END WHERE trip_day_id = ? AND id IN (${placeholders(orderedIds.length)})`,
-    [...caseParams, dayId, ...orderedIds],
+    `UPDATE trip_attractions SET sort_order = CASE id ${cases} END WHERE ${condition.sql} AND id IN (${placeholders(orderedIds.length)})`,
+    [...caseParams, ...condition.params, ...orderedIds],
   );
 }
 
@@ -143,23 +163,39 @@ function deleteImagesFromDisk(filenames: string[]): void {
   }
 }
 
-/** Returns the attraction ids of a day in display order, locking the rows. */
-async function lockDayOrder(
+/** Returns the attraction ids of a scope in display order, locking the rows. */
+async function lockScopeOrder(
   conn: PoolConnection,
-  dayId: number,
+  scope: OrderScope,
 ): Promise<number[]> {
+  const condition = scopeCondition(scope);
   const [rows] = await conn.execute<IdRow[]>(
-    'SELECT id FROM trip_attractions WHERE trip_day_id = ? ORDER BY sort_order, id FOR UPDATE',
-    [dayId],
+    `SELECT id FROM trip_attractions WHERE ${condition.sql} ORDER BY sort_order, id FOR UPDATE`,
+    condition.params,
   );
   return rows.map(row => row.id);
 }
 
 /**
- * Updates sort_order for every attraction in the given day according to its
- * position in orderedIds.
+ * Removes the stale connections of a scope after it was reordered.
+ * Unscheduled attractions have no connections, so that scope is a no-op.
+ */
+async function cleanScopeConnections(
+  conn: PoolConnection,
+  scope: OrderScope,
+  orderedIds: readonly number[],
+): Promise<StaleConnectionCleanup> {
+  return scope.dayId === null
+    ? emptyCleanup()
+    : removeStaleConnections(conn, scope.dayId, orderedIds);
+}
+
+/**
+ * Updates sort_order for every attraction in the given day (or, when `dayId`
+ * is null, in the trip's unscheduled list) according to its position in
+ * orderedIds.
  *
- * orderedIds must list each of the day's attractions exactly once (checked
+ * orderedIds must list each of the list's attractions exactly once (checked
  * inside the transaction against the locked rows); otherwise nothing changes
  * and `invalid_order` is returned, so a partial or stale list can never
  * leave attractions with outdated orders or drop their connections.
@@ -168,32 +204,36 @@ async function lockDayOrder(
  * adjacent under the new order are deleted, together with their images (DB
  * rows cascade; physical files are deleted once the transaction commits).
  *
- * @param dayId - Day whose attractions are reordered.
- * @param orderedIds - Every attraction id of the day, in the desired order.
+ * @param tripId - Trip the list belongs to.
+ * @param dayId - Day whose attractions are reordered, or null for the trip's
+ *   unscheduled attractions.
+ * @param orderedIds - Every attraction id of the list, in the desired order.
  * @returns `reordered` on success, `invalid_order` when orderedIds is not a
  *   permutation of the day's attraction ids.
  */
 export async function updateOrder(
-  dayId: number,
+  tripId: number,
+  dayId: number | null,
   orderedIds: readonly unknown[],
 ): Promise<UpdateOrderResult> {
+  const scope: OrderScope = { tripId, dayId };
   let outcome: ReorderOutcome;
   try {
     outcome = await withTransaction<ReorderOutcome>(async conn => {
-      const currentIds = await lockDayOrder(conn, dayId);
+      const currentIds = await lockScopeOrder(conn, scope);
       if (!isPermutationOf(orderedIds, currentIds)) {
         return { result: 'invalid_order', cleanup: emptyCleanup() };
       }
-      await writeSortOrder(conn, dayId, orderedIds);
+      await writeSortOrder(conn, scope, orderedIds);
       return {
         result: 'reordered',
-        cleanup: await removeStaleConnections(conn, dayId, orderedIds),
+        cleanup: await cleanScopeConnections(conn, scope, orderedIds),
       };
     });
   } catch (err) {
     logger.error(
       'Failed to reorder attractions, rolled back',
-      { dayId, orderedIdsCount: orderedIds.length },
+      { tripId, dayId, orderedIdsCount: orderedIds.length },
       err,
     );
     throw err;
@@ -203,6 +243,7 @@ export async function updateOrder(
   deleteImagesFromDisk(cleanup.imageFilenames);
   if (result === 'reordered') {
     logger.debug('Attractions reordered', {
+      tripId,
       dayId,
       reordered: orderedIds.length,
       connectionsRemoved: cleanup.connectionsRemoved,
@@ -214,36 +255,37 @@ export async function updateOrder(
 
 /**
  * Moves an attraction to `targetIndex` (0-based, clamped to the valid range)
- * within `targetDayId`, atomically.
+ * within `targetDayId` (or the trip's unscheduled list when it is null),
+ * atomically.
  *
  * The attraction keeps its id, so its images, websites, times and resolved
  * geo stay attached. Both the source and the target day are renumbered, and
  * any connection in either day whose endpoints are no longer adjacent
  * (including every connection touching the moved attraction in its old day)
- * is deleted along with its image files.
+ * is deleted along with its image files. The unscheduled list has no
+ * connections.
  *
- * When the target day is the attraction's current day the call behaves as a
- * reorder within that day.
+ * When the target is the attraction's current list the call behaves as a
+ * reorder within that list.
  *
  * @param tripId - Trip the attraction and target day must both belong to.
  * @param attractionId - Attraction to move.
- * @param targetDayId - Day to move the attraction into.
- * @param targetIndex - Desired position in the target day.
+ * @param targetDayId - Day to move the attraction into, or null to make it
+ *   unscheduled.
+ * @param targetIndex - Desired position in the target list.
  * @returns 'moved' on success, or which ownership check failed.
  */
 export async function moveToDay(
   tripId: number,
   attractionId: number,
-  targetDayId: number,
+  targetDayId: number | null,
   targetIndex: number,
 ): Promise<MoveToDayResult> {
   let outcome: MoveOutcome;
   try {
     outcome = await withTransaction<MoveOutcome>(async conn => {
       const [attractionRows] = await conn.execute<AttractionDayRow[]>(
-        `SELECT ta.trip_day_id FROM trip_attractions ta
-         JOIN trip_days td ON td.id = ta.trip_day_id
-         WHERE ta.id = ? AND td.trip_id = ? FOR UPDATE`,
+        'SELECT trip_day_id FROM trip_attractions WHERE id = ? AND trip_id = ? FOR UPDATE',
         [attractionId, tripId],
       );
       if (attractionRows.length === 0) {
@@ -251,21 +293,25 @@ export async function moveToDay(
       }
       const sourceDayId = attractionRows[0].trip_day_id;
 
-      const [dayRows] = await conn.execute<IdRow[]>(
-        'SELECT id FROM trip_days WHERE id = ? AND trip_id = ? FOR UPDATE',
-        [targetDayId, tripId],
-      );
-      if (dayRows.length === 0) {
-        return { result: 'day_not_found', cleanup: emptyCleanup() };
+      if (targetDayId !== null) {
+        const [dayRows] = await conn.execute<IdRow[]>(
+          'SELECT id FROM trip_days WHERE id = ? AND trip_id = ? FOR UPDATE',
+          [targetDayId, tripId],
+        );
+        if (dayRows.length === 0) {
+          return { result: 'day_not_found', cleanup: emptyCleanup() };
+        }
       }
 
       const sameDay = sourceDayId === targetDayId;
-      const sourceIds = (await lockDayOrder(conn, sourceDayId)).filter(
+      const sourceScope: OrderScope = { tripId, dayId: sourceDayId };
+      const targetScope: OrderScope = { tripId, dayId: targetDayId };
+      const sourceIds = (await lockScopeOrder(conn, sourceScope)).filter(
         id => id !== attractionId,
       );
       const targetIds = sameDay
         ? sourceIds
-        : await lockDayOrder(conn, targetDayId);
+        : await lockScopeOrder(conn, targetScope);
       const insertAt = Math.max(0, Math.min(targetIndex, targetIds.length));
       const newTargetIds = [
         ...targetIds.slice(0, insertAt),
@@ -273,21 +319,21 @@ export async function moveToDay(
         ...targetIds.slice(insertAt),
       ];
 
-      const affectedDays: Array<[dayId: number, orderedIds: number[]]> = [
-        [targetDayId, newTargetIds],
+      const affectedLists: Array<[scope: OrderScope, orderedIds: number[]]> = [
+        [targetScope, newTargetIds],
       ];
       if (!sameDay) {
         await conn.execute(
           'UPDATE trip_attractions SET trip_day_id = ? WHERE id = ?',
           [targetDayId, attractionId],
         );
-        affectedDays.unshift([sourceDayId, sourceIds]);
+        affectedLists.unshift([sourceScope, sourceIds]);
       }
 
       const cleanup = emptyCleanup();
-      for (const [dayId, orderedIds] of affectedDays) {
-        await writeSortOrder(conn, dayId, orderedIds);
-        const removed = await removeStaleConnections(conn, dayId, orderedIds);
+      for (const [scope, orderedIds] of affectedLists) {
+        await writeSortOrder(conn, scope, orderedIds);
+        const removed = await cleanScopeConnections(conn, scope, orderedIds);
         cleanup.connectionsRemoved += removed.connectionsRemoved;
         cleanup.imageFilenames.push(...removed.imageFilenames);
       }

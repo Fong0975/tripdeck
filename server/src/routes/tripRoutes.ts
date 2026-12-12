@@ -52,6 +52,14 @@ router.post(
   '/:tripId/days/:dayId/attractions',
   attractionController.addAttraction,
 );
+router.post(
+  '/:tripId/attractions',
+  attractionController.addUnscheduledAttraction,
+);
+router.patch(
+  '/:tripId/attractions/unscheduled/order',
+  attractionController.reorderUnscheduledAttractions,
+);
 router.put(
   '/:tripId/attractions/:attractionId',
   attractionController.updateAttraction,

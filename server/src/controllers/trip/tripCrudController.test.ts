@@ -34,6 +34,7 @@ const sampleTrip = makeTrip();
 const sampleTripContent: TripContent = {
   tripId: 1,
   days: [],
+  unscheduledAttractions: [],
 };
 
 function expectNoContent(

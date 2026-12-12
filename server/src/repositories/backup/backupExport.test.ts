@@ -88,6 +88,7 @@ const sampleContent: TripContent = {
       images: [{ id: 4, filename: 'day1.jpg', title: 'd' }],
     },
   ],
+  unscheduledAttractions: [],
 };
 
 const sampleChecklist: TripChecklist = {
@@ -151,7 +152,11 @@ describe('buildTripBackupData', () => {
 
     const data = await buildTripBackupData(1);
 
-    expect(data.content).toEqual({ tripId: 1, days: [] });
+    expect(data.content).toEqual({
+      tripId: 1,
+      days: [],
+      unscheduledAttractions: [],
+    });
   });
 });
 

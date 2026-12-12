@@ -44,6 +44,11 @@ export interface TripContent {
   tripId: number;
   /** Ordered by day number. */
   days: DayPlan[];
+  /**
+   * Attractions not scheduled on any day, ordered by
+   * {@link Attraction.sortOrder}.
+   */
+  unscheduledAttractions: Attraction[];
 }
 
 /** Response of `PUT /api/trips/:tripId/days/:dayId/notes`. */

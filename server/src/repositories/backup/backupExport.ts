@@ -54,7 +54,7 @@ export async function buildTripBackupData(
       description: trip.description,
       images: trip.images,
     },
-    content: content ?? { tripId, days: [] },
+    content: content ?? { tripId, days: [], unscheduledAttractions: [] },
     checklist,
   };
 }

@@ -4,7 +4,7 @@ interface ConnectionEndpoints {
 }
 
 /**
- * A connection is only ever rendered (see DayColumn) when its from/to
+ * A connection is only ever rendered (see DayPlanner) when its from/to
  * attractions sit next to each other in the given order.
  */
 export function isConnectionAdjacent(

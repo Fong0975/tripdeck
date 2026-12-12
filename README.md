@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/MySQL-8.x-4479A1?logo=mysql&logoColor=white" alt="MySQL 8.x" />
 </p>
 
-Tripdeck is a travel itinerary planning app with a React frontend and a Node.js REST API backend. Plan each trip day by day on a drag-and-drop board with attractions, Google Maps links, photos and transport connections, and see any day on a map. Keep a packing checklist per trip, export itineraries to Word, and back trips up or import them as a zip, either manually or through automatic full-system backups.
+Tripdeck is a travel itinerary planning app with a React frontend and a Node.js REST API backend. Collect attractions in an unscheduled list, then drag them onto the days of a trip and order each day's itinerary with Google Maps links, photos and transport connections; see any day on a map. Keep a packing checklist per trip, export itineraries to Word, and back trips up or import them as a zip, either manually or through automatic full-system backups.
 
 ## Getting Started
 

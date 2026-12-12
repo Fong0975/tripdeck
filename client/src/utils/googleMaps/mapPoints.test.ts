@@ -6,6 +6,8 @@ import {
   buildMapPoints,
   groupMapPoints,
   hasCoordinates,
+  toUnscheduledDay,
+  UNSCHEDULED_DAY_ID,
   type MapPoint,
 } from './mapPoints';
 
@@ -18,6 +20,47 @@ describe('hasCoordinates', () => {
     { description: 'both null', lat: null, lng: null, expected: false },
   ])('returns $expected for $description', ({ lat, lng, expected }) => {
     expect(hasCoordinates({ latitude: lat, longitude: lng })).toBe(expected);
+  });
+});
+
+describe('toUnscheduledDay', () => {
+  it.each([
+    { description: 'no attractions', attractions: [] },
+    {
+      description: 'located and unlocated attractions',
+      attractions: [
+        makeAttraction({ id: 1, latitude: 1, longitude: 2 }),
+        makeAttraction({ id: 2 }),
+      ],
+    },
+  ])('wraps $description in a placeholder day', ({ attractions }) => {
+    const day = toUnscheduledDay(attractions);
+
+    expect(day).toMatchObject({
+      id: UNSCHEDULED_DAY_ID,
+      attractions,
+      connections: [],
+      locations: [],
+    });
+    expect(UNSCHEDULED_DAY_ID).toBe(0);
+  });
+
+  it('yields map points with the unscheduled day id, numbered within the list', () => {
+    const day = toUnscheduledDay([
+      makeAttraction({ id: 1 }),
+      makeAttraction({ id: 2, name: 'B', latitude: 3, longitude: 4 }),
+    ]);
+
+    expect(buildMapPoints([day])).toEqual([
+      {
+        attractionId: 2,
+        dayId: UNSCHEDULED_DAY_ID,
+        order: 2,
+        name: 'B',
+        lat: 3,
+        lng: 4,
+      },
+    ]);
   });
 });
 

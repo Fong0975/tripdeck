@@ -25,13 +25,18 @@ export function tripImagePath(folder: string, filename: string): string {
 
 /**
  * Collects every image referenced anywhere in a trip's backup data
- * (trip-level, day-level, attraction-level, connection-level).
+ * (trip-level, unscheduled attractions, day-level, attraction-level,
+ * connection-level).
  *
  * @param data - One trip's backup data.
- * @returns The images, trip-level first, then per day in document order.
+ * @returns The images, trip-level first, then the unscheduled attractions',
+ *   then per day in document order.
  */
 export function collectTripImages(data: TripBackupData): UploadedImage[] {
   const images: UploadedImage[] = [...data.trip.images];
+  for (const attraction of data.content.unscheduledAttractions ?? []) {
+    images.push(...attraction.images);
+  }
   for (const day of data.content.days) {
     images.push(...day.images);
     for (const attraction of day.attractions) {

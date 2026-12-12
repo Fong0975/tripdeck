@@ -56,7 +56,7 @@ export default function LocationChips({
   };
 
   return (
-    <div className='mt-2 flex flex-wrap items-center justify-center gap-1.5'>
+    <div className='flex flex-wrap items-center gap-1.5'>
       {locations.map(loc =>
         editingLocationId === loc.id ? (
           <input

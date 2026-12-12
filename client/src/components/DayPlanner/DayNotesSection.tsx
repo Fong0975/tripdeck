@@ -1,66 +1,54 @@
-import { ChevronDown, FileText, Images, Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, FileText, Images } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 import ImageLightbox from '@/components/ImageLightbox';
 import ImageStrip from '@/components/ImageStrip';
 import type { DayPlan } from '@/types';
-import type { MapsAvailability } from '@/utils/mapsApi';
 
-import DayMapButton from './DayMapButton';
+import LeadingDivider from './LeadingDivider';
 
 interface Props {
   day: DayPlan;
-  onEdit: () => void;
-  /** Opens the day's map; the map button is omitted when not provided. */
-  onOpenMap?: () => void;
-  mapAvailability?: MapsAvailability;
+  /** Shown first on the row, e.g. the day's action buttons. */
+  actions?: ReactNode;
+  /** Shown after the actions and a divider, e.g. the day's locations. */
+  children?: ReactNode;
 }
 
-const MAP_UNAVAILABLE: MapsAvailability = { state: 'unavailable' };
-
 /**
- * Shows an edit-notes icon button, plus a map button when the map feature is
- * available, next to each day's date. When the day has
- * notes and/or images, a summary row (icon counts + chevron) appears beside
- * it, and hovering over the whole row opens a drawer-style panel with the
- * full notes text and image thumbnails.
+ * The row under a day's title: the actions, the children (the day's
+ * locations), then a notes/images summary (icon counts + chevron, only when
+ * the day has notes or images), each separated by a divider. The row clips
+ * horizontal overflow, so a divider disappears when the item after it wraps
+ * onto a new line. Hovering the summary opens a drawer-style panel below the
+ * row with the full notes text and image thumbnails.
  */
-export default function DayNotesSection({
-  day,
-  onEdit,
-  onOpenMap,
-  mapAvailability = MAP_UNAVAILABLE,
-}: Props) {
+export default function DayNotesSection({ day, actions, children }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const hasNotes = Boolean(day.notes?.trim());
   const images = day.images ?? [];
   const hasSummary = hasNotes || images.length > 0;
+  const hoverHandlers = {
+    onMouseEnter: () => hasSummary && setExpanded(true),
+    onMouseLeave: () => setExpanded(false),
+  };
 
   return (
-    <div
-      className='mt-1.5'
-      onMouseEnter={() => hasSummary && setExpanded(true)}
-      onMouseLeave={() => setExpanded(false)}
-    >
-      <div className='flex items-center justify-center gap-1'>
-        <button
-          type='button'
-          onClick={onEdit}
-          aria-label='編輯日備註'
-          title='編輯日備註'
-          className='flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-        >
-          <Pencil size={14} />
-        </button>
-
-        {onOpenMap && (
-          <DayMapButton availability={mapAvailability} onClick={onOpenMap} />
-        )}
-
+    <div className='mt-1.5'>
+      <div className='flex flex-wrap items-center gap-x-2 gap-y-1.5 overflow-x-clip'>
+        {actions}
+        <div className='relative'>
+          <LeadingDivider />
+          {children}
+        </div>
         {hasSummary && (
-          <div className='flex items-center gap-1.5 border-l border-border pl-1.5 text-xs text-muted-foreground'>
+          <div
+            {...hoverHandlers}
+            className='relative flex items-center gap-1.5 text-xs text-muted-foreground'
+          >
+            <LeadingDivider />
             {hasNotes && <FileText size={12} aria-label='含備註文字' />}
             {images.length > 0 && (
               <span className='flex items-center gap-0.5'>
@@ -79,6 +67,7 @@ export default function DayNotesSection({
       {hasSummary && (
         <div
           role='group'
+          {...hoverHandlers}
           aria-label='該日備註與圖片'
           aria-hidden={!expanded}
           className={`grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out ${
@@ -87,7 +76,7 @@ export default function DayNotesSection({
         >
           <div className='overflow-hidden'>
             <div
-              className={`mt-2 space-y-2 rounded-xl border border-border bg-muted/60 p-3 text-left shadow-inner transition-opacity duration-200 ${
+              className={`mt-2 space-y-2 rounded-xl border border-border bg-muted/60 p-2 text-left shadow-inner transition-opacity duration-200 ${
                 expanded ? 'opacity-100 delay-100' : 'opacity-0'
               }`}
             >
@@ -98,6 +87,7 @@ export default function DayNotesSection({
               )}
               {images.length > 0 && (
                 <ImageStrip
+                  size='lg'
                   images={images}
                   onOpenLightbox={() => setLightboxIndex(0)}
                 />

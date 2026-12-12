@@ -86,6 +86,24 @@ describe('HoverMenu', () => {
   });
 
   it.each([
+    { className: 'sm:hidden', expectedPresent: true },
+    { className: undefined, expectedPresent: false },
+  ])(
+    'applies the item className only when given (className=$className)',
+    ({ className, expectedPresent }) => {
+      mountMenu([{ label: '甲', onSelect: vi.fn(), className }]);
+
+      const entry = screen.getByRole('menuitem', { name: '甲' });
+      if (expectedPresent) {
+        expect(entry).toHaveClass('sm:hidden');
+      } else {
+        expect(entry).not.toHaveClass('sm:hidden');
+        expect(entry.className).not.toContain('undefined');
+      }
+    },
+  );
+
+  it.each([
     { align: undefined, expected: 'right-0' },
     { align: 'right' as const, expected: 'right-0' },
     { align: 'left' as const, expected: 'left-0' },
