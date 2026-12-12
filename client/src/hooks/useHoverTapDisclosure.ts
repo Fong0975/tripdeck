@@ -8,12 +8,16 @@ import {
 } from 'react';
 
 /**
- * Whether the click landed on the area itself rather than on a control inside
- * it, or in a portal (which bubbles through React but is not a DOM child).
+ * Whether the click landed on the area itself (which may be a control) rather
+ * than on a control inside it, or in a portal (which bubbles through React but is not a DOM child).
  */
 function isAreaClick({ currentTarget, target }: MouseEvent<HTMLElement>) {
   const element = target as Element;
-  return currentTarget.contains(element) && !element.closest('button, a');
+  const control = element.closest('button, a');
+  return (
+    currentTarget.contains(element) &&
+    (control === null || control === currentTarget)
+  );
 }
 
 /**
@@ -21,8 +25,8 @@ function isAreaClick({ currentTarget, target }: MouseEvent<HTMLElement>) {
  * devices have no hover, so tapping or scrolling outside the boundary also
  * collapses it.
  *
- * @returns `expanded`, a `toggle` for separate controls, the `triggerProps` to
- * spread on the hoverable/tappable area, and the `boundaryProps` to spread on
+ * @returns `expanded`, a `toggle` for separate controls, a `collapse` for
+ * after a choice is made, the `triggerProps` to spread on the hoverable/tappable area, and the `boundaryProps` to spread on
  * the element enclosing that area and its controls.
  */
 export default function useHoverTapDisclosure() {
@@ -31,6 +35,7 @@ export default function useHoverTapDisclosure() {
   const pressedInside = useRef(false);
 
   const toggle = () => setExpanded(value => !value);
+  const collapse = () => setExpanded(false);
 
   const setOnHover = (event: PointerEvent, value: boolean) => {
     if (event.pointerType === 'mouse') {
@@ -88,10 +93,15 @@ export default function useHoverTapDisclosure() {
     },
     onClick: event => {
       if (lastPointerType.current !== 'mouse' && isAreaClick(event)) {
+        // Some touch browsers focus a tapped button, which would keep a
+        // `focus-within` panel open after the closing tap.
+        if (expanded) {
+          event.currentTarget.blur();
+        }
         toggle();
       }
     },
   };
 
-  return { expanded, toggle, triggerProps, boundaryProps };
+  return { expanded, toggle, collapse, triggerProps, boundaryProps };
 }

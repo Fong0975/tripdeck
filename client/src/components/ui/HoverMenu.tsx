@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
+import useHoverTapDisclosure from '@/hooks/useHoverTapDisclosure';
+
 /** One selectable entry of a {@link HoverMenu}. */
 export interface HoverMenuItem {
   label: string;
@@ -29,10 +31,11 @@ interface Props {
 }
 
 /**
- * Button whose dropdown menu shows on hover or while the button has focus
- * (keyboard and touch). Visibility is pure CSS (`group-hover` /
- * `group-focus-within`), so the trigger content can react to it through the
- * `group` classes.
+ * Button whose dropdown menu shows on hover, while the button has focus
+ * (keyboard), or after a tap (touch). Hover and focus are pure CSS
+ * (`group-hover` / `group-focus-within`), so the trigger content can react to
+ * them through the `group` classes. Tapping needs state because iOS neither
+ * focuses a tapped button nor applies hover styles.
  */
 export default function HoverMenu({
   ariaLabel,
@@ -42,18 +45,22 @@ export default function HoverMenu({
   align = 'right',
 }: Props) {
   const headingId = useId();
+  const { expanded, collapse, triggerProps, boundaryProps } =
+    useHoverTapDisclosure();
 
   const handleSelect = (action: () => void) => {
     // Releases focus so the focus-within dropdown closes after a choice.
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
+    collapse();
     action();
   };
 
   return (
-    <div className='group relative'>
+    <div className='group relative' {...boundaryProps}>
       <button
+        {...triggerProps}
         type='button'
         aria-label={ariaLabel}
         aria-haspopup='menu'
@@ -64,9 +71,9 @@ export default function HoverMenu({
 
       <div
         data-testid='hover-menu-dropdown'
-        className={`absolute top-full z-20 hidden w-max min-w-36 pt-1.5 group-focus-within:block group-hover:block ${
-          align === 'right' ? 'right-0' : 'left-0'
-        }`}
+        className={`absolute top-full z-20 w-max min-w-36 pt-1.5 group-focus-within:block group-hover:block ${
+          expanded ? 'block' : 'hidden'
+        } ${align === 'right' ? 'right-0' : 'left-0'}`}
       >
         <div
           role='menu'
