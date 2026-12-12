@@ -12,6 +12,7 @@ export function makeTrip(overrides: Partial<Trip> = {}): Trip {
   return {
     ...baseTripFields(),
     createdAt: '2024-01-01T00:00:00.000Z',
+    cover: 'auto',
     ...overrides,
   };
 }

@@ -8,6 +8,8 @@ export interface TripRow extends RowDataPacket {
   end_date: Date | string;
   description: string | null;
   created_at: Date | string;
+  cover_image_id: number | null;
+  cover_random: number;
 }
 
 export interface TripDayRow extends RowDataPacket {

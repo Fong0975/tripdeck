@@ -291,6 +291,53 @@ describe('Trips', () => {
       expect(tripRepo.update).not.toHaveBeenCalled();
     });
 
+    const tripWithImage = makeTrip({
+      images: [{ id: 3, filename: 'a.jpg', title: 'A' }],
+    });
+
+    it.each([
+      {
+        name: 'is not a known choice',
+        cover: 'first',
+        error: 'cover must be "auto", "random" or an image id',
+      },
+      {
+        name: 'is null',
+        cover: null,
+        error: 'cover must be "auto", "random" or an image id',
+      },
+      {
+        name: 'is an image of another trip',
+        cover: 4,
+        error: 'cover must be an image of this trip',
+      },
+    ])('returns 400 when the cover $name', async ({ cover, error }) => {
+      vi.mocked(tripRepo.findById).mockResolvedValue(tripWithImage);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { cover },
+      });
+
+      await updateTrip(req, res);
+
+      expectJsonStatus(res, 400, { error });
+      expect(tripRepo.update).not.toHaveBeenCalled();
+    });
+
+    it.each(['auto', 'random', 3])('accepts the cover %s', async cover => {
+      vi.mocked(tripRepo.findById).mockResolvedValue(tripWithImage);
+      vi.mocked(tripRepo.update).mockResolvedValue(tripWithImage);
+      const { req, res } = createMockReqRes({
+        params: { tripId: '1' },
+        body: { cover },
+      });
+
+      await updateTrip(req, res);
+
+      expect(tripRepo.update).toHaveBeenCalledWith(1, { cover });
+      expect(res.json).toHaveBeenCalledWith(tripWithImage);
+    });
+
     it('updates the trip and responds with 200', async () => {
       vi.mocked(tripRepo.findById).mockResolvedValue(sampleTrip);
       const updated = { ...sampleTrip, title: 'New Title' };

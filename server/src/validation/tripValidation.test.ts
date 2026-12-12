@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isTripCoverChoice,
   MAX_TRIP_DAYS,
   normalizeTripTitle,
   validateTripDates,
@@ -123,5 +124,22 @@ describe('normalizeTripTitle', () => {
 
   it.each(tests)('$name', ({ input, expected }) => {
     expect(normalizeTripTitle(input)).toBe(expected);
+  });
+});
+
+describe('isTripCoverChoice', () => {
+  const tests: Array<{ name: string; input: unknown; expected: boolean }> = [
+    { name: 'accepts auto', input: 'auto', expected: true },
+    { name: 'accepts random', input: 'random', expected: true },
+    { name: 'accepts an image id', input: 3, expected: true },
+    { name: 'rejects zero', input: 0, expected: false },
+    { name: 'rejects a fraction', input: 1.5, expected: false },
+    { name: 'rejects a numeric string', input: '3', expected: false },
+    { name: 'rejects null', input: null, expected: false },
+    { name: 'rejects undefined', input: undefined, expected: false },
+  ];
+
+  it.each(tests)('$name', ({ input, expected }) => {
+    expect(isTripCoverChoice(input)).toBe(expected);
   });
 });
