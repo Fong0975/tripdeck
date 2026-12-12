@@ -143,7 +143,7 @@ describe('UnscheduledPanel', () => {
     const user = userEvent.setup();
     const callbacks = setup([]);
 
-    await user.click(screen.getByText('新增景點'));
+    await user.click(screen.getByRole('button', { name: '新增景點' }));
 
     expect(callbacks.onAdd).toHaveBeenCalledTimes(1);
   });

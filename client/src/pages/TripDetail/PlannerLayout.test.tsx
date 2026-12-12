@@ -80,7 +80,6 @@ vi.mock('@/components/DayPlanner', () => ({
   default: (props: {
     selectedIndex: number;
     onSelectDay: (i: number) => void;
-    onAddAttraction: (d: number | null) => void;
     onEditDayNote: (d: number) => void;
     compactCards?: boolean;
     dropHighlighted?: boolean;
@@ -90,9 +89,6 @@ vi.mock('@/components/DayPlanner', () => ({
       <span>day-drop-highlighted-{String(props.dropHighlighted)}</span>
       <span>compact-cards-{String(props.compactCards)}</span>
       <button onClick={() => props.onSelectDay(1)}>select-day</button>
-      <button onClick={() => props.onAddAttraction(props.selectedIndex)}>
-        add-day-attraction
-      </button>
       <button onClick={() => props.onEditDayNote(props.selectedIndex)}>
         edit-day-note
       </button>
@@ -331,11 +327,9 @@ describe('PlannerLayout', () => {
     const { props } = renderLayout();
 
     await user.click(screen.getByText('select-day'));
-    await user.click(screen.getByText('add-day-attraction'));
     await user.click(screen.getByText('edit-day-note'));
 
     expect(props.onSelectDay).toHaveBeenCalledWith(1);
-    expect(props.onAddAttraction).toHaveBeenCalledWith(1);
     expect(props.onEditDayNote).toHaveBeenCalledWith(1);
   });
 

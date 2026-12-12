@@ -106,7 +106,6 @@ function makeCallbacks() {
   return {
     onEditDayNote: vi.fn(),
     onOpenDayMap: vi.fn(),
-    onAddAttraction: vi.fn(),
     onEditAttraction: vi.fn(),
     onDeleteAttraction: vi.fn(),
     onDuplicateAttraction: vi.fn(),
@@ -220,9 +219,6 @@ describe('DayPlanner', () => {
     expect(
       screen.queryByRole('group', { name: '選擇日期' }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /新增景點/ }),
-    ).not.toBeInTheDocument();
   });
 
   it('renders the day number and the formatted date label', () => {
@@ -289,13 +285,12 @@ describe('DayPlanner', () => {
     expect(screen.queryByText(/^connection-/)).not.toBeInTheDocument();
   });
 
-  it('calls onAddAttraction with the dayIndex when the add button is clicked', async () => {
-    const user = userEvent.setup();
-    const callbacks = setupColumn(makeDay(), 4);
+  it('offers no way to add an attraction straight to the day', () => {
+    setupColumn(makeDay());
 
-    await user.click(screen.getByText('新增景點'));
-
-    expect(callbacks.onAddAttraction).toHaveBeenCalledWith(4);
+    expect(
+      screen.queryByRole('button', { name: /新增景點/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('wraps attraction card callbacks with the dayIndex', async () => {

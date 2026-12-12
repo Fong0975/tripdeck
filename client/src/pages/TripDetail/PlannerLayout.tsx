@@ -239,7 +239,6 @@ export default function PlannerLayout({
             onSelectDay={onSelectDay}
             compactCards={activeAttractionId !== null}
             dropHighlighted={highlight === 'day'}
-            onAddAttraction={onAddAttraction}
             onEditAttraction={onEditAttraction}
             onDeleteAttraction={onDeleteAttraction}
             onDuplicateAttraction={onDuplicateAttraction}

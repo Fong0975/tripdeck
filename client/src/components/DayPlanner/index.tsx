@@ -3,10 +3,8 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
-import Button from '@/components/ui/Button';
 import { DROP_TARGET_ACTIVE_CLASS } from '@/components/ui/dropTargetStyles';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
 import { useWeatherEnabled } from '@/hooks/useWeatherEnabled';
@@ -34,7 +32,6 @@ interface Props {
   dropHighlighted?: boolean;
   onEditDayNote: (dayIndex: number) => void;
   onOpenDayMap: (dayIndex: number) => void;
-  onAddAttraction: (dayIndex: number) => void;
   onEditAttraction: (dayIndex: number, attraction: Attraction) => void;
   onDeleteAttraction: (dayIndex: number, attractionId: number) => void;
   onDuplicateAttraction: (dayIndex: number, attraction: Attraction) => void;
@@ -67,7 +64,6 @@ export default function DayPlanner({
   dropHighlighted = false,
   onEditDayNote,
   onOpenDayMap,
-  onAddAttraction,
   onEditAttraction,
   onDeleteAttraction,
   onDuplicateAttraction,
@@ -221,15 +217,6 @@ export default function DayPlanner({
             );
           })}
         </SortableContext>
-
-        <Button
-          variant='dashed'
-          onClick={() => onAddAttraction(selectedIndex)}
-          className='mt-2'
-        >
-          <Plus size={15} />
-          新增景點
-        </Button>
       </div>
     </div>
   );
