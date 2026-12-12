@@ -143,18 +143,20 @@ export default function TripDetail() {
         </div>
       ) : (
         <div className='relative min-h-0 flex-1 overflow-hidden'>
-          <div className='h-full overflow-auto px-4 py-6 sm:px-8 lg:overflow-hidden xl:px-16'>
-            <PlannerLayout
-              content={content}
-              selectedDayIndex={selectedDayIndex}
-              onSelectDay={setSelectedDayIndex}
-              sensors={dnd.sensors}
-              onDragStart={dnd.handleDragStart}
-              onDragEnd={dnd.handleDragEnd}
-              activeAttractionId={dnd.activeAttractionId}
-              getActiveAttraction={dnd.getActiveAttraction}
-              {...boardHandlers}
-            />
+          <div className='h-full overflow-auto overscroll-contain [overflow-anchor:none] lg:overflow-hidden'>
+            <div className='px-4 pb-6 sm:px-8 lg:h-full lg:py-6 xl:px-16'>
+              <PlannerLayout
+                content={content}
+                selectedDayIndex={selectedDayIndex}
+                onSelectDay={setSelectedDayIndex}
+                sensors={dnd.sensors}
+                onDragStart={dnd.handleDragStart}
+                onDragEnd={dnd.handleDragEnd}
+                activeAttractionId={dnd.activeAttractionId}
+                getActiveAttraction={dnd.getActiveAttraction}
+                {...boardHandlers}
+              />
+            </div>
           </div>
         </div>
       )}

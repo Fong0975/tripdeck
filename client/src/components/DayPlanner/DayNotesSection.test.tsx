@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { makeDay } from '@/test-utils/fixtures';
 import { byAriaLabel } from '@/test-utils/queries';
@@ -14,120 +14,90 @@ function getDrawer() {
   });
 }
 
+const withNotes = () => makeDay({ notes: '記得帶雨傘' });
+const withImages = () =>
+  makeDay({
+    images: [
+      { id: 1, filename: 'a.jpg', title: 'A' },
+      { id: 2, filename: 'b.jpg', title: 'B' },
+    ],
+  });
+
 describe('DayNotesSection', () => {
-  it('calls onEdit when the edit button is clicked', async () => {
-    const onEdit = vi.fn();
-    const user = userEvent.setup();
-    render(<DayNotesSection day={makeDay()} onEdit={onEdit} />);
+  it('renders its children', () => {
+    render(
+      <DayNotesSection day={makeDay()}>
+        <span>child-content</span>
+      </DayNotesSection>,
+    );
 
-    await user.click(screen.getByLabelText('編輯日備註'));
+    expect(screen.getByText('child-content')).toBeInTheDocument();
+  });
 
-    expect(onEdit).toHaveBeenCalledTimes(1);
+  it('renders actions before the children', () => {
+    render(
+      <DayNotesSection day={makeDay()} actions={<button>action-btn</button>}>
+        <span>child-content</span>
+      </DayNotesSection>,
+    );
+
+    const action = screen.getByText('action-btn');
+    const child = screen.getByText('child-content');
+
+    const position = action.compareDocumentPosition(child);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each([
     {
-      description: 'is ready',
-      availability: { state: 'ready' } as const,
-      expectButton: true,
+      name: 'no notes and no images',
+      day: makeDay(),
+      hasSummary: false,
+      dividers: 1,
     },
-    {
-      description: 'is exhausted',
-      availability: { state: 'exhausted', resetAt: null } as const,
-      expectButton: true,
-    },
-    {
-      description: 'is unavailable',
-      availability: { state: 'unavailable' } as const,
-      expectButton: false,
-    },
+    { name: 'notes', day: withNotes(), hasSummary: true, dividers: 2 },
+    { name: 'images', day: withImages(), hasSummary: true, dividers: 2 },
   ])(
-    'shows the map button only when the map $description',
-    ({ availability, expectButton }) => {
-      render(
-        <DayNotesSection
-          day={makeDay()}
-          onEdit={vi.fn()}
-          onOpenMap={vi.fn()}
-          mapAvailability={availability}
-        />,
+    'with $name: summary presence is $hasSummary and there are $dividers dividers',
+    ({ day, hasSummary, dividers }) => {
+      const { container } = render(
+        <DayNotesSection day={day}>
+          <span>child-content</span>
+        </DayNotesSection>,
       );
 
-      expect(screen.queryByLabelText('檢視當日地圖') !== null).toBe(
-        expectButton,
-      );
+      // The divider is a decorative aria-hidden span with no role or text.
+      // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
+      const found = container.querySelectorAll('span.w-px');
+      expect(found).toHaveLength(dividers);
+      expect(
+        screen.queryByRole('group', {
+          name: byAriaLabel('該日備註與圖片'),
+          hidden: true,
+        }) !== null,
+      ).toBe(hasSummary);
     },
   );
 
-  it('omits the map button when no onOpenMap handler is given', () => {
-    render(
-      <DayNotesSection
-        day={makeDay()}
-        onEdit={vi.fn()}
-        mapAvailability={{ state: 'ready' }}
-      />,
-    );
-
-    expect(screen.queryByLabelText('檢視當日地圖')).not.toBeInTheDocument();
-  });
-
-  it('calls onOpenMap when the map button is clicked', async () => {
-    const onOpenMap = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <DayNotesSection
-        day={makeDay()}
-        onEdit={vi.fn()}
-        onOpenMap={onOpenMap}
-        mapAvailability={{ state: 'ready' }}
-      />,
-    );
-
-    await user.click(screen.getByLabelText('檢視當日地圖'));
-
-    expect(onOpenMap).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders no summary row or drawer when there are no notes and no images', () => {
-    render(<DayNotesSection day={makeDay()} onEdit={vi.fn()} />);
-
-    expect(screen.queryByLabelText('含備註文字')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('group', {
-        name: byAriaLabel('該日備註與圖片'),
-        hidden: true,
-      }),
-    ).not.toBeInTheDocument();
-  });
-
   it('shows a notes icon when the day has notes', () => {
-    render(
-      <DayNotesSection
-        day={makeDay({ notes: '記得帶雨傘' })}
-        onEdit={vi.fn()}
-      />,
-    );
+    render(<DayNotesSection day={withNotes()} />);
 
     expect(screen.getByLabelText('含備註文字')).toBeInTheDocument();
   });
 
+  it('does not show a notes icon when the day has no notes', () => {
+    render(<DayNotesSection day={makeDay()} />);
+
+    expect(screen.queryByLabelText('含備註文字')).not.toBeInTheDocument();
+  });
+
   it('shows the image count when the day has images', () => {
-    render(
-      <DayNotesSection
-        day={makeDay({
-          images: [
-            { id: 1, filename: 'a.jpg', title: 'A' },
-            { id: 2, filename: 'b.jpg', title: 'B' },
-          ],
-        })}
-        onEdit={vi.fn()}
-      />,
-    );
+    render(<DayNotesSection day={withImages()} />);
 
     expect(screen.getByText('2')).toBeInTheDocument();
   });
 
-  it('keeps the drawer hidden from assistive tech until hovered, then reveals notes and images', async () => {
+  it('keeps the drawer hidden from assistive tech until the summary is hovered, then reveals notes and images', async () => {
     const user = userEvent.setup();
     render(
       <DayNotesSection
@@ -135,29 +105,36 @@ describe('DayNotesSection', () => {
           notes: '記得帶雨傘',
           images: [{ id: 1, filename: 'a.jpg', title: 'Cover' }],
         })}
-        onEdit={vi.fn()}
       />,
     );
 
     const drawer = getDrawer();
     expect(drawer).toHaveAttribute('aria-hidden', 'true');
 
-    await user.hover(screen.getByLabelText('編輯日備註'));
+    await user.hover(screen.getByLabelText('含備註文字'));
 
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
     expect(within(drawer).getByText('記得帶雨傘')).toBeInTheDocument();
     expect(within(drawer).getByTitle('Cover')).toBeInTheDocument();
   });
 
-  it('collapses the drawer again on mouse leave', async () => {
+  it('does not open the drawer when children are hovered', async () => {
     const user = userEvent.setup();
     render(
-      <DayNotesSection
-        day={makeDay({ notes: '記得帶雨傘' })}
-        onEdit={vi.fn()}
-      />,
+      <DayNotesSection day={withNotes()}>
+        <span>child-content</span>
+      </DayNotesSection>,
     );
-    const hoverTarget = screen.getByLabelText('編輯日備註');
+
+    await user.hover(screen.getByText('child-content'));
+
+    expect(getDrawer()).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('collapses the drawer again on mouse leave', async () => {
+    const user = userEvent.setup();
+    render(<DayNotesSection day={withNotes()} />);
+    const hoverTarget = screen.getByLabelText('含備註文字');
 
     await user.hover(hoverTarget);
     expect(getDrawer()).toHaveAttribute('aria-hidden', 'false');
@@ -173,11 +150,10 @@ describe('DayNotesSection', () => {
         day={makeDay({
           images: [{ id: 1, filename: 'a.jpg', title: 'Cover' }],
         })}
-        onEdit={vi.fn()}
       />,
     );
 
-    await user.hover(screen.getByLabelText('編輯日備註'));
+    await user.hover(screen.getByText('1'));
     await user.click(within(getDrawer()).getByTitle('Cover'));
 
     // One <img> from the ImageStrip thumbnail, one from the now-open lightbox.

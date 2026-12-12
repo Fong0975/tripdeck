@@ -42,10 +42,12 @@ interface Props extends BoardCallbacks {
 }
 
 /**
- * The planner screen: unscheduled attractions on the left (one quarter) and
- * the selected day's itinerary on the right (three quarters), inside one
- * drag context so cards can move between them. On large screens only the
- * unscheduled list is a bordered block; the itinerary has no block styling.
+ * The planner screen: unscheduled attractions on the left and the selected
+ * day's itinerary on the right, inside one drag context so cards can move
+ * between them. On large screens the left column is about a third of the width
+ * but kept between 20rem and 30rem, so it stays usable on narrow windows and
+ * does not grow too wide on large ones. Only the unscheduled list is a
+ * bordered block; the itinerary has no block styling.
  *
  * On small screens only the day itinerary is shown.
  * The unscheduled list is a drawer inside the planner body (it never covers
@@ -111,7 +113,7 @@ export default function PlannerLayout({
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className='lg:grid lg:h-full lg:min-h-0 lg:grid-cols-4 lg:gap-6'>
+      <div className='lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[clamp(20rem,32%,30rem)_minmax(0,1fr)] lg:gap-6'>
         <div
           className={`pointer-events-none absolute inset-y-0 left-0 z-40 flex w-full transition-transform duration-200 lg:contents ${
             mobileOpen ? 'translate-x-0' : 'translate-x-[calc(3.5rem-100%)]'
@@ -120,7 +122,7 @@ export default function PlannerLayout({
           <aside
             id={PANEL_ID}
             inert={panelCollapsed && activeAttractionId === null}
-            className={`h-full min-w-0 flex-1 overflow-y-auto bg-background p-4 shadow-xl lg:pointer-events-auto lg:col-span-1 lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-none ${
+            className={`h-full min-w-0 flex-1 overflow-y-auto bg-background p-4 shadow-xl lg:pointer-events-auto lg:h-auto lg:min-h-0 lg:flex-none lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-none ${
               mobileOpen ? 'pointer-events-auto' : ''
             }`}
           >
@@ -145,7 +147,7 @@ export default function PlannerLayout({
 
         <section
           aria-label='每日行程'
-          className='flex min-w-0 flex-col lg:col-span-3 lg:min-h-0 lg:overflow-y-auto'
+          className='flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto'
         >
           <DayPlanner
             days={content.days}

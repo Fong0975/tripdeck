@@ -17,6 +17,7 @@ import AttractionCard from '../AttractionCard';
 import DayWeather from '../DayWeather';
 import TravelConnectionItem from '../TravelConnectionItem';
 
+import DayActions from './DayActions';
 import DayNotesSection from './DayNotesSection';
 import DayTabsBar from './DayTabsBar';
 import LocationChips from './LocationChips';
@@ -55,9 +56,12 @@ function connectionKey(fromId: number, toId: number): string {
  * The right-hand side of the planner: day switch buttons on top, the
  * selected day's header (date, notes, map, locations, weather) below them,
  * and the day's sortable attraction cards with the travel connections
- * between consecutive attractions filling the rest. While a card is being
- * dragged the cards shrink to their titles so the order is easy to compare. Every callback handed
- * to the cards is kept referentially stable so they stay memoized.
+ * between consecutive attractions filling the rest. The day header (title,
+ * notes, locations, weather) sticks to the top of the scroll area while the
+ * day tabs scroll away and return once scrolled back to the top. While a
+ * card is being dragged the cards shrink to their titles so the order is
+ * easy to compare. Every callback handed to the cards is kept referentially
+ * stable so they stay memoized.
  */
 export default function DayPlanner({
   days,
@@ -129,14 +133,14 @@ export default function DayPlanner({
   }
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col gap-3'>
+    <div className='flex flex-1 flex-col gap-3 pt-6 lg:pt-0'>
       <DayTabsBar
         days={days}
         selectedIndex={selectedIndex}
         onSelect={onSelectDay}
       />
 
-      <div className='px-1'>
+      <div className='sticky top-0 z-10 bg-background px-1 py-2'>
         <h2 className='flex flex-wrap items-baseline gap-x-3 text-2xl font-bold text-foreground'>
           第 {day.day} 天
           <span className='text-base font-normal text-muted-foreground'>
@@ -146,18 +150,22 @@ export default function DayPlanner({
 
         <DayNotesSection
           day={day}
-          onEdit={() => onEditDayNote(selectedIndex)}
-          onOpenMap={() => onOpenDayMap(selectedIndex)}
-          mapAvailability={mapAvailability}
-        />
-
-        <LocationChips
-          locations={day.locations}
-          dayIndex={selectedIndex}
-          onAdd={onAddLocation}
-          onUpdate={onUpdateLocation}
-          onDelete={onDeleteLocation}
-        />
+          actions={
+            <DayActions
+              onEdit={() => onEditDayNote(selectedIndex)}
+              onOpenMap={() => onOpenDayMap(selectedIndex)}
+              mapAvailability={mapAvailability}
+            />
+          }
+        >
+          <LocationChips
+            locations={day.locations}
+            dayIndex={selectedIndex}
+            onAdd={onAddLocation}
+            onUpdate={onUpdateLocation}
+            onDelete={onDeleteLocation}
+          />
+        </DayNotesSection>
 
         {isWeatherEnabled &&
           !isPastDate(day.date) &&
